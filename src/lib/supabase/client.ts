@@ -6,5 +6,7 @@ export function createClient() {
   if (!url || !key) {
     throw new Error("Supabase is not configured.");
   }
-  return createBrowserClient(url, key);
+  return createBrowserClient(url, key, {
+    auth: { experimental: { recoveryCodes: true } },
+  });
 }

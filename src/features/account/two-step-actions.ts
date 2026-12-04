@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { deliverPulseEmail } from "@/lib/email/deliver";
 import { createClient } from "@/lib/supabase/server";
+import { DEVICE_COOKIE, DEVICE_MAX_AGE, newDeviceHash } from "@/lib/two-step-device";
 import { EMAIL_CODE_UNAVAILABLE, emailCodesAvailable, emailSendAccepted } from "@/lib/two-step-email";
 
 function sixDigitCode() {
@@ -49,8 +50,18 @@ export async function confirmSignInCode(code: string): Promise<{ ok: boolean; me
 export async function rememberThisDevice() {
   const supabase = await createClient();
   const store = await cookies();
-  const hash = store.get("pulse-device")?.value ?? "";
-  if (hash.length < 16) return;
+  let hash = store.get(DEVICE_COOKIE)?.value ?? "";
+  if (hash.length < 16) {
+    hash = newDeviceHash();
+    store.set(DEVICE_COOKIE, hash, {
+      path: "/",
+      maxAge: DEVICE_MAX_AGE,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
+  const { data: due } = await supabase.rpc("two_step_due");
+  if (due === true) return;
   await supabase.rpc("trust_device", { p_hash: hash });
 }
 
