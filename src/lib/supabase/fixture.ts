@@ -577,9 +577,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
             { id: "00000000-0000-4000-8000-000000000003", name: "Riley Hart" },
           ]
         : [],
-      waiting: mine
-        ? [{ id: "22222222-2222-4222-8222-222222222221", kind: "quote", orderNumber: "SO-2201", customerName: "Docklands Gym" }]
-        : [],
+      waiting: [],
       replies: mine
         ? [{ id: "11111111-1111-4111-8111-1111111111b2", kind: "install", orderNumber: "SO-1002", customerName: "Northside Fitness", awaiting: 1 }]
         : [],
