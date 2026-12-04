@@ -15,7 +15,7 @@ describe("recent quotes", () => {
     const rows = collapseRecentQuotes([
       row({ id: "old", orderNumber: "SO-10", updatedAt: "2026-12-01T10:00:00.000Z", installPrice: 80 }),
       row({ id: "other", orderNumber: "SO-11", updatedAt: "2026-12-03T10:00:00.000Z", booked: true }),
-      row({ id: "new", orderNumber: "SO 10", updatedAt: "2026-12-02T10:00:00.000Z", installPrice: 90 }),
+      row({ id: "new", orderNumber: "SO - 10", updatedAt: "2026-12-02T10:00:00.000Z", installPrice: 90 }),
     ]);
     expect(rows.map((item) => item.id)).toEqual(["other", "new"]);
     expect(rows[1]?.installPrice).toBe(90);
