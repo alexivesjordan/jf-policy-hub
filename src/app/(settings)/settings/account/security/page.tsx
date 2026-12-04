@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { SetPasswordForm } from "@/components/password-forms";
 import { PageHeader } from "@/components/pulse/page-header";
-import { TwoStepForm } from "@/components/two-step-form";
+import { TwoStepManage } from "@/components/two-step-form";
 import { requireUser } from "@/lib/auth";
 import { oneParam } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ async function SecurityBody({
   await requireUser();
   const params = await searchParams;
   const setup = oneParam(params.setup) === "1";
+  const enroll = oneParam(params.enroll) === "1";
   const saved = oneParam(params.saved) === "1";
   return (
     <div className="max-w-lg space-y-10">
@@ -38,7 +39,7 @@ async function SecurityBody({
       </section>
       <section className="space-y-4">
         <h2 className="text-sm font-semibold">Two-step sign-in</h2>
-        <TwoStepForm />
+        <TwoStepManage enroll={enroll} />
       </section>
     </div>
   );

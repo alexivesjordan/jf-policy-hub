@@ -11,7 +11,7 @@ export function OwnerTwoStepBanner({ show }: { show: boolean }) {
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <p className="text-sm font-semibold">
           Two-step sign-in is due.{" "}
-          <Link href="/settings/account/security" className="underline decoration-red underline-offset-4">
+          <Link href="/settings/account/security?enroll=1" className="underline decoration-red underline-offset-4">
             Set it up
           </Link>
         </p>

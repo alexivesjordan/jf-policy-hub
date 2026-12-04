@@ -451,6 +451,9 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "two_step_owner_notice") return process.env.PULSE_FIXTURE_ROLE == null;
   if (fn === "two_step_enforcement") return true;
   if (fn === "two_step_due") return false;
+  if (fn === "two_step_recovery_status") return { pending: false, stored: false, remaining: 0 };
+  if (fn === "two_step_setup_open") return false;
+  if (fn === "two_step_recovery_confirm" || fn === "two_step_recovery_store" || fn === "two_step_recovery_redeem") return fn === "two_step_recovery_redeem" ? false : null;
   if (fn === "device_trusted") return false;
   if (fn === "trust_device" || fn === "set_two_step_enforcement") return null;
   if (fn === "logistics_search_commercial_invoices") {
@@ -1360,7 +1363,44 @@ export function createFixtureClient() {
   const client = {
     auth: {
       async getUser() {
-        return { data: { user: { id: USER_ID, email: fixtureIdentity().email } }, error: null };
+        return { data: { user: { id: USER_ID, email: fixtureIdentity().email, factors: [] } }, error: null };
+      },
+      mfa: {
+        async listFactors() {
+          return { data: { all: [], totp: [], phone: [], webauthn: [], recovery_code: [] }, error: null };
+        },
+        async enroll() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async unenroll() {
+          return { data: { id: "fixture" }, error: null };
+        },
+        async challenge() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async verify() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async getAuthenticatorAssuranceLevel() {
+          return { data: { currentLevel: "aal1", nextLevel: "aal1", currentAuthenticationMethods: [] }, error: null };
+        },
+        recoveryCodes: {
+          async getStatus() {
+            return { data: null, error: { message: "none", code: "mfa_factor_not_found" } };
+          },
+          async generate() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_enroll_not_enabled" } };
+          },
+          async verify() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_verify_not_enabled" } };
+          },
+          async regenerate() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_enroll_not_enabled" } };
+          },
+          async unenroll() {
+            return { data: { id: "fixture" }, error: null };
+          },
+        },
       },
       admin: {
         async inviteUserByEmail() {
