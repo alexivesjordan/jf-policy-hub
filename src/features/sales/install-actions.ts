@@ -2,6 +2,9 @@
 
 import { canUseOperations, canUseSales } from "@/lib/access";
 import { getCurrentProfile, requireOperationsUser, requireSalesUser } from "@/lib/auth";
+import { cin7IsConnected, getCin7Client } from "@/lib/cin7/client";
+import { moneySame, orderMoneyChanged, type OrderMoney, type PricedLine } from "@/lib/installs/quote-price-check";
+import { serviceReconcileFromCin7 } from "@/lib/quotes/ingest";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { messageFromError } from "@/lib/errors";
@@ -21,6 +24,9 @@ export type InstallActionResult = {
   install?: Record<string, unknown> | null;
   installs?: Record<string, unknown>[];
   path?: string;
+  needsReconfirm?: boolean;
+  currentPrice?: number | null;
+  reprice?: boolean;
 };
 
 async function requireInstallReader() {
@@ -71,12 +77,89 @@ export async function listInstallStartDates(quoteId: string, from: string, to: s
   return { ok: true, message: "", dates: datesFrom(listed.data) };
 }
 
-export async function bookInstall(quoteId: string, startDate: string, warrantyOption = "none", contactEmail = ""): Promise<InstallActionResult> {
+type QuoteSnapshot = OrderMoney & {
+  orderNumber: string;
+  installPrice: number | null;
+  source: string | null;
+  cin7CustomerId: string | null;
+  rawLines: unknown;
+};
+
+function numberOrNull(value: unknown) {
+  if (value == null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function linesFrom(value: unknown): PricedLine[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const line = item as Record<string, unknown>;
+    return [{ sku: String(line.sku ?? ""), qty: Number(line.qty ?? 0), lineNet: numberOrNull(line.lineNet) }];
+  });
+}
+
+function snapshotFrom(value: unknown): QuoteSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const orderNumber = String(row.orderNumber ?? "").trim();
+  if (!orderNumber) return null;
+  return {
+    orderNumber,
+    installPrice: numberOrNull(row.installPrice),
+    goodsNet: numberOrNull(row.goodsNet),
+    orderNet: numberOrNull(row.orderNet),
+    lines: linesFrom(row.lines),
+    rawLines: row.lines ?? [],
+    source: row.source == null ? null : String(row.source),
+    cin7CustomerId: row.cin7CustomerId == null ? null : String(row.cin7CustomerId),
+  };
+}
+
+export async function bookInstall(
+  quoteId: string,
+  startDate: string,
+  warrantyOption = "none",
+  contactEmail = "",
+  shownPrice: number | null = null,
+): Promise<InstallActionResult> {
   await requireSalesUser();
   if (!ID.test(quoteId) || !DAY.test(startDate)) {
     return { ok: false, message: "Choose a start date.", dates: [] };
   }
   const supabase = await createClient();
+  const loaded = await supabase.rpc("install_quote_booking_snapshot", { p_quote: quoteId });
+  const snapshot = snapshotFrom(loaded.data);
+  if (loaded.error || !snapshot) {
+    return { ok: false, message: messageFromError(loaded.error, "Price the order before booking."), dates: [] };
+  }
+  if (cin7IsConnected() && (snapshot.source === "cin7" || (snapshot.source == null && snapshot.cin7CustomerId))) {
+    try {
+      const live = await getCin7Client().getQuote(snapshot.orderNumber);
+      if (!live) return { ok: false, message: "No Cin7 sale has that order number.", reprice: true, dates: [] };
+      const reconcile = serviceReconcileFromCin7(live);
+      const current: OrderMoney = {
+        goodsNet: reconcile.goodsNet,
+        orderNet: reconcile.orderNet,
+        lines: live.lines.map((line) => ({ sku: line.sku ?? "", qty: line.qty, lineNet: line.lineNet ?? null })),
+      };
+      if (orderMoneyChanged(snapshot, current)) {
+        return { ok: false, message: "The Cin7 order changed. Price it again, then book.", reprice: true, dates: [] };
+      }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : "Could not read that Cin7 order.", dates: [] };
+    }
+  }
+  if (!moneySame(shownPrice, snapshot.installPrice)) {
+    return {
+      ok: false,
+      message: "The price changed. Review it, then book again.",
+      needsReconfirm: true,
+      currentPrice: snapshot.installPrice,
+      dates: [],
+    };
+  }
   const prepared = await supabase.rpc("install_prepare_quote_email", {
     p_quote: quoteId,
     p_email: contactEmail.trim() || null,
@@ -95,15 +178,27 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
     p_quote_id: quoteId,
     p_start: startDate,
     p_warranty: warrantyOption,
+    p_expected: {
+      installPrice: snapshot.installPrice,
+      goodsNet: snapshot.goodsNet,
+      orderNet: snapshot.orderNet,
+      lines: snapshot.rawLines,
+    },
   });
   if (booked.error) {
     const message = messageFromError(booked.error, "Could not book that install.");
+    if (message.startsWith("The price changed")) {
+      return { ok: false, message, needsReconfirm: true, currentPrice: snapshot.installPrice, dates: [] };
+    }
     const from = startDate;
     const to = new Date(new Date(`${startDate}T12:00:00Z`).getTime() + 21 * 86400000).toISOString().slice(0, 10);
     const dates = message.includes("no longer free") ? await freshDates(quoteId, from, to) : [];
     return { ok: false, message, dates };
   }
-  const install = (booked.data ?? null) as { id?: string; contactEmail?: string | null; endOn?: string | null } | null;
+  const install = (booked.data ?? null) as { id?: string; alreadyBooked?: boolean; contactEmail?: string | null; endOn?: string | null } | null;
+  if (install?.alreadyBooked) {
+    return { ok: true, message: "Install booked.", install };
+  }
   const remembered = await supabase.rpc("install_remember_booked_segment", { p_quote: quoteId });
   if (remembered.error) console.error("Customer segment was not saved", remembered.error);
   let message = "Install booked.";
