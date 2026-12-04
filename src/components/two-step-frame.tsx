@@ -4,7 +4,7 @@ import { TwoStepWizard } from "@/components/two-step-wizard";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { isTwoStepExemptPath } from "@/lib/two-step-gate";
-import { pickTotpFactors, type TotpFactor } from "@/lib/two-step-wizard";
+import { INTRO_COOKIE, pickTotpFactors, type TotpFactor } from "@/lib/two-step-wizard";
 
 export async function TwoStepFrame({ children }: { children: ReactNode }) {
   if (!isSupabaseConfigured() && !isFixtureMode()) return children;
@@ -46,6 +46,7 @@ export async function TwoStepFrame({ children }: { children: ReactNode }) {
         verifiedFactorId: picked.verifiedFactorId,
         unverifiedFactorId: picked.unverifiedFactorId,
         sessionAssured: !due,
+        passedIntro: store.get(INTRO_COOKIE)?.value === "1",
       }}
     />
   );

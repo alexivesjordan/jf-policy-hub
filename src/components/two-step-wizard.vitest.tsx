@@ -2,8 +2,9 @@
 import { act } from "react";
 import { createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TwoStepWizard, TwoStepWizardScreen, type WizardActions } from "@/components/two-step-wizard";
+import { SETUP_SESSION_KEY } from "@/lib/two-step-wizard";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined, push: () => undefined, replace: () => undefined }),
@@ -37,6 +38,10 @@ const actions: WizardActions = {
 };
 
 describe("two-step wizard", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
   it("walks the introduction and has no way to skip", () => {
     const view = mount(createElement(TwoStepWizard, { required: true, actions, start: blankStart() }));
     const dialog = view.host.querySelector("[role='dialog']");
@@ -82,20 +87,91 @@ describe("two-step wizard", () => {
     view.unmount();
   });
 
-  it("resumes on the QR step for an unverified factor", async () => {
+  it("opens at the intro for a due user with a pending factor", async () => {
+    let enrolled = 0;
+    const view = mount(
+      createElement(TwoStepWizard, {
+        required: true,
+        actions: {
+          ...actions,
+          async enroll() {
+            enrolled += 1;
+            return { factorId: "stale-factor", qr: "data:image/svg+xml,abc", secret: "SECRETKEY" };
+          },
+        },
+        start: { ...blankStart(), unverifiedFactorId: "stale-factor" },
+      }),
+    );
+    expect(view.host.querySelector("[data-step='intro']")).toBeTruthy();
+    expect(view.host.textContent).toContain("Step 1 of 5");
+    expect(view.host.textContent).not.toContain("Scan this code");
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(enrolled).toBe(0);
+    expect(localStorage.getItem(SETUP_SESSION_KEY)).toBeNull();
+    view.unmount();
+  });
+
+  it("opens at the QR step when this browser session already passed the intro", async () => {
     const view = mount(
       createElement(TwoStepWizard, {
         required: true,
         actions,
-        start: { ...blankStart(), unverifiedFactorId: "stale-factor" },
+        start: { ...blankStart(), unverifiedFactorId: "stale-factor", passedIntro: true },
       }),
     );
     expect(view.host.querySelector("[data-step='scan']")).toBeTruthy();
+    expect(view.host.textContent).toContain("Step 3 of 5");
     await act(async () => {
       await Promise.resolve();
     });
     expect(view.host.querySelector("img")?.getAttribute("alt")).toBe("Authenticator setup code");
     view.unmount();
+  });
+
+  it("opens at the intro for a due user with no factor", () => {
+    const view = mount(createElement(TwoStepWizard, { required: true, actions, start: blankStart() }));
+    expect(view.host.querySelector("[data-step='intro']")).toBeTruthy();
+    expect(view.host.textContent).toContain("Step 1 of 5");
+    view.unmount();
+  });
+
+  it("returns to the QR step after a refresh in the same tab", async () => {
+    const first = mount(createElement(TwoStepWizard, { required: true, actions, start: blankStart() }));
+    const continueFrom = (host: HTMLElement) => {
+      const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "Continue");
+      act(() => {
+        button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    };
+    continueFrom(first.host);
+    expect(first.host.querySelector("[data-step='app']")).toBeTruthy();
+    continueFrom(first.host);
+    expect(first.host.querySelector("[data-step='scan']")).toBeTruthy();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(first.host.querySelector("img")?.getAttribute("alt")).toBe("Authenticator setup code");
+    expect(sessionStorage.getItem(SETUP_SESSION_KEY)).toContain("factor-1");
+    first.unmount();
+
+    const second = mount(
+      createElement(TwoStepWizard, {
+        required: true,
+        actions: {
+          ...actions,
+          async enroll() {
+            throw new Error("should reuse the saved setup key");
+          },
+        },
+        start: { ...blankStart(), unverifiedFactorId: "factor-1" },
+      }),
+    );
+    expect(second.host.querySelector("[data-step='scan']")).toBeTruthy();
+    expect(second.host.textContent).toContain("Step 3 of 5");
+    expect(second.host.querySelector("img")?.getAttribute("src")).toBe("data:image/svg+xml,abc");
+    second.unmount();
   });
 
   it("stays on the code step when the code is rejected", async () => {

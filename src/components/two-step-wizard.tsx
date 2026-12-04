@@ -8,11 +8,17 @@ import { DEVICE_COOKIE, DEVICE_MAX_AGE, newDeviceHash } from "@/lib/two-step-dev
 import {
   classifyTotpError,
   codeAttemptLocked,
+  INTRO_COOKIE,
+  clearSetupSession,
   nextIntroStep,
   qrImageSrc,
+  readSetupSession,
+  rememberedScan,
   stepIndex,
   totpErrorCopy,
   wizardStep,
+  writeSetupSession,
+  type SetupSession,
   type WizardStart,
   type WizardStep,
 } from "@/lib/two-step-wizard";
@@ -31,6 +37,25 @@ const TITLES: Record<WizardStep, string> = {
   code: "Enter the code",
   done: "Two-step is on",
 };
+
+function setupStorage() {
+  if (typeof sessionStorage === "undefined") return null;
+  return sessionStorage;
+}
+
+function markPastIntro(extra?: Partial<SetupSession>) {
+  const storage = setupStorage();
+  const current = readSetupSession(storage);
+  writeSetupSession(storage, {
+    passedIntro: true,
+    factorId: extra?.factorId ?? current.factorId,
+    qr: extra?.qr ?? current.qr,
+    secret: extra?.secret ?? current.secret,
+  });
+  if (typeof document !== "undefined") {
+    document.cookie = `${INTRO_COOKIE}=1; Path=/; SameSite=Lax`;
+  }
+}
 
 function readDeviceCookie() {
   if (typeof document === "undefined") return "";
@@ -115,11 +140,18 @@ export function TwoStepWizard({
 }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<WizardStep>(() => wizardStep(start));
-  const [factorId, setFactorId] = useState(start.verifiedFactorId ?? "");
-  const [qr, setQr] = useState("");
-  const [secret, setSecret] = useState("");
+  const opening = rememberedScan(start, { ...readSetupSession(setupStorage()), passedIntro: start.passedIntro || readSetupSession(setupStorage()).passedIntro });
+  const [step, setStep] = useState<WizardStep>(() => wizardStep({ ...start, passedIntro: start.passedIntro || readSetupSession(setupStorage()).passedIntro }));
+  const [factorId, setFactorId] = useState(opening?.factorId ?? start.verifiedFactorId ?? "");
+  const [qr, setQr] = useState(opening?.qr ?? "");
+  const [secret, setSecret] = useState(opening?.secret ?? "");
   const [secretVisible, setSecretVisible] = useState(false);
+  const savedScan = step === "scan" && !qr ? rememberedScan(start, readSetupSession(setupStorage())) : null;
+  if (savedScan) {
+    setFactorId(savedScan.factorId);
+    setQr(savedScan.qr);
+    setSecret(savedScan.secret);
+  }
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
@@ -134,6 +166,7 @@ export function TwoStepWizard({
 
   useEffect(() => {
     if (step !== "scan" || qr) return;
+    if (rememberedScan(start, readSetupSession(setupStorage()))) return;
     let cancel = false;
     void (async () => {
       const enroll = actionsRef.current?.enroll ?? (await browserActions()).enroll;
@@ -147,11 +180,12 @@ export function TwoStepWizard({
       setQr(result.qr);
       setSecret(result.secret);
       setError(null);
+      markPastIntro({ factorId: result.factorId, qr: result.qr, secret: result.secret });
     })();
     return () => {
       cancel = true;
     };
-  }, [step, qr, enrollGeneration]);
+  }, [step, qr, enrollGeneration, start]);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -215,6 +249,10 @@ export function TwoStepWizard({
       setError(totpErrorCopy(codeAttemptLocked(next) ? "locked" : result.error));
       return;
     }
+    clearSetupSession(setupStorage());
+    if (typeof document !== "undefined") {
+      document.cookie = `${INTRO_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
     finish();
   }
 
@@ -240,6 +278,7 @@ export function TwoStepWizard({
           return;
         }
         const next = nextIntroStep(step);
+        if (step === "intro") markPastIntro();
         setStep(next);
       }}
       onClose={onClose}

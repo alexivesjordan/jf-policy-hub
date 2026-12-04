@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isPublicPath, isTwoStepExemptPath, shouldDenyTwoStepRequest } from "@/lib/two-step-gate";
-import { codeAttemptLocked, pickTotpFactors, totpErrorCopy, wizardStep } from "@/lib/two-step-wizard";
+import { codeAttemptLocked, pickTotpFactors, rememberedScan, totpErrorCopy, wizardStep } from "@/lib/two-step-wizard";
 
 describe("two-step gate", () => {
   it("does not treat a due user's page as a settings redirect", () => {
@@ -45,12 +45,23 @@ describe("wizard step from server state", () => {
     ).toBe("intro");
   });
 
-  it("resumes on the QR step when an unverified factor exists", () => {
+  it("starts at the introduction when a pending factor exists and this tab has not passed it", () => {
     expect(
       wizardStep({
         verifiedFactorId: null,
         unverifiedFactorId: "factor-pending",
         sessionAssured: false,
+      }),
+    ).toBe("intro");
+  });
+
+  it("returns to the QR step only after this tab has passed the introduction", () => {
+    expect(
+      wizardStep({
+        verifiedFactorId: null,
+        unverifiedFactorId: "factor-pending",
+        sessionAssured: false,
+        passedIntro: true,
       }),
     ).toBe("scan");
   });
@@ -73,6 +84,17 @@ describe("wizard step from server state", () => {
         sessionAssured: true,
       }),
     ).toBe("done");
+  });
+
+  it("reuses a saved setup key only when it belongs to the pending factor", () => {
+    const start = { verifiedFactorId: null, unverifiedFactorId: "factor-pending", sessionAssured: false };
+    expect(rememberedScan(start, { passedIntro: true, factorId: "factor-pending", qr: "data:image/svg+xml,abc", secret: "SECRETKEY" })).toEqual({
+      factorId: "factor-pending",
+      qr: "data:image/svg+xml,abc",
+      secret: "SECRETKEY",
+    });
+    expect(rememberedScan(start, { passedIntro: true, factorId: "other-factor", qr: "data:image/svg+xml,abc", secret: "SECRETKEY" })).toBeNull();
+    expect(rememberedScan(start, { passedIntro: false, factorId: "factor-pending", qr: "data:image/svg+xml,abc", secret: "SECRETKEY" })).toBeNull();
   });
 
   it("reads unverified factors from the full list", () => {
