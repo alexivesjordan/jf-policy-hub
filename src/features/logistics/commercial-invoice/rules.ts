@@ -117,12 +117,70 @@ export function blankParty(): InvoiceParty {
   return { name: "", address: "", vat: "", eori: "" };
 }
 
+/** Cin7 sales orders are `SO-` plus 5 digits, as on SO-00304 and SO-01165. */
+const CIN7_ORDER_DIGITS = 5;
+const CIN7_SALES_ORDER = /^SO-\d{5}$/;
+
+/**
+ * `SO 00386` is one order. Commas, semicolons, newlines, and whitespace between
+ * separate numbers still split the list.
+ */
+function splitOrderTokens(input: string): string[] {
+  return [...input.matchAll(/SO[ \t]+\d+|[^,;\s]+/gi)].map((match) => match[0]);
+}
+
+/** Pad a Cin7-shaped number to `SO-` and 5 digits. A longer digit run is not padded. Other text is uppercased. */
+export function normaliseCin7OrderNumber(raw: string): string {
+  const value = raw.trim().toUpperCase().replace(/[ \t]+/g, " ");
+  const match = /^(?:SO[ -]?)?(\d+)$/.exec(value);
+  if (!match) return value;
+  const rawDigits = match[1];
+  const significant = rawDigits.replace(/^0+/, "") || "0";
+  if (significant.length > CIN7_ORDER_DIGITS) {
+    if (value.startsWith("SO-") || value.startsWith("SO ")) return "SO-" + rawDigits;
+    if (value.startsWith("SO")) return "SO" + rawDigits;
+    return rawDigits;
+  }
+  return "SO-" + significant.padStart(CIN7_ORDER_DIGITS, "0");
+}
+
+/** Orderwise numbers are a digit run longer than a Cin7 sales order, such as 348744. */
+export function looksLikeOrderwiseNumber(value: string): boolean {
+  const compact = value.trim().toUpperCase().replace(/[ -]/g, "");
+  const digits = /^(?:SO)?(\d+)$/.exec(compact)?.[1];
+  if (!digits) return false;
+  const significant = digits.replace(/^0+/, "") || "0";
+  return significant.length > CIN7_ORDER_DIGITS;
+}
+
+export type OrderNumberInput = { typed: string; orderNumber: string };
+
+export function parseOrderNumberInputs(input: string): OrderNumberInput[] {
+  const tokens = splitOrderTokens(input);
+  if (!tokens.length || tokens.length > 10) throw new Error("Enter between 1 and 10 order numbers.");
+  const parsed = tokens.map((typed) => {
+    const orderNumber = normaliseCin7OrderNumber(typed);
+    if (!/^[A-Z0-9-]{1,40}$/.test(orderNumber)) throw new Error("Invalid order number.");
+    return { typed, orderNumber };
+  });
+  if (new Set(parsed.map((row) => row.orderNumber)).size !== parsed.length) throw new Error("Duplicate order number.");
+  return parsed;
+}
+
 export function parseOrderNumbers(input: string): string[] {
-  const values = input.split(/[,;\s]+/).map(v => v.trim().toUpperCase()).filter(Boolean);
-  if (!values.length || values.length > 10) throw new Error("Enter between 1 and 10 order numbers.");
-  if (values.some(v => !/^[A-Z0-9-]{1,40}$/.test(v))) throw new Error("Invalid order number.");
-  if (new Set(values).size !== values.length) throw new Error("Duplicate order number.");
-  return values;
+  return parseOrderNumberInputs(input).map((row) => row.orderNumber);
+}
+
+export function orderNotFoundMessage(typed: string, searched: string): string {
+  const written = typed.trim();
+  const head = written === searched
+    ? "Could not find order " + searched + "."
+    : "Could not find order " + written + ". Searched " + searched + ".";
+  if (CIN7_SALES_ORDER.test(searched)) return head;
+  if (looksLikeOrderwiseNumber(written) || looksLikeOrderwiseNumber(searched)) {
+    return head + " That looks like an Orderwise number. Pulse only reads Cin7 orders.";
+  }
+  return head + " That is not a Cin7 order number. Pulse only reads Cin7 orders.";
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
