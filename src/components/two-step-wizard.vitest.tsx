@@ -34,15 +34,6 @@ const actions: WizardActions = {
   async verifyTotp() {
     return { ok: false, error: "wrong" };
   },
-  async createCodes() {
-    return { codes: ["ABCD-EFGH-IJKL"], already: false };
-  },
-  async confirmCodes() {
-    return true;
-  },
-  async redeem() {
-    return { ok: false, error: "wrong" };
-  },
 };
 
 describe("two-step wizard", () => {
@@ -51,7 +42,9 @@ describe("two-step wizard", () => {
     const dialog = view.host.querySelector("[role='dialog']");
     expect(dialog?.getAttribute("aria-modal")).toBe("true");
     expect(dialog?.getAttribute("data-step")).toBe("intro");
+    expect(view.host.textContent).toContain("Step 1 of 5");
     expect(view.host.textContent).toContain("Protect your Jordan Pulse account");
+    expect(view.host.textContent).not.toContain("Recovery");
     expect(view.host.textContent).toContain("Sign out");
     expect(view.host.textContent).toContain("Ask Alex");
     expect(view.host.textContent).not.toContain("Skip");
@@ -125,10 +118,40 @@ describe("two-step wizard", () => {
     });
     expect(view.host.querySelector("[data-step='code']")).toBeTruthy();
     expect(view.host.textContent).toContain("That code was not accepted.");
+    expect(view.host.textContent).not.toContain("Recovery");
     view.unmount();
   });
 
-  it("shows the code error, recovery codes, and sign out in the screen", () => {
+  it("finishes on the success step after the code is accepted", async () => {
+    const view = mount(
+      createElement(TwoStepWizard, {
+        required: true,
+        actions: {
+          ...actions,
+          async verifyTotp() {
+            return { ok: true };
+          },
+        },
+        start: { ...blankStart(), verifiedFactorId: "factor-live" },
+      }),
+    );
+    const input = view.host.querySelector("input[autocomplete='one-time-code']") as HTMLInputElement;
+    const form = view.host.querySelector("form");
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "123456");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+    });
+    expect(view.host.querySelector("[data-step='done']")).toBeTruthy();
+    expect(view.host.textContent).toContain("Two-step is on");
+    expect(view.host.textContent).toContain("Step 5 of 5");
+    expect(view.host.textContent).not.toContain("Recovery");
+    view.unmount();
+  });
+
+  it("shows the code error and sign out in the screen", () => {
     const view = mount(
       createElement(TwoStepWizardScreen, {
         step: "code",
@@ -140,12 +163,6 @@ describe("two-step wizard", () => {
         error: "Check your connection and try again.",
         locked: false,
         remember: false,
-        recoveryCodes: null,
-        recoveryAlready: false,
-        savedAck: false,
-        usingRecovery: false,
-        recoveryCode: "",
-        showRecoveryOption: false,
         busy: false,
       }),
     );
@@ -153,6 +170,7 @@ describe("two-step wizard", () => {
     expect(view.host.textContent).toContain("Check your connection and try again.");
     expect(view.host.querySelector("input")?.getAttribute("inputmode")).toBe("numeric");
     expect(view.host.textContent).not.toContain("Close");
+    expect(view.host.textContent).not.toContain("Recovery");
     view.unmount();
   });
 });
@@ -161,8 +179,6 @@ function blankStart() {
   return {
     verifiedFactorId: null,
     unverifiedFactorId: null,
-    recoveryPending: true,
-    recoveryStored: false,
     sessionAssured: false,
   };
 }

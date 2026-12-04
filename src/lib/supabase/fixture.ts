@@ -454,6 +454,23 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "two_step_recovery_status") return { pending: false, stored: false, remaining: 0 };
   if (fn === "two_step_setup_open") return false;
   if (fn === "two_step_recovery_confirm" || fn === "two_step_recovery_store" || fn === "two_step_recovery_redeem") return fn === "two_step_recovery_redeem" ? false : null;
+  if (fn === "two_step_reset_clear") return null;
+  if (fn === "two_step_owner_reset") return { email: "sam.cole@jordanfitness.com" };
+  if (fn === "two_step_reset_audit_list") {
+    return [
+      {
+        id: "reset-1",
+        created_at: "2026-12-04T10:15:00.000Z",
+        actor_id: USER_ID,
+        target_id: "00000000-0000-4000-8000-000000000002",
+        actor_name: "Alex Ives",
+        target_name: "Sam Cole",
+        target_email: "sam.cole@jordanfitness.com",
+        reason: "Lost authenticator",
+        result: "cleared",
+      },
+    ];
+  }
   if (fn === "device_trusted") return false;
   if (fn === "trust_device" || fn === "set_two_step_enforcement") return null;
   if (fn === "logistics_search_commercial_invoices") {

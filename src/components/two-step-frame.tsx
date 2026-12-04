@@ -17,30 +17,18 @@ export async function TwoStepFrame({ children }: { children: ReactNode }) {
   } = await supabase.auth.getUser();
   if (!user) return children;
 
+  await supabase.rpc("two_step_reset_clear");
+
   const store = await cookies();
   const trust = store.get("pulse-device")?.value ?? "";
-  const [dueResult, trustedResult, statusResult] = await Promise.all([
+  const [dueResult, trustedResult] = await Promise.all([
     supabase.rpc("two_step_due"),
     trust ? supabase.rpc("device_trusted", { p_hash: trust }) : Promise.resolve({ data: false }),
-    supabase.rpc("two_step_recovery_status"),
   ]);
 
   const due = dueResult.data === true;
   const trusted = trustedResult.data === true;
-  let pending = false;
-  let stored = false;
-  if (statusResult.data && typeof statusResult.data === "object") {
-    const row = statusResult.data as { pending?: boolean; stored?: boolean };
-    pending = row.pending === true;
-    stored = row.stored === true;
-  }
-
-  if (due && !trusted) {
-    const opened = await supabase.rpc("two_step_setup_open");
-    if (opened.data === true) pending = true;
-  }
-
-  if (!pending && !(due && !trusted)) return children;
+  if (!(due && !trusted)) return children;
 
   let factors: TotpFactor[] = [];
   try {
@@ -50,7 +38,6 @@ export async function TwoStepFrame({ children }: { children: ReactNode }) {
     factors = [];
   }
   const picked = pickTotpFactors(factors);
-  const nativeStored = factors.some((factor) => factor.factor_type === "recovery_code" && factor.status === "verified");
 
   return (
     <TwoStepWizard
@@ -58,8 +45,6 @@ export async function TwoStepFrame({ children }: { children: ReactNode }) {
       start={{
         verifiedFactorId: picked.verifiedFactorId,
         unverifiedFactorId: picked.unverifiedFactorId,
-        recoveryPending: pending,
-        recoveryStored: stored || nativeStored,
         sessionAssured: !due,
       }}
     />

@@ -40,8 +40,6 @@ describe("wizard step from server state", () => {
       wizardStep({
         verifiedFactorId: null,
         unverifiedFactorId: null,
-        recoveryPending: true,
-        recoveryStored: false,
         sessionAssured: false,
       }),
     ).toBe("intro");
@@ -52,8 +50,6 @@ describe("wizard step from server state", () => {
       wizardStep({
         verifiedFactorId: null,
         unverifiedFactorId: "factor-pending",
-        recoveryPending: true,
-        recoveryStored: false,
         sessionAssured: false,
       }),
     ).toBe("scan");
@@ -64,23 +60,19 @@ describe("wizard step from server state", () => {
       wizardStep({
         verifiedFactorId: "factor-live",
         unverifiedFactorId: "factor-stale",
-        recoveryPending: true,
-        recoveryStored: false,
         sessionAssured: false,
       }),
     ).toBe("code");
   });
 
-  it("returns to recovery codes after verification until they are confirmed", () => {
+  it("is finished once the session is assured", () => {
     expect(
       wizardStep({
         verifiedFactorId: "factor-live",
         unverifiedFactorId: null,
-        recoveryPending: true,
-        recoveryStored: false,
         sessionAssured: true,
       }),
-    ).toBe("recovery");
+    ).toBe("done");
   });
 
   it("reads unverified factors from the full list", () => {
