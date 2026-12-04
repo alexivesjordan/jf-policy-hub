@@ -890,6 +890,12 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     fixtureQuotePayload = (args?.p_payload && typeof args.p_payload === "object" ? args.p_payload : {}) as Record<string, unknown>;
     return "11111111-1111-4111-8111-111111111111";
   }
+  if (fn === "install_recent_quotes") {
+    return [
+      { id: "22222222-2222-4222-8222-222222222221", orderNumber: "SO-2201", customerName: "Docklands Gym", installPrice: 840, booked: false, updatedAt: "2026-12-04T09:00:00.000Z" },
+      { id: "22222222-2222-4222-8222-222222222222", orderNumber: "SO-1002", customerName: "Northside Fitness", installPrice: 1260, booked: true, updatedAt: "2026-12-03T15:00:00.000Z" },
+    ];
+  }
   if (fn === "install_quote_booking_snapshot") {
     const payload = fixtureQuotePayload ?? {};
     return {
