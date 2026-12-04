@@ -12,9 +12,8 @@ export function TwoStepManage({ enroll = false }: { enroll?: boolean }) {
   const router = useRouter();
   const [verifiedId, setVerifiedId] = useState<string | null>(null);
   const [unverifiedId, setUnverifiedId] = useState<string | null>(null);
-  const [stored, setStored] = useState(false);
   const [ready, setReady] = useState(false);
-  const [wizard, setWizard] = useState<"setup" | "codes" | null>(enroll ? "setup" : null);
+  const [wizard, setWizard] = useState(enroll);
   const [emailCode, setEmailCode] = useState("");
   const [emailReady, setEmailReady] = useState(false);
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
@@ -23,17 +22,15 @@ export function TwoStepManage({ enroll = false }: { enroll?: boolean }) {
   useEffect(() => {
     let cancel = false;
     const supabase = createClient();
-    void Promise.all([supabase.auth.mfa.listFactors(), supabase.rpc("two_step_recovery_status")]).then(([listed, status]) => {
+    void supabase.auth.mfa.listFactors().then((listed) => {
       if (cancel) return;
       const picked = pickTotpFactors(listed.data?.all ?? []);
       setVerifiedId(picked.verifiedFactorId);
       setUnverifiedId(picked.unverifiedFactorId);
-      const row = status.data as { stored?: boolean } | null;
-      setStored(row?.stored === true || (listed.data?.all ?? []).some((factor) => factor.factor_type === "recovery_code" && factor.status === "verified"));
       setReady(true);
       setWizard((current) => {
-        if (picked.verifiedFactorId && enroll && current === "setup") return null;
-        if (enroll && !picked.verifiedFactorId) return "setup";
+        if (picked.verifiedFactorId && enroll && current) return false;
+        if (enroll && !picked.verifiedFactorId) return true;
         return current;
       });
     });
@@ -49,15 +46,9 @@ export function TwoStepManage({ enroll = false }: { enroll?: boolean }) {
         {!ready ? <p className="text-sm font-semibold text-grey">Checking two-step</p> : null}
         {ready && verifiedId ? <p className="text-sm font-semibold">Authenticator app is on</p> : null}
         {ready && !verifiedId ? <p className="text-sm font-semibold text-grey">{unverifiedId ? "Setup did not finish" : "No authenticator app yet"}</p> : null}
-        {ready && verifiedId ? <p className="text-sm font-semibold">{stored ? "Recovery codes saved" : "No recovery codes yet"}</p> : null}
         {ready && !verifiedId ? (
-          <Button type="button" className="min-h-11" onClick={() => setWizard("setup")}>
+          <Button type="button" className="min-h-11" onClick={() => setWizard(true)}>
             Set up
-          </Button>
-        ) : null}
-        {ready && verifiedId && !stored ? (
-          <Button type="button" variant="secondary" className="min-h-11" onClick={() => setWizard("codes")}>
-            Create recovery codes
           </Button>
         ) : null}
       </div>
@@ -97,26 +88,14 @@ export function TwoStepManage({ enroll = false }: { enroll?: boolean }) {
       {wizard ? (
         <TwoStepWizard
           required={false}
-          start={
-            wizard === "codes"
-              ? {
-                  verifiedFactorId: verifiedId,
-                  unverifiedFactorId: null,
-                  recoveryPending: true,
-                  recoveryStored: false,
-                  sessionAssured: true,
-                }
-              : {
-                  verifiedFactorId: verifiedId,
-                  unverifiedFactorId: unverifiedId,
-                  recoveryPending: true,
-                  recoveryStored: stored,
-                  sessionAssured: false,
-                }
-          }
-          onClose={() => setWizard(null)}
+          start={{
+            verifiedFactorId: verifiedId,
+            unverifiedFactorId: unverifiedId,
+            sessionAssured: false,
+          }}
+          onClose={() => setWizard(false)}
           onFinished={() => {
-            setWizard(null);
+            setWizard(false);
             router.refresh();
           }}
         />

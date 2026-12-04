@@ -1,5 +1,5 @@
 -- Recovery codes and the setup ack. Raises RESULTS and rolls back with the runner.
--- A stored code does not raise aal2. Five wrong hashes lock redeem.
+-- Store and confirm still work. Redeem no longer clears the Pulse gate.
 -- A due session cannot trust a device. An owner who is not due still can.
 
 do $$
@@ -93,39 +93,31 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1', 'session_id', v_admin)::text, true);
   execute 'set local role authenticated';
 
-  for v_i in 1..5 loop
-    if public.two_step_recovery_redeem(v_other) = false then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' wrong ' || v_i::text || ';'; end if;
-  end loop;
-  begin
-    perform public.two_step_recovery_redeem(v_other);
-    v_fail := v_fail + 1; v_notes := v_notes || ' lock;';
-  exception when others then
-    if sqlerrm ilike '%Too many%' then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' lock message;'; end if;
-  end;
-
-  reset role;
-  update core.two_step_setup set redeem_attempts = 0, redeem_locked_until = null where profile_id = v_admin;
-  perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1', 'session_id', v_admin)::text, true);
-  execute 'set local role authenticated';
-
   v_hash := v_hashes[1];
   v_due := public.two_step_recovery_redeem(v_hash);
   v_status := public.two_step_recovery_status();
-  if v_due = true
-     and public.two_step_due() = false
-     and hr.aal_ok() = false
-     and (v_status->>'remaining') = '7' then
+  v_open := public.two_step_due();
+  if v_due = false and v_open and hr.aal_ok() = false and (v_status->>'remaining') = '8' then
     v_ok := v_ok + 1;
   else
-    v_fail := v_fail + 1; v_notes := v_notes || ' redeem;';
+    v_fail := v_fail + 1; v_notes := v_notes || ' redeem closed;';
   end if;
-  if public.two_step_recovery_redeem(v_hash) = false then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' reuse;'; end if;
+  if public.two_step_recovery_redeem(v_other) = false then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' redeem again;'; end if;
 
-  perform public.trust_device('0123456789abcdef');
-  if public.device_trusted('0123456789abcdef') = true then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' trust after;'; end if;
+  begin
+    perform public.trust_device('0123456789abcdef');
+    v_fail := v_fail + 1; v_notes := v_notes || ' trust after redeem;';
+  exception when others then
+    if sqlerrm ilike '%Finish two-step%' then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' trust after msg;'; end if;
+  end;
 
   reset role;
+  if (select count(*) from core.verified_sessions where profile_id = v_admin and method = 'recovery') = 0 then
+    v_ok := v_ok + 1;
+  else
+    v_fail := v_fail + 1; v_notes := v_notes || ' session;';
+  end if;
+
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';

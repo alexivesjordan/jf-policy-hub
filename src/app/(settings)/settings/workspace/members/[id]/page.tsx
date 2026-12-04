@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { MemberActivity } from "@/components/member-activity";
 import { PageHeader } from "@/components/pulse/page-header";
 import { ResendInviteButton } from "@/components/resend-invite-button";
+import { ResetTwoStepForm } from "@/components/reset-two-step-form";
 import { WorkspaceUserCard, type FieldResourceOption, type WorkspaceDirectoryUser } from "@/components/workspace-user-card";
 import { loadEarlierMemberActivity } from "@/features/workspace/actions";
 import { denyWorkspace, requireWorkspaceAdmin } from "@/lib/auth";
@@ -38,7 +39,7 @@ async function MemberBody({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireWorkspaceAdmin();
+  const profile = await requireWorkspaceAdmin();
   const { id } = await params;
   const query = await searchParams;
   const tab = String(query.tab ?? "Overview");
@@ -110,16 +111,24 @@ async function MemberBody({
         </ul>
       ) : null}
       {tab === "Security" ? (
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="text-grey">Two-step</dt>
-            <dd className="font-semibold">{person.two_step ? "On" : "Off"}</dd>
-          </div>
-          <div>
-            <dt className="text-grey">Last sign-in</dt>
-            <dd className="font-semibold">{person.last_sign_in_at ? formatMemberTimestamp(person.last_sign_in_at) : "—"}</dd>
-          </div>
-        </dl>
+        <div className="max-w-md space-y-8">
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-grey">Two-step</dt>
+              <dd className="font-semibold">{person.two_step ? "On" : "Off"}</dd>
+            </div>
+            <div>
+              <dt className="text-grey">Last sign-in</dt>
+              <dd className="font-semibold">{person.last_sign_in_at ? formatMemberTimestamp(person.last_sign_in_at) : "—"}</dd>
+            </div>
+          </dl>
+          {profile.workspace_role === "owner" && person.id === profile.id ? (
+            <p className="text-sm font-semibold text-ink">Reset two-step is not available for your own account.</p>
+          ) : null}
+          {profile.workspace_role === "owner" && person.id !== profile.id ? (
+            <ResetTwoStepForm userId={person.id} name={memberName(person)} />
+          ) : null}
+        </div>
       ) : null}
       {tab === "Activity" ? (
         <MemberActivity

@@ -17,7 +17,6 @@ export async function createClient() {
   }
 
   return createServerClient(url, key, {
-    auth: { experimental: { recoveryCodes: true } },
     global: {
       fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
     },

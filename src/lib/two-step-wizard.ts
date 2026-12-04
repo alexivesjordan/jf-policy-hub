@@ -1,14 +1,10 @@
 export const MAX_CODE_ATTEMPTS = 5;
 
-const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-export type WizardStep = "intro" | "app" | "scan" | "code" | "recovery" | "done";
+export type WizardStep = "intro" | "app" | "scan" | "code" | "done";
 
 export type WizardStart = {
   verifiedFactorId: string | null;
   unverifiedFactorId: string | null;
-  recoveryPending: boolean;
-  recoveryStored: boolean;
   /** True once this session is aal2 or otherwise not two-step due. */
   sessionAssured: boolean;
 };
@@ -20,15 +16,14 @@ export type TotpFactor = {
 };
 
 export function wizardStep(start: WizardStart): WizardStep {
-  if (start.sessionAssured && start.recoveryPending) return "recovery";
   if (start.verifiedFactorId && !start.sessionAssured) return "code";
   if (start.unverifiedFactorId) return "scan";
-  if (!start.verifiedFactorId) return "intro";
+  if (!start.verifiedFactorId && !start.sessionAssured) return "intro";
   return "done";
 }
 
 export function stepIndex(step: WizardStep) {
-  return ["intro", "app", "scan", "code", "recovery", "done"].indexOf(step) + 1;
+  return ["intro", "app", "scan", "code", "done"].indexOf(step) + 1;
 }
 
 export function nextIntroStep(step: WizardStep): WizardStep {
@@ -66,37 +61,10 @@ export function classifyTotpError(message: string): "wrong" | "expired" | "netwo
   return "wrong";
 }
 
-export function normalizeRecoveryCode(code: string) {
-  return code.replace(/[\s-]/g, "").toUpperCase();
-}
-
-export function formatRecoveryCode(code: string) {
-  const raw = code.replace(/[\s-]/g, "");
-  const groups = raw.match(/.{1,4}/g);
-  return groups ? groups.join("-") : raw;
-}
-
-export function generateRecoveryCodes(count = 8) {
-  return Array.from({ length: count }, () => {
-    const bytes = crypto.getRandomValues(new Uint8Array(12));
-    let raw = "";
-    for (const byte of bytes) {
-      raw += RECOVERY_ALPHABET[byte % RECOVERY_ALPHABET.length];
-    }
-    return formatRecoveryCode(raw);
-  });
-}
-
 export function qrImageSrc(qr: string) {
   const value = qr.trim();
   if (!value) return "";
   if (value.startsWith("data:") || value.startsWith("http://") || value.startsWith("https://")) return value;
   if (value.startsWith("<svg")) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(value)}`;
   return value;
-}
-
-export function recoveryCodeError(kind: "wrong" | "locked" | "network") {
-  if (kind === "locked") return "Too many attempts. Wait, then try again.";
-  if (kind === "network") return "Check your connection and try again.";
-  return "That recovery code was not accepted.";
 }
