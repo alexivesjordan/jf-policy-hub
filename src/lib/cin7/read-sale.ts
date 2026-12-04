@@ -485,6 +485,7 @@ export async function readCin7AddressReport(orderNumberOrId: string, get: Cin7Ge
   };
 }
 
+/** Sale list Search can return other sales. Only an exact order number is accepted. */
 async function findSale(orderNumber: string, get: Cin7Getter) {
   for (let page = 1; page <= 3; page += 1) {
     const body = record(await get("saleList", { Search: orderNumber, Page: String(page), Limit: "100" }));
