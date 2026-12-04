@@ -884,7 +884,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   }
   if (fn === "orbit_sku_effort_for_pricing") return [];
   if (fn === "orbit_record_fixture_quote" || fn === "orbit_record_cin7_sale") return { job_id: JOB_PRICED };
-  if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment") return true;
+  if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment" || fn === "install_remember_booked_segment") return true;
   if (fn === "install_save_quote") return "11111111-1111-4111-8111-111111111111";
   if (fn === "install_available_starts") {
     const from = String(args?.p_from ?? "2026-11-16").slice(0, 10);
