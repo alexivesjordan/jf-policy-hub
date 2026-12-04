@@ -521,6 +521,9 @@ async function rememberInstallQuote(
         lineNet: line.lineTotal,
         unitWeightKg: line.unitWeightKg,
       })),
+      segment: draft.segment || null,
+      orderNet: draft.orderNet,
+      source: draft.source,
     },
   });
   return { id: typeof saved.data === "string" ? saved.data : null, contactEmail };
@@ -669,16 +672,6 @@ export async function priceReviewedQuote(_state: ActionState, formData: FormData
     const { draft, error } = readDraft(formData);
     if (error) return { ok: false, message: error };
     const { result, view } = await priceDraft(draft);
-    if (!result.blockedReason && draft.customerId && draft.segment) {
-      const admin = createAdminClient();
-      if (admin) {
-        await admin.rpc("orbit_remember_segment", {
-          p_cin7_id: draft.customerId,
-          p_name: draft.customerName,
-          p_segment: draft.segment,
-        });
-      }
-    }
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
     const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service);
     const savedQuoteId = saved?.id ?? null;
@@ -735,16 +728,6 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
     }
     draft.segment = decision.segment;
     const { result, view } = await priceDraft(draft);
-    if (decision.remember && draft.customerId) {
-      const admin = createAdminClient();
-      if (admin) {
-        await admin.rpc("orbit_remember_segment", {
-          p_cin7_id: draft.customerId,
-          p_name: draft.customerName,
-          p_segment: draft.segment,
-        });
-      }
-    }
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
     const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service);
     const savedQuoteId = saved?.id ?? null;
