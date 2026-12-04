@@ -117,7 +117,10 @@ export function blankParty(): InvoiceParty {
   return { name: "", address: "", vat: "", eori: "" };
 }
 
-/** Cin7 sales orders are `SO-` plus 5 digits, as on SO-00304 and SO-01165. */
+/**
+ * Cin7 sales orders are `SO-` plus exactly 5 digits, as on SO-00386, SO-01386 and SO-02386.
+ * A shorter number is ambiguous, so it is refused and not searched.
+ */
 const CIN7_ORDER_DIGITS = 5;
 const CIN7_SALES_ORDER = /^SO-\d{5}$/;
 
@@ -129,19 +132,25 @@ function splitOrderTokens(input: string): string[] {
   return [...input.matchAll(/SO[ \t]+\d+|[^,;\s]+/gi)].map((match) => match[0]);
 }
 
-/** Pad a Cin7-shaped number to `SO-` and 5 digits. A longer digit run is not padded. Other text is uppercased. */
-export function normaliseCin7OrderNumber(raw: string): string {
+function cin7DigitRun(raw: string): { value: string; digits: string } | null {
   const value = raw.trim().toUpperCase().replace(/[ \t]+/g, " ");
   const match = /^(?:SO[ -]?)?(\d+)$/.exec(value);
-  if (!match) return value;
-  const rawDigits = match[1];
-  const significant = rawDigits.replace(/^0+/, "") || "0";
-  if (significant.length > CIN7_ORDER_DIGITS) {
-    if (value.startsWith("SO-") || value.startsWith("SO ")) return "SO-" + rawDigits;
-    if (value.startsWith("SO")) return "SO" + rawDigits;
-    return rawDigits;
+  if (!match) return null;
+  return { value, digits: match[1] };
+}
+
+/** Rewrite a full 5-digit Cin7 number to `SO-` plus those digits. Shorter numbers are refused. Other text is uppercased. */
+export function normaliseCin7OrderNumber(raw: string): string {
+  const parsed = cin7DigitRun(raw);
+  if (!parsed) return raw.trim().toUpperCase().replace(/[ \t]+/g, " ");
+  const { value, digits } = parsed;
+  if (digits.length < CIN7_ORDER_DIGITS) {
+    throw new Error("Enter the full 5-digit number, such as SO-00386. You typed " + raw.trim() + ".");
   }
-  return "SO-" + significant.padStart(CIN7_ORDER_DIGITS, "0");
+  if (digits.length === CIN7_ORDER_DIGITS) return "SO-" + digits;
+  if (value.startsWith("SO-") || value.startsWith("SO ")) return "SO-" + digits;
+  if (value.startsWith("SO")) return "SO" + digits;
+  return digits;
 }
 
 /** Orderwise numbers are a digit run longer than a Cin7 sales order, such as 348744. */
