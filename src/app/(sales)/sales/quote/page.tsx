@@ -1,6 +1,8 @@
 import { CategoryDefaultEditor } from "@/components/effort-table";
 import { PricingForm } from "@/components/operations-forms";
 import { PriceQuoteForm } from "@/components/price-quote-form";
+import { RecentQuotes } from "@/components/recent-quotes";
+import { loadRecentQuotes } from "@/features/sales/recent-quotes";
 import { QuoteSettingsButton } from "@/components/quote-settings-button";
 import { PageHeader } from "@/components/pulse/page-header";
 import { listCin7CategoryDefaults, readOwnerSettings } from "@/features/operations/queries";
@@ -53,10 +55,11 @@ async function QuoteBody({
   await connection();
   await requireSalesUser();
   const order = oneParam((await searchParams).order)?.trim() ?? "";
-  const [canEdit, pricing, categories] = await Promise.all([
+  const [canEdit, pricing, categories, recent] = await Promise.all([
     canEditQuoteSettings(),
     readOwnerSettings().catch(() => null),
     listCin7CategoryDefaults().catch(() => []),
+    loadRecentQuotes(),
   ]);
   const rates = pricing ?? SEEDED_PRICING;
 
@@ -101,6 +104,7 @@ async function QuoteBody({
           </QuoteSettingsButton>
         }
       />
+      <RecentQuotes rows={recent.rows} error={recent.error} />
       <PriceQuoteForm cin7Connected={cin7IsConnected()} initialOrder={order} />
     </div>
   );
