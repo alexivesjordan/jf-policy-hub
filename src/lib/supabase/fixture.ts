@@ -94,7 +94,6 @@ const radarOpportunities: Record<string, unknown>[] = [
       },
 ];
 let fixtureServiceQuote: { id: string; prices: unknown } | null = null;
-let fixtureQuotePayload: Record<string, unknown> | null = null;
 const JOB_BOOKED = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 const JOB_PRICED = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
 const JOB_SITE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
@@ -886,24 +885,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "orbit_sku_effort_for_pricing") return [];
   if (fn === "orbit_record_fixture_quote" || fn === "orbit_record_cin7_sale") return { job_id: JOB_PRICED };
   if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment" || fn === "install_remember_booked_segment") return true;
-  if (fn === "install_save_quote") {
-    fixtureQuotePayload = (args?.p_payload && typeof args.p_payload === "object" ? args.p_payload : {}) as Record<string, unknown>;
-    return "11111111-1111-4111-8111-111111111111";
-  }
-  if (fn === "install_quote_booking_snapshot") {
-    const payload = fixtureQuotePayload ?? {};
-    return {
-      orderNumber: "SO-00650",
-      installPrice: payload.installPrice ?? null,
-      goodsNet: payload.goodsNet ?? null,
-      orderNet: payload.orderNet ?? null,
-      lines: payload.lines ?? [],
-      segment: payload.segment ?? null,
-      cin7CustomerId: payload.cin7CustomerId ?? null,
-      customerName: payload.customerName ?? "Example Sports Centre",
-      source: payload.source ?? "fixture",
-    };
-  }
+  if (fn === "install_save_quote") return "11111111-1111-4111-8111-111111111111";
   if (fn === "install_available_starts") {
     const from = String(args?.p_from ?? "2026-11-16").slice(0, 10);
     const to = String(args?.p_to ?? isoPlus(from, 42)).slice(0, 10);
@@ -920,11 +902,6 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   }
   if (fn === "install_book") {
     const start = String(args?.p_start ?? "2026-11-16").slice(0, 10);
-    const expected = args?.p_expected as { installPrice?: number | null } | null | undefined;
-    const drafted = fixtureQuotePayload?.installPrice;
-    if (expected && drafted != null && Number(expected.installPrice) !== Number(drafted)) {
-      throw new Error("app: The price changed. Review it, then book again.");
-    }
     return fixtureInstall(start, String(args?.p_warranty ?? "none"), true);
   }
   if (fn === "install_calendar") {

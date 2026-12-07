@@ -50,13 +50,11 @@ export function BookInstallDialog({
   quoteId,
   warranty,
   contactEmail,
-  shownPrice,
   missingCin7Email = false,
 }: {
   quoteId: string;
   warranty: WarrantyPrices | null;
   contactEmail: string | null;
-  shownPrice: number | null;
   missingCin7Email?: boolean;
 }) {
   const wide = useWideScreen();
@@ -68,7 +66,6 @@ export function BookInstallDialog({
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [booked, setBooked] = useState<{ id: string; startOn: string; endOn: string; note: string } | null>(null);
-  const [acceptPrice, setAcceptPrice] = useState<number | null>(null);
 
   async function load() {
     const from = new Date().toISOString().slice(0, 10);
@@ -82,19 +79,17 @@ export function BookInstallDialog({
 
   const choices = warrantyChoices(warranty);
 
-  async function confirm(price: number | null) {
+  async function confirm() {
     if (!start || isWeekend(iso(start))) return;
     setLoading(true);
-    const result = await bookInstall(quoteId, iso(start), option, contactEmail ?? email, price);
+    const result = await bookInstall(quoteId, iso(start), option, contactEmail ?? email);
     setLoading(false);
     if (!result.ok) {
       setMessage(result.message);
-      setAcceptPrice(result.needsReconfirm ? result.currentPrice ?? null : null);
       if (result.dates && result.dates.length > 0) setDates(result.dates);
-      if (!result.needsReconfirm) setStart(undefined);
+      setStart(undefined);
       return;
     }
-    setAcceptPrice(null);
     const row = result.install ?? {};
     setBooked({
       id: String(row.id ?? ""),
@@ -164,11 +159,7 @@ export function BookInstallDialog({
         )}
         {booked ? null : (
           <DialogFooter>
-            {acceptPrice == null ? (
-              <Button type="button" disabled={!start || loading || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm(shownPrice)}>Confirm booking</Button>
-            ) : (
-              <Button type="button" disabled={!start || loading || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm(acceptPrice)}>Book this price</Button>
-            )}
+            <Button type="button" disabled={!start || loading || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm()}>Confirm booking</Button>
           </DialogFooter>
         )}
       </DialogContent>
