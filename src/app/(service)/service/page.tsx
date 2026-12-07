@@ -56,10 +56,10 @@ async function Board({
       />
       {board.error ? <p className="text-sm">{board.error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addDays(anchor, mode === "week" ? -7 : -1))}>Previous</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addDays(anchor, mode === "week" ? -7 : -1))}>Previous</Link>
         <p className="font-display text-2xl">{mode === "week" ? format(start, "'Week of' dd/MM/yyyy", { locale: enGB }) : format(anchor, "EEEE d MMM", { locale: enGB })}</p>
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addDays(anchor, mode === "week" ? 7 : 1))}>Next</Link>
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(anchor, mode === "day" ? "week" : "day")}>{mode === "day" ? "Week" : "Day"}</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addDays(anchor, mode === "week" ? 7 : 1))}>Next</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(anchor, mode === "day" ? "week" : "day")}>{mode === "day" ? "Week" : "Day"}</Link>
       </div>
       {board.stops.length === 0 && board.conflicts.length === 0 && !board.error ? <p className="text-sm text-grey">No visits</p> : null}
       <ServiceBoardView board={board} days={days} mode={mode} />

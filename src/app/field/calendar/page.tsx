@@ -60,10 +60,10 @@ async function Calendar({
   return (
     <FieldFrame title="Calendar" back={{ href: "/field", label: "Jobs" }}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm font-semibold" href={href(previous)}>Previous</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm font-semibold" href={href(previous)}>Previous</Link>
         <p className="font-semibold">{format(anchor, view === "week" ? "'Week of' d MMM" : "MMMM yyyy", { locale: enGB })}</p>
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm font-semibold" href={href(next)}>Next</Link>
-        <Link className="text-sm font-semibold underline" href={href(anchor, view === "week" ? "month" : "week")}>{view === "week" ? "Month" : "Week"}</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm font-semibold" href={href(next)}>Next</Link>
+        <Link className="hover-link text-sm font-semibold underline" href={href(anchor, view === "week" ? "month" : "week")}>{view === "week" ? "Month" : "Week"}</Link>
       </div>
       <div className={`grid gap-1 ${view === "week" ? "grid-cols-1 sm:grid-cols-7" : "grid-cols-7"}`}>
         {days.map((day) => {

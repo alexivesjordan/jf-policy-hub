@@ -18,7 +18,7 @@ export function CalendarEntryForm({
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
       <label className="space-y-1 text-sm font-semibold">
         Type
-        <select name="entryType" defaultValue={entry?.entry_type ?? "annual_leave"} aria-label="Type" className="h-11 w-full rounded-2xl border border-line bg-field px-3">
+        <select name="entryType" defaultValue={entry?.entry_type ?? "annual_leave"} aria-label="Type" className="hover-card h-11 w-full rounded-2xl border border-line bg-field px-3">
           {CALENDAR_TYPES.map((type) => (
             <option key={type} value={type}>{calendarTypeLabel(type)}</option>
           ))}
@@ -26,7 +26,7 @@ export function CalendarEntryForm({
       </label>
       <label className="space-y-1 text-sm font-semibold">
         Person
-        <select name="profileId" defaultValue={entry?.profile_id ?? ""} aria-label="Person" className="h-11 w-full rounded-2xl border border-line bg-field px-3">
+        <select name="profileId" defaultValue={entry?.profile_id ?? ""} aria-label="Person" className="hover-card h-11 w-full rounded-2xl border border-line bg-field px-3">
           <option value="">Company</option>
           {people.map((person) => (
             <option key={person.id} value={person.id}>{person.full_name || person.email}</option>
@@ -48,7 +48,7 @@ export function CalendarEntryForm({
       <div className="flex flex-wrap items-center gap-3 md:col-span-2">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : entry ? "Save" : "Add"}</Button>
         {entry ? (
-          <button type="submit" formAction={deleteCalendarEntry} className="text-sm font-semibold underline">
+          <button type="submit" formAction={deleteCalendarEntry} className="hover-link text-sm font-semibold underline">
             Remove
           </button>
         ) : null}

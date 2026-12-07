@@ -168,7 +168,7 @@ export function VisitFlow({ screen }: { screen: VisitScreen }) {
             <li key={label}>
               <button
                 type="button"
-                className={`min-h-12 w-full rounded-2xl border text-sm font-semibold ${target === step ? "border-red bg-red text-white" : "border-line bg-card text-ink"}`}
+                className={`hover-surface min-h-12 w-full rounded-2xl border text-sm font-semibold ${target === step ? "border-red bg-red text-white" : "border-line bg-card text-ink"}`}
                 onClick={() => {
                   if (photosBusy && target === 3) return;
                   if (serviceVisit || index === 0 || screen.risk || risk.accessClear != null) setStep(target);
@@ -192,7 +192,7 @@ export function VisitFlow({ screen }: { screen: VisitScreen }) {
             <TextArea value={risk.notes} onChange={(event) => setRisk((current) => ({ ...current, notes: event.target.value }))} />
           </label>
           <PhotoPicker installId={screen.installId} token={screen.token} kind="concern" photos={concerns} onChange={setConcerns} max={6} label="Photo of a concern" onBusy={onUpload} />
-          <button type="button" disabled={pending} onClick={() => void saveRisk()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={pending} onClick={() => void saveRisk()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white hover:bg-red-deep disabled:opacity-60">
             {pending ? "Saving" : "Save and continue"}
           </button>
         </section>
@@ -213,7 +213,7 @@ export function VisitFlow({ screen }: { screen: VisitScreen }) {
             register={serviceVisit ? registerServicePhotoUpload : registerPhotoUpload}
           />
           {photosBusy ? <p className="text-sm font-semibold">Wait for the photo upload to finish.</p> : null}
-          <button type="button" disabled={photosBusy} onClick={() => setStep(3)} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={photosBusy} onClick={() => setStep(3)} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white hover:bg-red-deep disabled:opacity-60">
             Signatures
           </button>
         </section>
@@ -241,7 +241,7 @@ export function VisitFlow({ screen }: { screen: VisitScreen }) {
           {screen.signatureUrl && !drawEngineer ? (
             <div className="space-y-2">
               <div role="img" aria-label="Saved engineer signature" className="h-32 w-full rounded-2xl border border-line bg-white bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${screen.signatureUrl}")` }} />
-              <button type="button" className="min-h-12 text-base font-semibold underline decoration-red" onClick={() => setDrawEngineer(true)}>
+              <button type="button" className="hover-link min-h-12 text-base font-semibold underline decoration-red" onClick={() => setDrawEngineer(true)}>
                 Sign again
               </button>
             </div>
@@ -264,7 +264,7 @@ export function VisitFlow({ screen }: { screen: VisitScreen }) {
           <p className="text-sm font-semibold">{FORM_NOTICES.signing}</p>
           <SignaturePad onChange={setCustomerBlob} />
           <p className="text-sm text-grey">{FORM_NOTICES.hours}</p>
-          <button type="button" disabled={pending || photosBusy} onClick={() => void finish()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={pending || photosBusy} onClick={() => void finish()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white hover:bg-red-deep disabled:opacity-60">
             {pending ? "Sending" : "Submit"}
           </button>
         </section>
@@ -339,7 +339,7 @@ function SheetStep({ sheet, patch, onNext, lockService = false }: { sheet: Sheet
             <Input aria-label="Quantity" inputMode="decimal" value={part.qty} onChange={(event) => setPart(index, { qty: event.target.value })} />
           </div>
         ))}
-        <button type="button" className="min-h-12 text-base font-semibold underline decoration-red" onClick={() => patch({ parts: [...sheet.parts, blankPart()] })}>
+        <button type="button" className="hover-link min-h-12 text-base font-semibold underline decoration-red" onClick={() => patch({ parts: [...sheet.parts, blankPart()] })}>
           Add part
         </button>
       </div>
@@ -351,7 +351,7 @@ function SheetStep({ sheet, patch, onNext, lockService = false }: { sheet: Sheet
         <YesNo key={item.key} label={item.label} value={sheet[item.key]} onChange={(next) => patch({ [item.key]: next })} />
       ))}
       {note ? <p className="text-sm font-semibold text-red">{note}</p> : null}
-      <button type="button" onClick={() => { const problem = kitProblem(sheet); if (problem) { setNote(problem); return; } onNext(); }} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white">
+      <button type="button" onClick={() => { const problem = kitProblem(sheet); if (problem) { setNote(problem); return; } onNext(); }} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white hover:bg-red-deep">
         Photos
       </button>
     </section>
@@ -375,7 +375,7 @@ function Invite({ installId, link, onLink }: { installId: string; link: string |
       <button
         type="button"
         disabled={pending}
-        className="min-h-12 text-base font-semibold underline decoration-red"
+        className="hover-link min-h-12 text-base font-semibold underline decoration-red"
         onClick={() => {
           setPending(true);
           void createSubcontractorLink(installId).then((result) => {

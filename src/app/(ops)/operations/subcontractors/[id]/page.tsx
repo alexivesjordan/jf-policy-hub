@@ -17,7 +17,7 @@ export default async function SubcontractorPage({ params }: { params: Promise<{ 
   if (!record) notFound();
   return (
     <div className="space-y-6">
-      <Link href="/operations/subcontractors" className="text-sm font-semibold underline">All subcontractors</Link>
+      <Link href="/operations/subcontractors" className="hover-link text-sm font-semibold underline">All subcontractors</Link>
       <PageHeader eyebrow="Pulse Operations" title={record.name} />
       <SubcontractorForm record={record} />
       <InsurancePanel record={record} today={new Date().toISOString().slice(0, 10)} />

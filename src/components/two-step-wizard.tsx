@@ -459,12 +459,12 @@ export function TwoStepWizardScreen({
             <p className="text-sm text-grey">Need help? Ask Alex.</p>
             <div className="flex items-center gap-2">
               {required ? null : (
-                <button type="button" className="min-h-11 px-3 text-sm font-semibold" onClick={onClose}>
+                <button type="button" className="hover-surface min-h-11 px-3 text-sm font-semibold" onClick={onClose}>
                   Close
                 </button>
               )}
               <form action="/auth/sign-out" method="post">
-                <button type="submit" className="min-h-11 px-3 text-sm font-semibold">
+                <button type="submit" className="hover-surface min-h-11 px-3 text-sm font-semibold">
                   Sign out
                 </button>
               </form>

@@ -102,7 +102,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="space-y-6">
-      <Link href="/operations/jobs" className="text-sm font-semibold text-ink underline decoration-red">
+      <Link href="/operations/jobs" className="hover-link text-sm font-semibold text-ink underline decoration-red">
         All jobs
       </Link>
       <PageHeader
@@ -145,7 +145,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                 {requirements.conflict ? (
                   <p className="mt-3 text-sm text-ink">{requirements.conflict_detail ?? "The pencilled day no longer covers these resources."}</p>
                 ) : null}
-                <Link href={`/operations/jobs/${job.id}/schedule`} className="mt-4 inline-block text-sm font-semibold text-ink underline decoration-red">
+                <Link href={`/operations/jobs/${job.id}/schedule`} className="hover-link mt-4 inline-block text-sm font-semibold text-ink underline decoration-red">
                   Pencil a day
                 </Link>
                 {canOverride ? (
@@ -166,7 +166,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
             ) : null}
             {internal ? (
               <div className="flex flex-wrap gap-4 text-sm font-semibold">
-                <Link href={`/operations/jobs/${job.id}/access`} className="underline decoration-red">Review access form</Link>
+                <Link href={`/operations/jobs/${job.id}/access`} className="hover-link underline decoration-red">Review access form</Link>
                 <AccessLinkButton jobId={job.id} />
               </div>
             ) : null}
@@ -233,7 +233,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       /> : (
         <>
           {requirements ? (
-            <Link href={`/operations/jobs/${job.id}/schedule`} className="inline-block text-sm font-semibold text-ink underline decoration-red">
+            <Link href={`/operations/jobs/${job.id}/schedule`} className="hover-link inline-block text-sm font-semibold text-ink underline decoration-red">
               Pencil a day
             </Link>
           ) : null}

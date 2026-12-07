@@ -47,7 +47,7 @@ export function InstallMonthGrid({
               key={day}
               type="button"
               onClick={() => setSelected(day)}
-              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-0.5 ${active ? "border-primary bg-card" : "border-line bg-card"} ${isWeekend(day) ? "text-grey" : ""}`}
+              className={`hover-surface flex min-h-12 flex-col items-center justify-center rounded-xl border px-0.5 ${active ? "border-primary bg-card" : "border-line bg-card"} ${isWeekend(day) ? "text-grey" : ""}`}
             >
               <span className="text-xs font-semibold">{day.slice(8)}</span>
               {count > 0 ? <span className="mt-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count}</span> : null}
@@ -77,7 +77,7 @@ export function InstallMonthGrid({
               <ul className="mt-1 space-y-1">
                 {rows.map((row) => (
                   <li key={row.id}>
-                    <Link className="block rounded-lg bg-muted px-2 py-1 text-xs font-semibold" href={`${basePath}/${row.id}`}>
+                    <Link className="hover-surface block rounded-lg bg-muted px-2 py-1 text-xs font-semibold" href={`${basePath}/${row.id}`}>
                       {row.orderNumber}
                       <span className="mt-0.5 block font-normal text-grey">{row.customerName}</span>
                       <span className="mt-0.5 block font-normal text-grey">{ownerLabel(row.ownerName)}</span>
@@ -114,7 +114,7 @@ export function InstallKanban({ installs, basePath }: { installs: CalendarInstal
                 const chip = kanbanAccessChip(card.stage, card.mediaCount);
                 return (
                 <li key={card.id}>
-                  <Link href={`${basePath}/${card.id}`} className="block rounded-2xl border border-line bg-card p-3">
+                  <Link href={`${basePath}/${card.id}`} className="hover-card block rounded-2xl border border-line bg-card p-3">
                     <p className="font-semibold">{card.customerName}</p>
                     <p className="text-xs text-grey">{ownerLabel(card.ownerName)}</p>
                     <p className="text-sm text-grey">{card.orderNumber}</p>
@@ -138,7 +138,7 @@ function InstallList({ installs, basePath }: { installs: CalendarInstall[]; base
     <ul className="space-y-2">
       {installs.map((row) => (
         <li key={row.id}>
-          <Link href={`${basePath}/${row.id}`} className="block rounded-2xl border border-line bg-card p-3">
+          <Link href={`${basePath}/${row.id}`} className="hover-card block rounded-2xl border border-line bg-card p-3">
             <p className="font-semibold">{row.customerName}</p>
             <p className="text-xs text-grey">{ownerLabel(row.ownerName)}</p>
             <p className="text-sm text-grey">{row.orderNumber}</p>

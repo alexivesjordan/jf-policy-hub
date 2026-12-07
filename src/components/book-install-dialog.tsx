@@ -115,7 +115,7 @@ export function BookInstallDialog({
           <div className="space-y-3 text-center">
             <p className="font-semibold">Booked for {ukDate(booked.startOn)} – {ukDate(booked.endOn)}</p>
             {booked.note && booked.note !== "Install booked." ? <p className="text-sm">{booked.note}</p> : null}
-            {booked.id ? <Link className="font-semibold underline decoration-primary" href={`/sales/installs/${booked.id}`}>Open the install</Link> : null}
+            {booked.id ? <Link className="hover-link font-semibold underline decoration-primary" href={`/sales/installs/${booked.id}`}>Open the install</Link> : null}
           </div>
         ) : (
           <div className="space-y-6">

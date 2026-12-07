@@ -45,7 +45,7 @@ async function SalesInstall({ params }: { params: Promise<{ id: string }> }) {
   });
   return (
     <div className="space-y-4">
-      <Link href="/sales/installs" className="text-sm font-semibold underline decoration-primary">All installs</Link>
+      <Link href="/sales/installs" className="hover-link text-sm font-semibold underline decoration-primary">All installs</Link>
       <InstallSalesView
         install={loaded.install}
         proposalUrl={proposalUrl}

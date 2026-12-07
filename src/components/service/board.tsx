@@ -121,8 +121,8 @@ export function ServiceBoardView({
     <div className="rounded-2xl border border-line bg-card p-4">
       <p className="font-semibold">{overlap.message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-red px-4 text-sm font-semibold text-white" disabled={pending} onClick={() => void place(overlap.move, true)}>Keep this time</button>
-        <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" disabled={pending} onClick={() => setOverlap(null)}>Cancel</button>
+        <button type="button" className="hover-chip inline-flex min-h-11 items-center rounded-full bg-red px-4 text-sm font-semibold text-white" disabled={pending} onClick={() => void place(overlap.move, true)}>Keep this time</button>
+        <button type="button" className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" disabled={pending} onClick={() => setOverlap(null)}>Cancel</button>
       </div>
     </div>
   ) : null;
@@ -237,7 +237,7 @@ function Column({
           {conflicts.map((conflict) => (
             <li key={`${conflict.kind}-${conflict.label}`}>
               {conflict.href ? (
-                <Link href={conflict.href} className="block rounded-full bg-red/10 px-2 py-1 text-xs font-semibold text-red">
+                <Link href={conflict.href} className="hover-chip block rounded-full bg-red/10 px-2 py-1 text-xs font-semibold text-red">
                   {conflictLabel(conflict.kind, conflict.label)}
                 </Link>
               ) : (
@@ -289,12 +289,12 @@ function StopCard({
     <article className={cn("rounded-2xl border border-line bg-paper p-3", overlay && "shadow-lg")}>
       <div className="flex items-start gap-2">
         {handle ? (
-          <button type="button" className="mt-0.5 text-grey" aria-label="Drag stop" {...handle}>
+          <button type="button" className="hover-surface mt-0.5 rounded-md text-grey" aria-label="Drag stop" {...handle}>
             <GripVertical className="size-4" />
           </button>
         ) : null}
         <div className="min-w-0 flex-1">
-          <Link href={`/service/visits/${stop.id}`} className="block font-semibold hover:underline">
+          <Link href={`/service/visits/${stop.id}`} className="hover-link block font-semibold underline">
             {stop.stopOrder > 0 ? `${stop.stopOrder}. ` : ""}{stop.customerName}
           </Link>
           <p className="text-sm text-grey">

@@ -34,7 +34,7 @@ export function PencilCalendar({
               <button
                 key={day}
                 type="button"
-                className="rounded-2xl border border-line bg-card px-3 py-3 text-left text-sm text-grey"
+                className="hover-card rounded-2xl border border-line bg-card px-3 py-3 text-left text-sm text-grey"
                 title={revealResources ? plan.summary : undefined}
               >
                 <span className="block font-semibold text-ink">{label}</span>
@@ -49,7 +49,7 @@ export function PencilCalendar({
               <button
                 type="submit"
                 disabled={pending}
-                className="h-full w-full rounded-2xl border border-red bg-card px-3 py-3 text-left text-sm text-ink hover:bg-red hover:text-white"
+                className="hover-card h-full w-full rounded-2xl border border-red bg-card px-3 py-3 text-left text-sm text-ink hover:bg-red hover:text-white"
                 title={revealResources ? plan.summary : undefined}
               >
                 <span className="block font-semibold">{label}</span>

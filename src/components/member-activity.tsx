@@ -37,7 +37,7 @@ export function MemberActivity({
       {more && cursor ? (
         <button
           type="button"
-          className="text-sm font-semibold"
+          className="hover-surface text-sm font-semibold"
           disabled={pending}
           aria-busy={pending}
           onClick={() => {

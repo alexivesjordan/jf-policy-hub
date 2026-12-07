@@ -6,7 +6,7 @@ export function ServiceSheetNote({ sheet }: { sheet: { submitted: boolean; pdfUr
       {sheet.pdfUrl ? (
         <>
           {" "}
-          <a className="font-semibold underline" href={sheet.pdfUrl}>Open the PDF</a>
+          <a className="hover-link font-semibold underline" href={sheet.pdfUrl}>Open the PDF</a>
         </>
       ) : null}
     </p>

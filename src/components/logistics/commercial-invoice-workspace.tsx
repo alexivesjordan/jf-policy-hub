@@ -238,7 +238,7 @@ export function CommercialInvoiceWorkspace({
             <div key={index} className="grid grid-cols-6 gap-2">
               <div>
                 {row.box ? <span className="mb-1 block text-xs font-semibold">{row.box}</span> : null}
-                <select aria-label={row.box ? `Pallets/Parcels ${row.box}` : "Pallets/Parcels"} className="w-full rounded-xl border border-line px-2 py-2" value={row.kind} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, kind: event.currentTarget.value === "pallet" ? "pallet" : "parcel" } : item)); }}>
+                <select aria-label={row.box ? `Pallets/Parcels ${row.box}` : "Pallets/Parcels"} className="hover-card w-full rounded-xl border border-line px-2 py-2" value={row.kind} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, kind: event.currentTarget.value === "pallet" ? "pallet" : "parcel" } : item)); }}>
                   <option value="parcel">Parcel</option>
                   <option value="pallet">Pallet</option>
                 </select>
@@ -247,12 +247,12 @@ export function CommercialInvoiceWorkspace({
               <input aria-label="Width cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="rounded-xl border border-line px-2 py-2" value={row.widthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, widthCm: event.currentTarget.value } : item)); }} />
               <input aria-label="Depth cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="rounded-xl border border-line px-2 py-2" value={row.depthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, depthCm: event.currentTarget.value } : item)); }} />
               <input aria-label="Weight kg" inputMode="decimal" type="number" min={0.1} max={2000} step={0.1} className="rounded-xl border border-line px-2 py-2" value={row.weightKg} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, weightKg: event.currentTarget.value } : item)); }} />
-              {index > 0 ? <button type="button" className="rounded-xl border border-line px-2 py-2 text-sm font-semibold" onClick={() => { markDimensions(); setPalletRows(palletRows.filter((_, itemIndex) => itemIndex !== index)); }}>Remove</button> : <span />}
+              {index > 0 ? <button type="button" className="hover-card rounded-xl border border-line px-2 py-2 text-sm font-semibold" onClick={() => { markDimensions(); setPalletRows(palletRows.filter((_, itemIndex) => itemIndex !== index)); }}>Remove</button> : <span />}
             </div>
           ))}
-          <button type="button" className="rounded-xl border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50" disabled={palletRows.length >= 30} onClick={() => { markDimensions(); setPalletRows([...palletRows, emptyDimension()]); }}>Add row</button>
+          <button type="button" className="hover-card rounded-xl border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50" disabled={palletRows.length >= 30} onClick={() => { markDimensions(); setPalletRows([...palletRows, emptyDimension()]); }}>Add row</button>
         </div>
-        <button type="button" onClick={() => void lookup()} disabled={!numbers.trim() || working !== null} className="rounded-xl bg-red px-4 py-2 font-semibold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void lookup()} disabled={!numbers.trim() || working !== null} className="rounded-xl bg-red px-4 py-2 font-semibold text-white hover:bg-red-deep disabled:opacity-50">
           {working === "lookup" ? "Retrieving orders…" : "Retrieve orders"}
         </button>
       </section>
@@ -271,7 +271,7 @@ export function CommercialInvoiceWorkspace({
           <p className="text-sm">{draft.currency} · {draft.destinationCountry}</p>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="text-sm font-semibold">Incoterm
-              <select className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.incoterm)} onChange={(event) => {
+              <select className="hover-card mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.incoterm)} onChange={(event) => {
                 const incoterm = event.currentTarget.value;
                 edit("incoterm", (current) => ({
                   ...current,
@@ -285,7 +285,7 @@ export function CommercialInvoiceWorkspace({
               </select>
             </label>
             <label className="text-sm font-semibold">Destination country
-              <select className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.destinationCountry)} onChange={(event) => {
+              <select className="hover-card mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.destinationCountry)} onChange={(event) => {
                 const destinationCountry = event.currentTarget.value;
                 edit("destinationCountry", (current) => ({ ...current, destinationCountry, namedPlace: incotermPlace(current.deliveryCity ?? "", destinationCountry) }));
               }}>
@@ -311,7 +311,7 @@ export function CommercialInvoiceWorkspace({
                   <input maxLength={2} className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.clearanceCountry)} onChange={(event) => { const clearanceCountry = event.currentTarget.value.toUpperCase(); edit("incoterm", (current) => ({ ...current, clearanceCountry })); }} />
                 </label>
                 <label className="text-sm font-semibold">Customs procedure
-                  <select className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.procedure)} onChange={(event) => { const procedure = event.currentTarget.value as InvoiceDraft["procedure"]; edit("incoterm", (current) => ({ ...current, procedure })); }}>
+                  <select className="hover-card mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.procedure)} onChange={(event) => { const procedure = event.currentTarget.value as InvoiceDraft["procedure"]; edit("incoterm", (current) => ({ ...current, procedure })); }}>
                     <option value="unconfirmed">Unconfirmed</option>
                     <option value="40">40</option>
                     <option value="42">42</option>
@@ -320,7 +320,7 @@ export function CommercialInvoiceWorkspace({
                   </select>
                 </label>
                 <label className="text-sm font-semibold">DDP model
-                  <select className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.ddpModel)} onChange={(event) => { const ddpModel = event.currentTarget.value as InvoiceDraft["ddpModel"]; edit("incoterm", (current) => ({ ...current, ddpModel })); }}>
+                  <select className="hover-card mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shown(draft.ddpModel)} onChange={(event) => { const ddpModel = event.currentTarget.value as InvoiceDraft["ddpModel"]; edit("incoterm", (current) => ({ ...current, ddpModel })); }}>
                     <option value="not_applicable">Not applicable</option>
                     <option value="unspecified">Unspecified</option>
                     <option value="importers_signature">Importer signature</option>
@@ -377,7 +377,7 @@ export function CommercialInvoiceWorkspace({
             </label>
             {draft.incoterm === "DDP" ? (
             <label className="text-sm font-semibold">Customs statement
-              <select className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shipment?.customsStatementId ?? "matched"} onChange={(event) => patchShipment({ customsStatementId: event.currentTarget.value })}>
+              <select className="hover-card mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" value={shipment?.customsStatementId ?? "matched"} onChange={(event) => patchShipment({ customsStatementId: event.currentTarget.value })}>
                 <option value="matched">Suggested</option>
                 {CUSTOMS_STATEMENTS.filter((item) => item.id !== "none").map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                 <option value="none">None</option>
@@ -416,8 +416,8 @@ export function CommercialInvoiceWorkspace({
           <p className="text-sm font-semibold">Goods {goodsTotal({ ...draft, netWeightKg: net }).toFixed(2)} {draft.currency} · Net {net.toFixed(3)} kg</p>
           {issued ? <p className="font-semibold">{issued}</p> : null}
           <div className="flex gap-3">
-            <button type="button" onClick={() => void preview()} disabled={working !== null} className="rounded-xl border border-line px-4 py-2 font-semibold disabled:opacity-50">Preview</button>
-            <button type="button" onClick={() => void issue()} disabled={working !== null} className="rounded-xl bg-red px-4 py-2 font-semibold text-white disabled:opacity-50">Issue</button>
+            <button type="button" onClick={() => void preview()} disabled={working !== null} className="hover-chip rounded-xl border border-line px-4 py-2 font-semibold disabled:opacity-50">Preview</button>
+            <button type="button" onClick={() => void issue()} disabled={working !== null} className="rounded-xl bg-red px-4 py-2 font-semibold text-white hover:bg-red-deep disabled:opacity-50">Issue</button>
           </div>
         </section>
       ) : null}

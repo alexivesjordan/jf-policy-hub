@@ -50,7 +50,7 @@ async function NoAccessContent({
       <p className="mt-3 leading-7 text-grey">{message}</p>
       <p className="mt-2 text-sm text-ink">{profile.email}</p>
       <form action={signOut} className="mt-6">
-        <button type="submit" className="rounded-full bg-red px-4 py-2 font-semibold text-white">
+        <button type="submit" className="hover-chip rounded-full bg-red px-4 py-2 font-semibold text-white">
           Sign out
         </button>
       </form>

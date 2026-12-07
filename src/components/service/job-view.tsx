@@ -68,8 +68,8 @@ export function ServiceJobView({
           </p>
           {stop.contactName ? <p>{stop.contactName}</p> : null}
           <p className="flex flex-wrap gap-x-4 gap-y-1">
-            {phone ? <a className="inline-flex min-h-11 items-center font-semibold underline decoration-red" href={phone}>{stop.contactPhone}</a> : null}
-            {email ? <a className="inline-flex min-h-11 items-center break-all font-semibold underline decoration-red" href={email}>{stop.contactEmail}</a> : null}
+            {phone ? <a className="hover-link inline-flex min-h-11 items-center font-semibold underline decoration-red" href={phone}>{stop.contactPhone}</a> : null}
+            {email ? <a className="hover-link inline-flex min-h-11 items-center break-all font-semibold underline decoration-red" href={email}>{stop.contactEmail}</a> : null}
           </p>
           {stop.assignees.length > 0 ? (
             <p className="text-sm text-grey">Assigned {stop.assignees.map((person) => person.name).join(", ")}</p>

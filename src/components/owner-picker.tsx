@@ -22,7 +22,7 @@ export function OwnerPicker({
       <input type="hidden" name="recordId" value={id} />
       <label className="text-sm">
         <span className="mb-1 block text-grey">Owner</span>
-        <select name="ownerId" defaultValue={ownerId ?? ""} aria-label="Owner" className="min-h-11 rounded-xl border border-line bg-paper px-3">
+        <select name="ownerId" defaultValue={ownerId ?? ""} aria-label="Owner" className="hover-card min-h-11 rounded-xl border border-line bg-paper px-3">
           <option value="">Unassigned</option>
           {people.map((person) => (
             <option key={person.id} value={person.id}>{person.name}</option>

@@ -68,9 +68,9 @@ export function LandedHistory() {
                 <td className="p-3">{item.origin_country ? `${item.origin_country} → ${item.destination_country}` : item.destination_country} · {item.incoterm}{item.estimate ? " · Estimate" : ""}</td>
                 <td className="p-3 font-semibold tabular-nums">{typeof landed === "number" ? formatGbp(landed) : ""}</td>
                 <td className="p-3">
-                  <a className="font-semibold" href={`/api/logistics/landed-cost/history/${item.id}?format=csv`}>CSV</a>
-                  <a className="ml-3 font-semibold" href={`/api/logistics/landed-cost/history/${item.id}?format=pdf`}>PDF</a>
-                  <button type="button" className="ml-3 font-semibold" onClick={() => void remove(item.id)}>Delete</button>
+                  <a className="hover-surface font-semibold" href={`/api/logistics/landed-cost/history/${item.id}?format=csv`}>CSV</a>
+                  <a className="hover-surface ml-3 font-semibold" href={`/api/logistics/landed-cost/history/${item.id}?format=pdf`}>PDF</a>
+                  <button type="button" className="hover-surface ml-3 font-semibold" onClick={() => void remove(item.id)}>Delete</button>
                 </td>
               </tr>
             );
