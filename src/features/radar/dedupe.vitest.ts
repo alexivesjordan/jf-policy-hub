@@ -94,6 +94,20 @@ describe("radar dedupe", () => {
     expect(stored.writes[0]?.score).toBe(0);
   });
 
+  it("does not write sales-owned fields from the feed", () => {
+    const plan = planNoticeWrites({
+      notices: [notice({ title: "Gym equipment", description: "Fitness suite" })],
+      existingKeys: new Set(),
+      config: DEFAULT_RADAR_SETTINGS,
+    });
+    expect(plan.writes).toHaveLength(1);
+    const keys = Object.keys(plan.writes[0] ?? {});
+    expect(keys).not.toContain("outreach_status");
+    expect(keys).not.toContain("sales_notes");
+    expect(keys).not.toContain("owner_id");
+    expect(keys).not.toContain("next_follow_up");
+  });
+
   it("skips an award-only release", () => {
     const award = notice({ tags: ["award"] });
     const plan = planNoticeWrites({ notices: [award], existingKeys: new Set(), config: DEFAULT_RADAR_SETTINGS });
