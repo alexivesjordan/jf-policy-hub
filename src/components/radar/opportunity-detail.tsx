@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { CompanyTab } from "@/components/radar/company-tab";
 import { DetailRail } from "@/components/radar/detail-rail";
+import { EquipmentTab, OutreachTab, ResearchTab } from "@/components/radar/research-tabs";
 import { SalesCard } from "@/components/radar/sales-card";
 import { ScoreRing } from "@/components/radar/score-ring";
 import { PageHeader } from "@/components/pulse/page-header";
@@ -17,6 +19,10 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   ["overview", "Overview"],
+  ["company", "Company"],
+  ["equipment", "Equipment"],
+  ["research", "Research"],
+  ["outreach", "Outreach"],
   ["activity", "Activity"],
 ] as const;
 
@@ -64,7 +70,12 @@ export function OpportunityDetailView({
               </Link>
             ))}
           </nav>
-          {current === "activity" ? <Activity item={item} /> : <Overview item={item} />}
+          {current === "activity" ? <Activity item={item} /> : null}
+          {current === "company" ? <CompanyTab item={item} canEdit={canEdit} /> : null}
+          {current === "equipment" ? <EquipmentTab item={item} canEdit={canEdit} /> : null}
+          {current === "research" ? <ResearchTab item={item} canEdit={canEdit} /> : null}
+          {current === "outreach" ? <OutreachTab item={item} canEdit={canEdit} /> : null}
+          {current === "overview" ? <Overview item={item} /> : null}
         </div>
         <aside className="space-y-4">
           <SalesCard item={item} canEdit={canEdit} owners={owners} hubspotConnected={hubspotConnected} />
