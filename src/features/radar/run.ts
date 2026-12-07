@@ -2,8 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_RADAR_SETTINGS } from "@/features/radar/defaults";
-import { fetchReleasePages, feedUrl, ingestWindow, parseReleases } from "@/features/radar/feed";
-import { fetchPlanitNotices } from "@/features/radar/planit";
+import { FEED_STAGES, fetchReleasePages, feedUrl, ingestWindow, parseReleases } from "@/features/radar/feed";
+import { fetchPlanitBackfill, fetchPlanitNotices, planitChangedFrom } from "@/features/radar/planit";
+import { lookupPostcode } from "@/features/radar/region";
 import { noticeKey } from "@/features/radar/dedupe";
 import { planNoticeWrites, type NoticeWrite } from "@/features/radar/plan";
 import { formatUkDate } from "@/features/radar/present";
@@ -15,6 +16,7 @@ type SourceResult = {
   pages: number;
   read: number;
   truncated: boolean;
+  error: string | null;
 };
 
 function asConfig(row: unknown): RadarScoringConfig {
@@ -77,12 +79,91 @@ async function saveWrites(admin: SupabaseClient, writes: NoticeWrite[]) {
 }
 
 async function readSource(source: "find-a-tender" | "contracts-finder", from: string, fetchImpl: typeof fetch): Promise<{ result: SourceResult; notices: ReturnType<typeof parseReleases>["notices"] }> {
-  const batch = await fetchReleasePages(source, feedUrl(source, from), fetchImpl);
-  const parsed = parseReleases(source, batch.releases);
+  const notices: ReturnType<typeof parseReleases>["notices"] = [];
+  let pages = 0;
+  let read = 0;
+  let truncated = false;
+  const errors: string[] = [];
+  for (const stage of FEED_STAGES) {
+    try {
+      const batch = await fetchReleasePages(source, feedUrl(source, from, stage), fetchImpl);
+      pages += batch.pages;
+      read += batch.releases.length;
+      truncated = truncated || batch.truncated;
+      notices.push(...parseReleases(source, batch.releases).notices);
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : "The tender feed failed.");
+    }
+  }
   return {
-    result: { ok: true, pages: batch.pages, read: batch.releases.length, truncated: batch.truncated },
-    notices: parsed.notices,
+    result: {
+      ok: errors.length < FEED_STAGES.length,
+      pages,
+      read,
+      truncated,
+      error: errors.length ? errors.join(" ") : null,
+    },
+    notices,
   };
+}
+
+async function lastPlanitSuccess(admin: SupabaseClient) {
+  const { data, error } = await admin
+    .from("radar_runs")
+    .select("finished_at")
+    .eq("source", "planit")
+    .is("error_text", null)
+    .order("finished_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data || typeof data !== "object") return null;
+  const stamp = (data as { finished_at?: string }).finished_at;
+  const date = stamp ? new Date(stamp) : null;
+  return date && Number.isFinite(date.valueOf()) ? date : null;
+}
+
+async function enrichRegions(notices: Awaited<ReturnType<typeof readSource>>["notices"], fetchImpl: typeof fetch) {
+  const cache = new Map<string, { region: string | null; place: string | null } | null>();
+  let lookups = 0;
+  for (const notice of notices) {
+    if (!notice.postcode || lookups >= 40) continue;
+    const key = notice.postcode.replace(/\s+/g, "").toUpperCase();
+    if (!cache.has(key)) {
+      lookups += 1;
+      try {
+        cache.set(key, await lookupPostcode(notice.postcode, fetchImpl));
+      } catch {
+        cache.set(key, null);
+      }
+    }
+    const found = cache.get(key);
+    if (!found) continue;
+    if (found.region) notice.region = found.region;
+    if (found.place && !notice.lpa) notice.lpa = found.place;
+  }
+}
+
+async function recordRun(admin: SupabaseClient, row: {
+  source: string;
+  started: string;
+  read: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  truncated: boolean;
+  error: string | null;
+}) {
+  await admin.from("radar_runs").insert({
+    source: row.source,
+    started_at: row.started,
+    finished_at: new Date().toISOString(),
+    read: row.read,
+    inserted: row.inserted,
+    updated: row.updated,
+    skipped: row.skipped,
+    truncated: row.truncated,
+    error_text: row.error,
+  });
 }
 
 async function sendReminders(admin: SupabaseClient, today: string) {
@@ -152,7 +233,8 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   const window = ingestWindow(now, input.lookbackDays ?? 2);
   const fetchImpl = input.fetchImpl ?? fetch;
   const config = await loadSettings(admin);
-  const empty = (): SourceResult => ({ ok: false, pages: 0, read: 0, truncated: false });
+  const started = now.toISOString();
+  const empty = (): SourceResult => ({ ok: false, pages: 0, read: 0, truncated: false, error: "The feed failed." });
   const collected: Awaited<ReturnType<typeof readSource>>["notices"] = [];
   const sources: Record<RadarSource, SourceResult> = {
     "find-a-tender": empty(),
@@ -173,12 +255,15 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     }
   }
   try {
-    const planning = await fetchPlanitNotices(window.cfFrom, fetchImpl);
-    sources.planit = { ok: true, pages: planning.pages, read: planning.read, truncated: planning.truncated };
+    const planning = window.days > 14
+      ? await fetchPlanitBackfill(now, window.days, fetchImpl)
+      : await fetchPlanitNotices(planitChangedFrom(await lastPlanitSuccess(admin), now, window.days), fetchImpl, 3);
+    sources.planit = { ok: true, pages: planning.pages, read: planning.read, truncated: planning.truncated, error: null };
     collected.push(...planning.notices);
-  } catch {
-    sources.planit = empty();
+  } catch (error) {
+    sources.planit = { ...empty(), error: error instanceof Error ? error.message : "The planning feed failed." };
   }
+  await enrichRegions(collected, fetchImpl);
   if (!sources["find-a-tender"].ok && !sources["contracts-finder"].ok && !sources.planit.ok) {
     throw new Error("The tender and planning feeds failed.");
   }
@@ -186,6 +271,26 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   const plan = planNoticeWrites({ notices: collected, existingKeys: known, config });
   await saveWrites(admin, plan.writes);
   const reminders = await sendReminders(admin, londonDay(now));
+  for (const source of ["find-a-tender", "contracts-finder", "planit"] as const) {
+    const mine = plan.writes.filter((write) => write.source === source);
+    const insertedForSource = mine.filter((write) => !known.has(noticeKey({ source: write.source, noticeId: write.notice_id }))).length;
+    const skippedForSource = Math.max(0, collected.filter((notice) => notice.source === source).length - mine.length);
+    const result = sources[source];
+    try {
+      await recordRun(admin, {
+        source,
+        started,
+        read: result.read,
+        inserted: insertedForSource,
+        updated: mine.length - insertedForSource,
+        skipped: skippedForSource,
+        truncated: result.truncated,
+        error: result.error,
+      });
+    } catch {
+      // The feed write already succeeded. A missing run log must not fail the ingest.
+    }
+  }
   return {
     lookbackDays: window.days,
     findATender: sources["find-a-tender"],

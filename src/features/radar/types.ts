@@ -75,6 +75,7 @@ export type ParsedNotice = {
   contactName: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
+  projectStatus?: string | null;
 };
 
 export type ScoreResult = {
