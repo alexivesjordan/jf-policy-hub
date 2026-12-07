@@ -356,6 +356,38 @@ const FIXTURE_SKU_PACKAGES: Record<string, unknown>[] = [
   { id: 3, sku: "JF-BAR", product_name: "Olympic bar", cin7_category: "Bars", package_no: 1, length_cm: null, width_cm: null, height_cm: null, gross_weight_kg: null, stackable: true, max_stack: null, can_be_on_side: true, ships_on_pallet_only: false },
 ];
 
+function fixtureRadarList() {
+  return radarOpportunities.map((row) => {
+    const score = Number(row.score ?? 0);
+    const planning = row.opportunity_type === "planning";
+    const ownerId = typeof row.owner_id === "string" && row.owner_id ? row.owner_id : null;
+    return {
+      ...row,
+      company_name: row.buyer,
+      headline: row.title,
+      kind: planning ? "planning" : "tender",
+      place: row.lpa || null,
+      priority: score >= 80 ? "hot" : score >= 60 ? "warm" : "cold",
+      priority_rank: score >= 80 ? 3 : score >= 60 ? 2 : 1,
+      est_value_low: row.value_amount,
+      est_value_high: row.value_amount,
+      project_status: planning ? "planning_granted" : "tendering",
+      project_status_rank: planning ? 30 : 35,
+      timing_text: typeof row.deadline === "string" ? `Deadline ${row.deadline.slice(0, 10)}` : null,
+      expected_date: typeof row.deadline === "string" ? row.deadline.slice(0, 10) : null,
+      outreach_status: "not_contacted",
+      outreach_rank: 1,
+      owner_id: ownerId,
+      owner_name: ownerId === USER_ID ? "Alex Ives" : null,
+      discovered_at: row.updated_at,
+      next_follow_up: null,
+      archived_at: null,
+      contact_count: 0,
+      search_text: `${row.buyer ?? ""} ${row.title ?? ""} ${row.region ?? ""} ${row.postcode ?? ""}`,
+    };
+  });
+}
+
 function tables(): Record<string, Record<string, unknown>[]> {
   return {
     profiles: [sessionProfile()],
@@ -422,6 +454,8 @@ function tables(): Record<string, Record<string, unknown>[]> {
       },
     ],
     radar_opportunities: radarOpportunities,
+    radar_opportunity_list: fixtureRadarList(),
+    radar_saved_views: [],
   };
 }
 
@@ -1087,6 +1121,10 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "service_visit_save") return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
   if (fn === "service_visit_arrange" || fn === "service_visit_delete" || fn === "service_visit_set_progress") return null;
   if (fn === "service_visit_photo_allowed") return true;
+  if (fn === "radar_bulk_update") {
+    const ids = Array.isArray(args?.p_ids) ? args.p_ids : [];
+    return { updated: ids.length, skipped: 0 };
+  }
   if (fn === "radar_owner_choices") {
     return [
       { id: USER_ID, full_name: "Alex Ives" },
