@@ -1,0 +1,161 @@
+import Link from "next/link";
+import { DetailRail } from "@/components/radar/detail-rail";
+import { SalesCard } from "@/components/radar/sales-card";
+import { ScoreRing } from "@/components/radar/score-ring";
+import { PageHeader } from "@/components/pulse/page-header";
+import type { OpportunityDetail } from "@/features/radar/detail";
+import {
+  ACTIVITY_OPTIONS,
+  KIND_OPTIONS,
+  PROJECT_STATUS_OPTIONS,
+  SOURCE_OPTIONS,
+  moneyRange,
+  optionLabel,
+  shortDate,
+} from "@/features/radar/labels";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  ["overview", "Overview"],
+  ["activity", "Activity"],
+] as const;
+
+export function OpportunityDetailView({
+  item,
+  tab,
+  canEdit,
+  owners,
+  hubspotConnected,
+}: {
+  item: OpportunityDetail;
+  tab: string;
+  canEdit: boolean;
+  owners: { id: string; name: string }[];
+  hubspotConnected: boolean;
+}) {
+  const current = TABS.some((item) => item[0] === tab) ? tab : "overview";
+  const where = [item.companyName, [item.place, item.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+  return (
+    <div className="space-y-6">
+      <Link href="/sales/radar" className="hover-link text-sm font-semibold underline">Opportunities</Link>
+      <div className="flex items-start justify-between gap-4">
+        <PageHeader
+          eyebrow={`${optionLabel(KIND_OPTIONS, item.kind)} · ${optionLabel(PROJECT_STATUS_OPTIONS, item.projectStatus)}`}
+          title={item.headline}
+          description={where}
+        />
+        <ScoreRing score={item.score} />
+      </div>
+      {item.archivedAt ? <p className="text-sm font-semibold">Archived {shortDate(item.archivedAt)}</p> : null}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-4">
+          <nav className="flex flex-wrap gap-1 rounded-full bg-muted p-1" aria-label="Opportunity">
+            {TABS.map(([value, label]) => (
+              <Link
+                key={value}
+                href={`/sales/radar/${item.id}?tab=${value}`}
+                className={cn(
+                  "hover-tab inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold",
+                  current === value ? "bg-primary text-primary-foreground" : "text-foreground",
+                )}
+                aria-current={current === value ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {current === "activity" ? <Activity item={item} /> : <Overview item={item} />}
+        </div>
+        <aside className="space-y-4">
+          <SalesCard item={item} canEdit={canEdit} owners={owners} hubspotConnected={hubspotConnected} />
+          <DetailRail item={item} canEdit={canEdit} owners={owners} />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Overview({ item }: { item: OpportunityDetail }) {
+  const facts = [
+    ["Timing", item.timingText || shortDate(item.expectedDate) || shortDate(item.deadline)],
+    ["Value", [moneyRange(item.estValueLow, item.estValueHigh), item.valueBasis].filter(Boolean).join(" · ")],
+    ["Source", optionLabel(SOURCE_OPTIONS, item.source)],
+    ["Discovered", shortDate(item.discoveredAt)],
+    ["Score", item.scoreVersion],
+    ["Postcode", item.postcode],
+  ].filter((fact) => fact[1]);
+  return (
+    <div className="space-y-4">
+      <section className="space-y-3 rounded-3xl border border-line bg-card p-5">
+        <h2 className="text-sm font-semibold">Why this score</h2>
+        {item.factors.length ? (
+          <ul className="divide-y divide-line">
+            {item.factors.map((factor) => (
+              <li key={factor.key} className="flex items-baseline justify-between gap-4 py-2 text-sm">
+                <span>
+                  <span className="font-semibold">{factor.label}</span>
+                  {factor.reason ? <span className="text-muted-foreground"> · {factor.reason}</span> : null}
+                </span>
+                <span className="font-mono tabular-nums">{factor.points > 0 ? `+${factor.points}` : factor.points}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No factors stored.</p>
+        )}
+      </section>
+      {item.scopeSummary || item.description ? (
+        <section className="space-y-2 rounded-3xl border border-line bg-card p-5">
+          <h2 className="text-sm font-semibold">Summary</h2>
+          <p className="text-sm leading-6">{item.scopeSummary || item.description}</p>
+          {item.facilities.length ? <p className="text-sm text-muted-foreground">{item.facilities.join(", ")}</p> : null}
+        </section>
+      ) : null}
+      <dl className="grid gap-3 rounded-3xl border border-line bg-card p-5 sm:grid-cols-2">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="space-y-2 rounded-3xl border border-line bg-card p-5">
+        <h2 className="text-sm font-semibold">Score history</h2>
+        {item.history.length ? (
+          <ul className="space-y-2 text-sm">
+            {item.history.map((entry) => (
+              <li key={entry.id} className="flex items-baseline justify-between gap-3">
+                <span>{shortDate(entry.scoredAt)} · {entry.version}</span>
+                <span className="font-mono tabular-nums">{entry.score}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No earlier scores.</p>
+        )}
+      </section>
+      {item.url ? (
+        <a href={item.url} target="_blank" rel="noreferrer" className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline">
+          Notice
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+function Activity({ item }: { item: OpportunityDetail }) {
+  if (!item.activity.length) return <p className="text-sm text-muted-foreground">No activity.</p>;
+  return (
+    <ol className="space-y-3">
+      {item.activity.map((entry) => (
+        <li key={entry.id} className="rounded-3xl border border-line bg-card px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {optionLabel(ACTIVITY_OPTIONS, entry.category)} · {shortDate(entry.createdAt) || "Today"}
+          </p>
+          <p className="mt-1 text-sm">{entry.summary}</p>
+          {entry.actor ? <p className="mt-1 text-xs text-muted-foreground">{entry.actor}</p> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}

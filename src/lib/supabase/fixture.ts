@@ -21,6 +21,32 @@ const radarOpportunities: Record<string, unknown>[] = [
     status: "new",
     dismiss_reason: null,
     owner_id: "",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    headline: "Supply and installation of fitness equipment",
+    place: "North Walsham",
+    kind: "tender",
+    project_status: "tendering",
+    expected_date: "2026-12-18",
+    timing_text: "Deadline 18 Dec 2026",
+    est_value_low: 65000,
+    est_value_high: 65000,
+    value_basis: "Notice value",
+    score_version: "rules-v2",
+    score_factors: [
+      { key: "status", label: "Project status", points: 20, reason: "Tendering" },
+      { key: "urgency", label: "Urgency", points: 20, reason: "Deadline within 90 days" },
+      { key: "size", label: "Size", points: 20, reason: "£65,000" },
+      { key: "fit", label: "Customer fit", points: 15, reason: "Public sector" },
+      { key: "source", label: "Source confidence", points: 10, reason: "Official notice" },
+      { key: "decision", label: "Decision-maker", points: 7, reason: "Named contact" },
+    ],
+    outreach_status: "not_contacted",
+    next_follow_up: "2026-12-16",
+    sales_notes: "Ask about the sports hall layout.",
+    scope_summary: "Supply and installation of fitness equipment for the leisure centre.",
+    description: "The council is buying a fitness suite.",
+    discovered_at: "2026-11-26T06:15:00.000Z",
+    facility_types: ["Leisure centre"],
     updated_at: "2026-11-26T06:15:00.000Z",
   },
   {
@@ -375,7 +401,7 @@ function fixtureRadarList() {
       project_status_rank: planning ? 30 : 35,
       timing_text: typeof row.deadline === "string" ? `Deadline ${row.deadline.slice(0, 10)}` : null,
       expected_date: typeof row.deadline === "string" ? row.deadline.slice(0, 10) : null,
-      outreach_status: "not_contacted",
+      outreach_status: typeof row.outreach_status === "string" ? row.outreach_status : "not_contacted",
       outreach_rank: 1,
       owner_id: ownerId,
       owner_name: ownerId === USER_ID ? "Alex Ives" : null,
@@ -387,6 +413,53 @@ function fixtureRadarList() {
     };
   });
 }
+
+const FIXTURE_OPP = "22222222-2222-4222-8222-222222222201";
+const fixtureRadarCompanies: Record<string, unknown>[] = [
+  {
+    id: "33333333-3333-4333-8333-333333333301",
+    name: "North Norfolk District Council",
+    name_key: "north norfolk district council",
+    website: "https://www.north-norfolk.gov.uk",
+    sector: "Local government",
+    business_type: "Council",
+    customer_type: "public_sector",
+    city: "North Walsham",
+    region: "East of England",
+    country: "United Kingdom",
+  },
+];
+const fixtureRadarContacts: Record<string, unknown>[] = [];
+const fixtureRadarRoutes: Record<string, unknown>[] = [];
+const fixtureRadarResearch: Record<string, unknown>[] = [];
+const fixtureRadarSources: Record<string, unknown>[] = [
+  {
+    id: "44444444-4444-4444-8444-444444444401",
+    opportunity_id: FIXTURE_OPP,
+    url: "https://www.find-tender.service.gov.uk/Notice/000111-2026",
+    kind: "tender",
+    title: "Supply and installation of fitness equipment",
+    published_at: "2026-11-20T09:00:00.000Z",
+    retrieved_at: "2026-11-26T06:15:00.000Z",
+  },
+];
+const fixtureRadarHistory: Record<string, unknown>[] = [
+  { id: "55555555-5555-4555-8555-555555555501", opportunity_id: FIXTURE_OPP, score: 92, version: "rules-v2", scored_at: "2026-11-26T06:15:00.000Z", factors: [] },
+  { id: "55555555-5555-4555-8555-555555555502", opportunity_id: FIXTURE_OPP, score: 70, version: "rules-v1", scored_at: "2026-11-20T09:00:00.000Z", factors: [] },
+];
+const fixtureRadarActivity: Record<string, unknown>[] = [
+  { id: "66666666-6666-4666-8666-666666666601", opportunity_id: FIXTURE_OPP, category: "import", actor_id: null, summary: "Imported", fields: [], created_at: "2026-11-26T06:15:00.000Z" },
+  { id: "66666666-6666-4666-8666-666666666602", opportunity_id: FIXTURE_OPP, category: "note", actor_id: USER_ID, summary: "Note saved", fields: ["sales_notes"], created_at: "2026-11-27T10:00:00.000Z" },
+];
+const fixtureRadarOutreachLog: Record<string, unknown>[] = [];
+const fixtureRadarDrafts: Record<string, unknown>[] = [];
+const fixtureRadarTeam: Record<string, unknown>[] = [
+  { opportunity_id: FIXTURE_OPP, profile_id: USER_ID, added_by: USER_ID, added_at: "2026-11-26T08:00:00.000Z" },
+];
+const fixtureRadarTasks: Record<string, unknown>[] = [
+  { id: "77777777-7777-4777-8777-777777777701", opportunity_id: FIXTURE_OPP, title: "Call the leisure manager", due_on: "2026-12-12", assignee_id: USER_ID, created_by: USER_ID, completed_at: null, created_at: "2026-11-26T08:00:00.000Z" },
+  { id: "77777777-7777-4777-8777-777777777702", opportunity_id: FIXTURE_OPP, title: "Check the tender pack", due_on: "2026-11-28", assignee_id: USER_ID, created_by: USER_ID, completed_at: "2026-11-28T15:00:00.000Z", created_at: "2026-11-26T08:05:00.000Z" },
+];
 
 function tables(): Record<string, Record<string, unknown>[]> {
   return {
@@ -456,6 +529,17 @@ function tables(): Record<string, Record<string, unknown>[]> {
     radar_opportunities: radarOpportunities,
     radar_opportunity_list: fixtureRadarList(),
     radar_saved_views: [],
+    radar_companies: fixtureRadarCompanies,
+    radar_contacts: fixtureRadarContacts,
+    radar_contact_routes: fixtureRadarRoutes,
+    radar_research: fixtureRadarResearch,
+    radar_sources: fixtureRadarSources,
+    radar_score_history: fixtureRadarHistory,
+    radar_activity: fixtureRadarActivity,
+    radar_outreach_log: fixtureRadarOutreachLog,
+    radar_outreach_drafts: fixtureRadarDrafts,
+    radar_team_members: fixtureRadarTeam,
+    radar_tasks: fixtureRadarTasks,
   };
 }
 
@@ -1240,6 +1324,7 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   private head = false;
   private write: Record<string, unknown> | null = null;
   private inserted: Record<string, unknown> | null = null;
+  private removing = false;
 
   constructor(private table: string) {}
 
@@ -1304,6 +1389,18 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   }
 
   insert(values?: Record<string, unknown> | Record<string, unknown>[]) {
+    if (values && this.table.startsWith("radar_") && this.table !== "radar_opportunity_list") {
+      const rows = (Array.isArray(values) ? values : [values]).map((row) => ({ ...row }));
+      const list = tables()[this.table];
+      if (list) {
+        for (const row of rows) {
+          if (!row.id && this.table !== "radar_team_members") row.id = crypto.randomUUID();
+          list.push(row);
+        }
+        this.inserted = rows[0] ?? null;
+      }
+      return this;
+    }
     if (!values || (this.table !== "pack_estimates" && this.table !== "sku_packages")) {
       this.write = {};
       return this;
@@ -1334,6 +1431,10 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   }
 
   delete() {
+    if (this.table.startsWith("radar_") && this.table !== "radar_opportunity_list") {
+      this.removing = true;
+      return this;
+    }
     if (!["sku_packages", "pack_estimates"].includes(this.table)) return this;
     const doomed = new Set(this.matched());
     const list = tables()[this.table];
@@ -1378,8 +1479,16 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
       });
     }
     if (this.head) return { data: null, error: null, count: rows.length };
+    if (this.removing && this.table.startsWith("radar_")) {
+      const doomed = new Set(rows);
+      const list = tables()[this.table] ?? [];
+      for (let index = list.length - 1; index >= 0; index -= 1) {
+        if (doomed.has(list[index]!)) list.splice(index, 1);
+      }
+      return { data: rows, error: null, count: rows.length };
+    }
     if (this.write) {
-      if (this.table === "radar_opportunities") {
+      if (this.table.startsWith("radar_")) {
         for (const row of rows) Object.assign(row, this.write);
       }
       return { data: rows, error: null, count: rows.length };
