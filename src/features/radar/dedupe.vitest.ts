@@ -108,10 +108,19 @@ describe("radar dedupe", () => {
     expect(keys).not.toContain("next_follow_up");
   });
 
-  it("skips an award-only release", () => {
-    const award = notice({ tags: ["award"] });
-    const plan = planNoticeWrites({ notices: [award], existingKeys: new Set(), config: DEFAULT_RADAR_SETTINGS });
-    expect(plan.skipped).toBe(1);
-    expect(plan.writes).toHaveLength(0);
+  it("drops an irrelevant award and keeps a fitness award", () => {
+    const taxi = notice({
+      tags: ["award"],
+      title: "Taxi and MPV framework",
+      description: "Passenger transport",
+      buyer: "County Council",
+      cpvCodes: ["60000000"],
+    });
+    expect(planNoticeWrites({ notices: [taxi], existingKeys: new Set(), config: DEFAULT_RADAR_SETTINGS }).writes).toHaveLength(0);
+    const fitness = planNoticeWrites({ notices: [notice({ tags: ["award"] })], existingKeys: new Set(), config: DEFAULT_RADAR_SETTINGS });
+    expect(fitness.writes).toHaveLength(1);
+    expect(fitness.writes[0]?.project_status).toBe("awarded");
+    const planning = planNoticeWrites({ notices: [notice({ tags: ["planning"], opportunityType: "planning" })], existingKeys: new Set(), config: DEFAULT_RADAR_SETTINGS });
+    expect(planning.writes).toHaveLength(1);
   });
 });

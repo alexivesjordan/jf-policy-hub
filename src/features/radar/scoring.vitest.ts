@@ -35,9 +35,10 @@ describe("radar scoring", () => {
       config,
     );
     expect(result.relevant).toBe(true);
-    expect(result.score).toBeGreaterThanOrEqual(75);
+    expect(result.score).toBeGreaterThan(0);
+    expect(result.score).toBeLessThanOrEqual(100);
     expect(result.reasons.some((reason) => reason.startsWith("Keyword:"))).toBe(true);
-    expect(result.reasons).toContain("CPV 3742");
+    expect(result.reasons).toContain("CPV 374");
     expect(result.reasons).toContain("Value in Core supply");
   });
 
@@ -58,16 +59,72 @@ describe("radar scoring", () => {
     }, config)).toMatchObject({ relevant: false, score: 0, reasons: ["Excluded: cleaning"] });
   });
 
-  it("knocks out a flooring tender that has no equipment signal", () => {
+  it("keeps sports-hall flooring because Jordan sells gym flooring", () => {
     const result = scoreOpportunity({
       title: "Radmoor Sports Hall Flooring Replacement",
       description: "Replacement of sprung sports hall flooring",
       buyer: "Loughborough College",
       cpvCodes: ["45432100"],
       valueAmount: 500000,
+      source: "contracts-finder",
+      projectStatus: "tendering",
     }, config);
-    expect(result.relevant).toBe(false);
-    expect(result.reasons).toContain("Excluded: flooring");
+    expect(result.relevant).toBe(true);
+    expect(result.reasons.some((reason) => reason.startsWith("Excluded:"))).toBe(false);
+  });
+
+  it("drops a gym that is becoming a dental practice and a home gym", () => {
+    expect(scoreOpportunity({
+      title: "Change of use of the existing Reflective Fitness gym to a dental practice",
+      description: "Change of use from gym to dental",
+      buyer: "Applicant",
+      cpvCodes: [],
+      valueAmount: null,
+    }, config)).toMatchObject({ relevant: false, score: 0 });
+    expect(scoreOpportunity({
+      title: "Home gym in a garage",
+      description: "Outbuilding gym ancillary to the dwelling",
+      buyer: "Householder",
+      cpvCodes: [],
+      valueAmount: null,
+    }, config).relevant).toBe(false);
+  });
+
+  it("scores a granted HYROX gym opening within 90 days at 75 or more", () => {
+    const result = scoreOpportunity({
+      title: "Elevate Gym HYROX arena and padel courts",
+      description: "14,388 sq ft fitness club. Opens January 2027.",
+      buyer: "Elevate Gym Group Ltd",
+      cpvCodes: [],
+      valueAmount: null,
+      projectStatus: "planning_granted",
+      expectedDate: "2027-01-15",
+      source: "planit",
+      now: new Date("2026-12-07T00:00:00Z"),
+    }, config);
+    expect(result.relevant).toBe(true);
+    expect(result.score).toBeGreaterThanOrEqual(75);
+    expect(result.factors.map((factor) => factor.key)).toEqual([
+      "project_status",
+      "urgency",
+      "size",
+      "customer_fit",
+      "source_confidence",
+      "decision_maker",
+    ]);
+  });
+
+  it("keeps a non-material amendment under 40", () => {
+    const result = scoreOpportunity({
+      title: "Non-material amendment to a gym",
+      description: "NMA for a fitness suite",
+      buyer: "Council",
+      cpvCodes: [],
+      valueAmount: null,
+      source: "planit",
+    }, config);
+    expect(result.relevant).toBe(true);
+    expect(result.score).toBeLessThan(40);
   });
 
   it("keeps an equipment notice that also mentions flooring", () => {

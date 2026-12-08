@@ -2,8 +2,14 @@ import type { RadarScoringConfig, ScoreResult, ValueBand } from "@/features/rada
 
 const KEYWORD_EACH = 22;
 const KEYWORD_CAP = 66;
-const CPV_POINTS = 28;
-const BAND_CAP = 20;
+
+export type ScoreFactor = {
+  key: string;
+  label: string;
+  value: string;
+  points: number;
+  reason: string;
+};
 
 export type ScoreInput = {
   title: string;
@@ -12,6 +18,15 @@ export type ScoreInput = {
   cpvCodes: string[];
   valueAmount: number | null;
   decisionStatus?: string | null;
+  projectStatus?: string | null;
+  expectedDate?: string | null;
+  deadline?: string | null;
+  source?: string | null;
+  sourceCount?: number;
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  now?: Date;
 };
 
 function escapeRegExp(value: string) {
@@ -60,40 +75,169 @@ export function matchingBand(amount: number | null, bands: ValueBand[]) {
   return best;
 }
 
-function equipmentBearing(keyword: string) {
-  return /equipment|treadmill|weights|cardio|machine|suite/.test(keyword);
+function productTerm(text: string) {
+  return /\b(flooring|rubber flooring|rigs?|racks?|dumbbells?|kettlebells?|sleds?|equipment|treadmills?|weights|cardio|machines?|suites?)\b/i.test(text);
 }
 
-export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig): ScoreResult {
+export function exclusionReason(text: string) {
+  const hay = text.toLowerCase();
+  if (/\bhome gym\b/.test(hay)) return "home gym";
+  if (/\bancillary to (?:the |a )?dwelling\b/.test(hay)) return "ancillary to the dwelling";
+  if (/\boutbuilding\b/.test(hay)) return "outbuilding";
+  if (/\bgarage\b[\s\S]{0,40}\bgym\b/.test(hay)) return "garage gym";
+  if (/change of use\s+(?:of|from)\s+(?:the\s+)?(?:existing\s+)?(?:\w+\s+){0,4}?(?:gym|fitness|leisure)\b/.test(hay)) return "change of use from a gym";
+  if (/\bhouseholder\b/.test(hay)) return "householder";
+  return null;
+}
+
+function penaltyReason(text: string) {
+  const hay = text.toLowerCase();
+  if (/discharge of conditions?/.test(hay)) return "discharge of conditions";
+  if (/\bnon-material amendment\b|\bnma\b/.test(hay)) return "non-material amendment";
+  if (/\badvertisement consent\b|\badvertisement\b/.test(hay)) return "advertisement";
+  if (/\btree works\b|\btrees\b/.test(hay) && !/\bgym\b|\bfitness\b/.test(hay)) return "tree works";
+  return null;
+}
+
+function statusFactor(status: string | null): ScoreFactor {
+  const points = status === "premises_secured" || status === "fit_out"
+    ? 25
+    : status === "planning_granted" || status === "opening_soon" || status === "tendering"
+      ? 20
+      : status === "planning_submitted" || status === "awarded"
+        ? 12
+        : 6;
+  return { key: "project_status", label: "Project status", value: status ?? "unknown", points, reason: status ?? "Status unknown" };
+}
+
+function daysUntil(value: string | null, now: Date) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.valueOf())) return null;
+  return (date.getTime() - now.getTime()) / 86_400_000;
+}
+
+function urgencyFactor(input: ScoreInput, now: Date): ScoreFactor {
+  const deadlineDays = daysUntil(input.deadline ?? null, now);
+  if (deadlineDays != null && deadlineDays >= 0 && deadlineDays < 7) {
+    return { key: "urgency", label: "Urgency", value: "under 7 days", points: 8, reason: "Deadline under 7 days" };
+  }
+  const expectedDays = daysUntil(input.expectedDate ?? input.deadline ?? null, now);
+  if (expectedDays == null) return { key: "urgency", label: "Urgency", value: "unknown", points: 5, reason: "Date unknown" };
+  if (expectedDays <= 90) return { key: "urgency", label: "Urgency", value: "90 days", points: 20, reason: "Within 90 days" };
+  if (expectedDays <= 180) return { key: "urgency", label: "Urgency", value: "180 days", points: 15, reason: "Within 180 days" };
+  if (expectedDays <= 365) return { key: "urgency", label: "Urgency", value: "365 days", points: 10, reason: "Within a year" };
+  return { key: "urgency", label: "Urgency", value: "later", points: 5, reason: "Beyond a year" };
+}
+
+export function squareFeet(text: string) {
+  const match = text.match(/([\d,]{3,})\s*(?:sq\.?\s*ft|square feet|sqft)\b/i);
+  if (!match) return null;
+  const value = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(value) && value >= 500 && value <= 500_000 ? value : null;
+}
+
+function sizeFactor(amount: number | null, text: string): ScoreFactor {
+  let high = amount;
+  let value = high == null ? "unknown" : String(Math.round(high));
+  if (high == null) {
+    const feet = squareFeet(text);
+    if (feet != null) {
+      high = feet * 4.5;
+      value = `${feet} sq ft`;
+    }
+  }
+  const points = high == null ? 6 : high >= 100_000 ? 20 : high >= 50_000 ? 15 : high >= 20_000 ? 10 : 4;
+  const reason = high == null ? "Value unknown" : high >= 100_000 ? "£100k or more" : high >= 50_000 ? "£50k or more" : high >= 20_000 ? "£20k or more" : "Under £20k";
+  return { key: "size", label: "Size", value, points, reason };
+}
+
+function fitFactor(text: string): ScoreFactor {
+  const hay = text.toLowerCase();
+  if (/\bhome gym\b|\bancillary to (?:the |a )?dwelling\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "home", points: 0, reason: "Home gym" };
+  }
+  if (/\b(hyrox|crossfit|functional fitness|independent gym|commercial gym)\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "commercial", points: 15, reason: "Commercial or functional gym" };
+  }
+  if (/\bleisure (centre|center|trust)\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "leisure trust", points: 12, reason: "Leisure trust" };
+  }
+  if (/\b(university|college|school|academy)\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "education", points: 10, reason: "School or university sport" };
+  }
+  if (/\b(hotel|corporate)\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "hospitality", points: 10, reason: "Hotel or corporate gym" };
+  }
+  if (/\b(residential|apartment|flats)\b[\s\S]{0,40}\bgym\b|\bamenity gym\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "amenity", points: 6, reason: "Residential amenity gym" };
+  }
+  if (/\b(gym|fitness|padel|climbing|bouldering)\b/.test(hay)) {
+    return { key: "customer_fit", label: "Customer fit", value: "gym", points: 12, reason: "Gym operator" };
+  }
+  return { key: "customer_fit", label: "Customer fit", value: "other", points: 6, reason: "Other" };
+}
+
+function sourceFactor(source: string | null, count: number): ScoreFactor {
+  const base = source === "find-a-tender" || source === "contracts-finder" || source === "planit"
+    ? 10
+    : source === "operator-site"
+      ? 8
+      : source === "news"
+        ? 6
+        : 3;
+  const extra = count >= 2 ? 2 : 0;
+  const points = Math.min(10, base + extra);
+  const reason = base === 10 ? "Official register" : base === 8 ? "Operator site" : base === 6 ? "News" : "Inference";
+  return { key: "source_confidence", label: "Source confidence", value: source ?? "unknown", points, reason: extra ? `${reason}, more than one source` : reason };
+}
+
+function contactFactor(input: ScoreInput): ScoreFactor {
+  const named = Boolean(input.contactName && input.contactName.trim());
+  const direct = Boolean(input.contactEmail || input.contactPhone);
+  if (named && direct) return { key: "decision_maker", label: "Decision-maker", value: "named route", points: 10, reason: "Named contact and a direct route" };
+  if (named) return { key: "decision_maker", label: "Decision-maker", value: "named", points: 6, reason: "Named contact" };
+  if (direct) return { key: "decision_maker", label: "Decision-maker", value: "generic", points: 3, reason: "Generic route" };
+  return { key: "decision_maker", label: "Decision-maker", value: "none", points: 0, reason: "No contact" };
+}
+
+export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig): ScoreResult & { factors: ScoreFactor[]; version: "rules-v2" } {
   const text = `${input.title}\n${input.description}\n${input.buyer}`.slice(0, 20_000);
   const hits = keywordHits(text, config.keywords);
   const cpv = matchingCpv(input.cpvCodes, config.cpvCodes);
-  const excluded = keywordHits(text, config.exclusions);
-  const equipment = hits.some(equipmentBearing) || Boolean(cpv);
-  const knockedOut = excluded.length > 0 && !equipment;
-  const relevant = (hits.length > 0 || Boolean(cpv)) && !knockedOut;
+  const excludedWord = keywordHits(text, config.exclusions);
+  const equipment = productTerm(text) || Boolean(cpv);
+  const knockedOut = excludedWord.length > 0 && !equipment;
+  const hardExclude = exclusionReason(text);
+  const relevant = !hardExclude && !knockedOut && (hits.length > 0 || Boolean(cpv));
   const band = relevant ? matchingBand(input.valueAmount, config.valueBands) : null;
-  const granted = input.decisionStatus === "Permitted" || input.decisionStatus === "Conditions";
   const reasons: string[] = [];
-  if (knockedOut) {
-    reasons.push(`Excluded: ${excluded[0]}`);
-  } else {
+  if (hardExclude) reasons.push(`Excluded: ${hardExclude}`);
+  else if (knockedOut) reasons.push(`Excluded: ${excludedWord[0]}`);
+  else {
     for (const hit of hits.slice(0, 6)) reasons.push(`Keyword: ${hit}`);
     if (cpv) reasons.push(`CPV ${cpv}`);
     if (band) reasons.push(`Value in ${band.label}`);
-    if (relevant && granted && input.decisionStatus) reasons.push(`Decision: ${input.decisionStatus}`);
   }
-  const score = knockedOut
-    ? 0
-    : Math.max(
-        0,
-        Math.min(
-          100,
-          Math.min(KEYWORD_CAP, hits.length * KEYWORD_EACH) +
-            (cpv ? CPV_POINTS : 0) +
-            Math.min(BAND_CAP, band?.points ?? 0) +
-            (relevant && granted ? 8 : 0),
-        ),
-      );
-  return { score, relevant, reasons };
+  const now = input.now ?? new Date();
+  const factors = relevant
+    ? [
+        statusFactor(input.projectStatus ?? null),
+        urgencyFactor(input, now),
+        sizeFactor(input.valueAmount, text),
+        fitFactor(text),
+        sourceFactor(input.source ?? null, input.sourceCount ?? 1),
+        contactFactor(input),
+      ]
+    : [];
+  const penalty = penaltyReason(text);
+  if (relevant && penalty) {
+    factors.push({ key: "penalty", label: "Penalties", value: penalty, points: -30, reason: penalty });
+    reasons.push(`Penalty: ${penalty}`);
+  }
+  const raw = factors.reduce((sum, factor) => sum + factor.points, 0);
+  const score = relevant ? Math.max(0, Math.min(100, raw)) : 0;
+  return { score, relevant: relevant && score > 0, reasons, factors, version: "rules-v2" };
 }
+
+export { KEYWORD_CAP, KEYWORD_EACH };

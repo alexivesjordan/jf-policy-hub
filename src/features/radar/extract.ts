@@ -9,6 +9,14 @@ const FACILITIES: { label: string; pattern: RegExp }[] = [
   { label: "PBSA", pattern: /\bpbsa\b|purpose[- ]built student/i },
   { label: "Care home", pattern: /care\s+home|nursing\s+home/i },
   { label: "Change of use", pattern: /change of use|class e\s*\(\s*d\s*\)|\buse class d2\b/i },
+  { label: "Class E(d)", pattern: /class\s*e\s*\(\s*d\s*\)/i },
+  { label: "Class 11", pattern: /class\s*11\b/i },
+  { label: "Padel", pattern: /\bpadel\b/i },
+  { label: "Boxing", pattern: /\bboxing\b/i },
+  { label: "Climbing", pattern: /\b(climbing|bouldering)\b/i },
+  { label: "Hotel gym", pattern: /\bhotel\b[\s\S]{0,60}\bgym\b|\bgym\b[\s\S]{0,60}\bhotel\b/i },
+  { label: "Golf", pattern: /\bgolf\b/i },
+  { label: "Rugby", pattern: /\brugby\b/i },
 ];
 
 const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i;
