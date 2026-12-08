@@ -43,6 +43,7 @@ const radarOpportunities: Record<string, unknown>[] = [
     outreach_status: "not_contacted",
     next_follow_up: "2026-12-16",
     sales_notes: "Ask about the sports hall layout.",
+    last_verified_at: "2026-10-01T09:00:00.000Z",
     scope_summary: "Supply and installation of fitness equipment for the leisure centre.",
     description: "The council is buying a fitness suite.",
     discovered_at: "2026-11-26T06:15:00.000Z",
@@ -429,9 +430,50 @@ const fixtureRadarCompanies: Record<string, unknown>[] = [
     country: "United Kingdom",
   },
 ];
-const fixtureRadarContacts: Record<string, unknown>[] = [];
-const fixtureRadarRoutes: Record<string, unknown>[] = [];
-const fixtureRadarResearch: Record<string, unknown>[] = [];
+const fixtureRadarContacts: Record<string, unknown>[] = [
+  {
+    id: "88888888-8888-4888-8888-888888888801",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    opportunity_id: FIXTURE_OPP,
+    name: "Pat Example",
+    role: "Leisure manager",
+    email: "pat.example@north-norfolk.gov.uk",
+    phone: "01263 000000",
+    linkedin_url: null,
+    source_url: "https://www.north-norfolk.gov.uk/leisure",
+    verification: "named_only",
+    is_decision_maker: true,
+    origin: "manual",
+  },
+];
+const fixtureRadarRoutes: Record<string, unknown>[] = [
+  {
+    id: "99999999-9999-4999-8999-999999999901",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    kind: "email",
+    value: "leisure@north-norfolk.gov.uk",
+    verification: "unverified",
+    note: "Published inbox",
+    origin: "manual",
+  },
+];
+const fixtureRadarResearch: Record<string, unknown>[] = [
+  {
+    opportunity_id: FIXTURE_OPP,
+    summary: "Council tender for a fitness suite.",
+    buying_signal: "Deadline 18 Dec 2026.",
+    next_action: "Call the leisure manager.",
+    messaging_angle: "Layout and installation, not just supply.",
+    personalisation_hook: "The sports hall is already in the notice.",
+    equipment_verified: ["Cardio", "Strength"],
+    equipment_inferred: ["Flooring"],
+    product_fit: ["Rigs", "Cardio"],
+    objections: "",
+    incumbent_supplier: "",
+    evidence_quote: "Supply and installation of fitness equipment.",
+    research_notes: "Confirm the hall dimensions.",
+  },
+];
 const fixtureRadarSources: Record<string, unknown>[] = [
   {
     id: "44444444-4444-4444-8444-444444444401",
@@ -451,8 +493,25 @@ const fixtureRadarActivity: Record<string, unknown>[] = [
   { id: "66666666-6666-4666-8666-666666666601", opportunity_id: FIXTURE_OPP, category: "import", actor_id: null, summary: "Imported", fields: [], created_at: "2026-11-26T06:15:00.000Z" },
   { id: "66666666-6666-4666-8666-666666666602", opportunity_id: FIXTURE_OPP, category: "note", actor_id: USER_ID, summary: "Note saved", fields: ["sales_notes"], created_at: "2026-11-27T10:00:00.000Z" },
 ];
-const fixtureRadarOutreachLog: Record<string, unknown>[] = [];
-const fixtureRadarDrafts: Record<string, unknown>[] = [];
+const fixtureRadarOutreachLog: Record<string, unknown>[] = [
+  {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    opportunity_id: FIXTURE_OPP,
+    channel: "call",
+    subject: "",
+    body: "Left a message with the leisure desk.",
+    logged_by: USER_ID,
+    logged_at: "2026-11-27T11:00:00.000Z",
+  },
+];
+const fixtureRadarDrafts: Record<string, unknown>[] = [
+  {
+    opportunity_id: FIXTURE_OPP,
+    subject: "Fitness equipment for North Norfolk",
+    body: "Hello,\n\nWe supply and install gym equipment, and this tender looks like a fit.\n",
+    updated_by: USER_ID,
+  },
+];
 const fixtureRadarTeam: Record<string, unknown>[] = [
   { opportunity_id: FIXTURE_OPP, profile_id: USER_ID, added_by: USER_ID, added_at: "2026-11-26T08:00:00.000Z" },
 ];

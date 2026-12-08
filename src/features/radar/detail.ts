@@ -83,7 +83,65 @@ export type OpportunityDetail = {
   activity: { id: string; category: string; summary: string; createdAt: string; actor: string | null }[];
   tasks: { id: string; title: string; dueOn: string | null; completedAt: string | null; assignee: string | null }[];
   team: { id: string; name: string }[];
+  company: CompanyRecord | null;
+  contacts: ContactRecord[];
+  routes: RouteRecord[];
+  research: ResearchRecord | null;
+  sources: SourceRecord[];
+  draft: { subject: string; body: string } | null;
+  outreachLog: OutreachRecord[];
 };
+
+export type CompanyRecord = {
+  id: string;
+  name: string;
+  website: string;
+  sector: string;
+  businessType: string;
+  customerType: string;
+  city: string;
+  region: string;
+  country: string;
+};
+
+export type ContactRecord = {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+  linkedinUrl: string;
+  sourceUrl: string;
+  verification: string;
+  decisionMaker: boolean;
+  origin: string;
+};
+
+export type RouteRecord = {
+  id: string;
+  kind: string;
+  value: string;
+  note: string;
+  origin: string;
+};
+
+export type ResearchRecord = {
+  summary: string;
+  buyingSignal: string;
+  nextAction: string;
+  messagingAngle: string;
+  personalisationHook: string;
+  equipmentVerified: string[];
+  equipmentInferred: string[];
+  productFit: string[];
+  objections: string;
+  incumbentSupplier: string;
+  evidenceQuote: string;
+  researchNotes: string;
+};
+
+export type SourceRecord = { id: string; url: string; title: string; kind: string };
+export type OutreachRecord = { id: string; channel: string; subject: string; body: string; loggedAt: string };
 
 type Row = Record<string, unknown>;
 
@@ -93,14 +151,25 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
   if (loaded.error || !loaded.data) return null;
   const row = loaded.data as unknown as Row;
   const companyId = text(row.company_id);
-  const [company, history, activity, tasks, team] = await Promise.all([
+  const [company, history, activity, tasks, team, contactsOnOpportunity, contactsOnCompany, routes, research, sources, draft, outreachLog] = await Promise.all([
     companyId
-      ? supabase.from("radar_companies").select("id, name").eq("id", companyId).maybeSingle()
+      ? supabase.from("radar_companies").select("id, name, website, sector, business_type, customer_type, city, region, country").eq("id", companyId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from("radar_score_history").select("id, score, version, scored_at").eq("opportunity_id", id),
     supabase.from("radar_activity").select("id, category, summary, created_at, actor_id").eq("opportunity_id", id),
     supabase.from("radar_tasks").select("id, title, due_on, completed_at, assignee_id").eq("opportunity_id", id),
     supabase.from("radar_team_members").select("profile_id").eq("opportunity_id", id),
+    supabase.from("radar_contacts").select("id, name, role, email, phone, linkedin_url, source_url, verification, is_decision_maker, origin, opportunity_id, company_id").eq("opportunity_id", id),
+    companyId
+      ? supabase.from("radar_contacts").select("id, name, role, email, phone, linkedin_url, source_url, verification, is_decision_maker, origin, opportunity_id, company_id").eq("company_id", companyId)
+      : Promise.resolve({ data: [], error: null }),
+    companyId
+      ? supabase.from("radar_contact_routes").select("id, kind, value, note, origin, company_id").eq("company_id", companyId)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("radar_research").select("summary, buying_signal, next_action, messaging_angle, personalisation_hook, equipment_verified, equipment_inferred, product_fit, objections, incumbent_supplier, evidence_quote, research_notes").eq("opportunity_id", id).maybeSingle(),
+    supabase.from("radar_sources").select("id, url, title, kind").eq("opportunity_id", id),
+    supabase.from("radar_outreach_drafts").select("subject, body").eq("opportunity_id", id).maybeSingle(),
+    supabase.from("radar_outreach_log").select("id, channel, subject, body, logged_at").eq("opportunity_id", id),
   ]);
   const actorIds = [
     ...((activity.data ?? []) as Row[]).map((item) => text(item.actor_id)),
@@ -177,7 +246,98 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
       if (!profileId) return [];
       return [{ id: profileId, name: names.get(profileId) || "Colleague" }];
     }),
+    company: companyRecord((company.data ?? null) as unknown as Row | null),
+    contacts: dedupeContacts([...(contactsOnOpportunity.data ?? []), ...(contactsOnCompany.data ?? [])] as Row[]),
+    routes: ((routes.data ?? []) as Row[]).map(routeRecord),
+    research: researchRecord((research.data ?? null) as unknown as Row | null),
+    sources: ((sources.data ?? []) as Row[]).flatMap((item) => {
+      const url = text(item.url);
+      if (!url) return [];
+      return [{ id: text(item.id) || url, url, title: text(item.title) || url, kind: text(item.kind) || "other" }];
+    }),
+    draft: draft && (draft.data as unknown as Row | null)
+      ? { subject: text((draft.data as unknown as Row).subject) || "", body: text((draft.data as unknown as Row).body) || "" }
+      : null,
+    outreachLog: ((outreachLog.data ?? []) as Row[])
+      .map((item) => ({
+        id: text(item.id) || "",
+        channel: text(item.channel) || "other",
+        subject: text(item.subject) || "",
+        body: text(item.body) || "",
+        loggedAt: text(item.logged_at) || "",
+      }))
+      .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt)),
   };
+}
+
+function companyRecord(row: Row | null): CompanyRecord | null {
+  if (!row || !text(row.id)) return null;
+  return {
+    id: text(row.id) || "",
+    name: text(row.name) || "",
+    website: text(row.website) || "",
+    sector: text(row.sector) || "",
+    businessType: text(row.business_type) || "",
+    customerType: text(row.customer_type) || "",
+    city: text(row.city) || "",
+    region: text(row.region) || "",
+    country: text(row.country) || "",
+  };
+}
+
+function dedupeContacts(rows: Row[]): ContactRecord[] {
+  const seen = new Set<string>();
+  const contacts: ContactRecord[] = [];
+  for (const row of rows) {
+    const id = text(row.id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    contacts.push({
+      id,
+      name: text(row.name) || "",
+      role: text(row.role) || "",
+      email: text(row.email) || "",
+      phone: text(row.phone) || "",
+      linkedinUrl: text(row.linkedin_url) || "",
+      sourceUrl: text(row.source_url) || "",
+      verification: text(row.verification) || "unverified",
+      decisionMaker: row.is_decision_maker === true,
+      origin: text(row.origin) || "manual",
+    });
+  }
+  return contacts.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function routeRecord(row: Row): RouteRecord {
+  return {
+    id: text(row.id) || "",
+    kind: text(row.kind) || "other",
+    value: text(row.value) || "",
+    note: text(row.note) || "",
+    origin: text(row.origin) || "manual",
+  };
+}
+
+function researchRecord(row: Row | null): ResearchRecord | null {
+  if (!row) return null;
+  return {
+    summary: text(row.summary) || "",
+    buyingSignal: text(row.buying_signal) || "",
+    nextAction: text(row.next_action) || "",
+    messagingAngle: text(row.messaging_angle) || "",
+    personalisationHook: text(row.personalisation_hook) || "",
+    equipmentVerified: strings(row.equipment_verified),
+    equipmentInferred: strings(row.equipment_inferred),
+    productFit: strings(row.product_fit),
+    objections: text(row.objections) || "",
+    incumbentSupplier: text(row.incumbent_supplier) || "",
+    evidenceQuote: text(row.evidence_quote) || "",
+    researchNotes: text(row.research_notes) || "",
+  };
+}
+
+function strings(value: unknown) {
+  return Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : [];
 }
 
 async function profileNames(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]) {
