@@ -61,6 +61,7 @@ describe("planit discovery", () => {
     expect(planitRetryDelayMs(429, "5", 0, 0)).toBe(5_000);
     expect(planitRetryDelayMs(429, "1", 0, 0)).toBe(PLANIT_GAP_MS);
     expect(planitRetryDelayMs(429, null, 2, 0)).toBe(8_000);
+    expect(planitRetryDelayMs(429, "15622", 0, 0)).toBe(15_622_000);
     const pauses: number[] = [];
     let calls = 0;
     const fetchImpl = (async () => {

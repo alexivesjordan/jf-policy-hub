@@ -9,7 +9,7 @@ export const PLANIT_SLICE_DAYS = 7;
 export const PLANIT_GAP_MS = 2_000;
 export const PLANIT_TIMEOUT_MS = 45_000;
 const PLANIT_MAX_ATTEMPTS = 6;
-const PLANIT_MAX_DELAY_MS = 180_000;
+const PLANIT_MAX_DELAY_MS = 6 * 60 * 60 * 1_000;
 
 export const PLANIT_SEARCHES = [
   'gym or "fitness centre" or "fitness center" or "health club" or "fitness studio" or hyrox or crossfit or padel or "boxing gym" or boxing or climbing or bouldering or pilates',
