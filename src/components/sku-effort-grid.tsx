@@ -123,8 +123,8 @@ export function SkuEffortGrid({
       <div className="flex items-center justify-between text-sm">
         <p>Page {page + 1} of {pageCount}</p>
         <div className="flex gap-2">
-          {page > 0 ? <Link className="font-semibold underline" href={hrefFor(page - 1)}>Previous</Link> : null}
-          {total > (page + 1) * PAGE_SIZE ? <Link className="font-semibold underline" href={hrefFor(page + 1)}>Next</Link> : null}
+          {page > 0 ? <Link className="hover-link font-semibold underline" href={hrefFor(page - 1)}>Previous</Link> : null}
+          {total > (page + 1) * PAGE_SIZE ? <Link className="hover-link font-semibold underline" href={hrefFor(page + 1)}>Next</Link> : null}
         </div>
       </div>
     </div>

@@ -30,7 +30,7 @@ export function UserMenu({
   const items = accountMenuItems(fieldEngineer);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn("w-full rounded-2xl px-3 py-2 text-left outline-none hover:bg-ink/5 focus-visible:ring-3 focus-visible:ring-ring/50", className)}>
+      <DropdownMenuTrigger className={cn("hover-surface w-full rounded-2xl px-3 py-2 text-left outline-none", className)}>
         <span className="block truncate text-sm font-semibold text-ink">{name}</span>
         <span className="block truncate text-sm text-grey">{profile.email}</span>
       </DropdownMenuTrigger>
@@ -39,7 +39,7 @@ export function UserMenu({
           <DropdownMenuLabel className="truncate font-normal text-grey">{profile.email}</DropdownMenuLabel>
         </DropdownMenuGroup>
         {items.map((item) => (
-          <DropdownMenuItem key={item.href} render={<Link href={item.href} className="min-h-11" />}>
+          <DropdownMenuItem key={item.href} render={<Link href={item.href} className="hover-surface min-h-11" />}>
             {item.label}
           </DropdownMenuItem>
         ))}
@@ -48,7 +48,7 @@ export function UserMenu({
           <ThemeToggle />
         </div>
         <form action={signOut}>
-          <DropdownMenuItem nativeButton render={<button type="submit" className="min-h-11 w-full text-left" />}>
+          <DropdownMenuItem nativeButton render={<button type="submit" className="hover-surface min-h-11 w-full text-left" />}>
             Sign out
           </DropdownMenuItem>
         </form>

@@ -129,7 +129,7 @@ export function JobsBoard({
           </ToggleGroup>
         }
       />
-      <button type="button" className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${unassignedOnly ? "bg-primary text-primary-foreground" : "border border-line"}`} onClick={() => setUnassignedOnly((current) => !current)}>
+      <button type="button" className={`hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${unassignedOnly ? "bg-primary text-primary-foreground" : "border border-line"}`} onClick={() => setUnassignedOnly((current) => !current)}>
         {unassignedOnly ? "All owners" : "Unassigned"}
       </button>
       {error ? <ErrorState title="Jobs did not load" description={error} /> : null}
@@ -176,7 +176,7 @@ function JobList({ jobs }: { jobs: JobSummary[] }) {
       <ul className="space-y-3 md:hidden">
         {jobs.map((job) => (
           <li key={job.id}>
-            <Link href={`/operations/jobs/${job.id}`} className="block rounded-3xl border border-border bg-card px-4 py-4">
+            <Link href={`/operations/jobs/${job.id}`} className="hover-card block rounded-3xl border border-border bg-card px-4 py-4">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground">{job.customer_name}</span>
                 {job.fixture ? <Badge tone="pending">Fixture</Badge> : null}
@@ -207,7 +207,7 @@ function JobList({ jobs }: { jobs: JobSummary[] }) {
               <TableRow key={job.id}>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/operations/jobs/${job.id}`} className="font-semibold text-ink underline decoration-red">
+                    <Link href={`/operations/jobs/${job.id}`} className="hover-link font-semibold text-ink underline decoration-red">
                       {job.customer_name}
                     </Link>
                     {job.fixture ? <Badge tone="pending">Fixture</Badge> : null}
@@ -374,7 +374,7 @@ function JobKanbanCard({
               <GripVertical className="size-4" />
             </button>
           ) : null}
-          <Link href={`/operations/jobs/${job.id}`} className="min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href={`/operations/jobs/${job.id}`} className="hover-surface min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <p className="font-semibold text-foreground">{job.customer_name}</p>
             <p className="text-xs text-muted-foreground">{ownerLabel(job.owner_name)}</p>
             <p className="mt-1 text-xs text-muted-foreground">{job.cin7_order_number || job.cin7_number || "No order number"}</p>
@@ -448,7 +448,7 @@ function JobsMonth({ jobs }: { jobs: JobSummary[] }) {
                     aria-selected={activeDay === iso}
                     aria-label={`${iso}, ${dayJobs.length} jobs`}
                     className={cn(
-                      "mx-auto flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "hover-chip mx-auto flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                       inMonth ? "text-ink" : "text-grey",
                       activeDay === iso && "bg-primary text-primary-foreground",
                     )}
@@ -473,7 +473,7 @@ function JobsMonth({ jobs }: { jobs: JobSummary[] }) {
                   <Link
                     key={job.id}
                     href={`/operations/jobs/${job.id}`}
-                    className="block truncate rounded-full bg-red px-2 py-1 text-xs font-semibold text-white"
+                    className="hover-chip block truncate rounded-full bg-red px-2 py-1 text-xs font-semibold text-white"
                     style={{ marginLeft: `${(span.col / 7) * 100}%`, width: `${(span.span / 7) * 100}%` }}
                   >
                     {job.customer_name}
@@ -494,7 +494,7 @@ function JobsMonth({ jobs }: { jobs: JobSummary[] }) {
             <ul className="space-y-2">
               {placed.filter((job) => jobTouches(job, activeDay)).map((job) => (
                 <li key={job.id}>
-                  <Link href={`/operations/jobs/${job.id}`} className="block rounded-2xl bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground">
+                  <Link href={`/operations/jobs/${job.id}`} className="hover-card block rounded-2xl bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground">
                     {job.customer_name}
                   </Link>
                 </li>

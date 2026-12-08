@@ -6,7 +6,7 @@ export function FieldFrame({ title, back, children }: { title: string; back?: { 
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {back ? (
-          <Link href={back.href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+          <Link href={back.href} className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline">
             {back.label}
           </Link>
         ) : null}

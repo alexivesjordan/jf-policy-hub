@@ -34,7 +34,7 @@ export default async function ProfilePage() {
       </form>
       {engineer ? (
         <p>
-          <Link href="/field/signature" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-red underline-offset-4">
+          <Link href="/field/signature" className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline decoration-red underline-offset-4">
             Signature
           </Link>
         </p>

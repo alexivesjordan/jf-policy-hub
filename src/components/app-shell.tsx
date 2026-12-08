@@ -101,7 +101,7 @@ function PulseSwitcher({
   const choices = switcherModules(pulseModules, profile, showLogistics);
   return (
     <Popover>
-      <PopoverTrigger className="flex w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left outline-none hover:bg-ink/5 focus-visible:ring-3 focus-visible:ring-ring/50">
+      <PopoverTrigger className="hover-surface flex w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left outline-none">
         <span className="min-w-0">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-grey">Jordan Pulse</span>
           <span className="font-display mt-1 block truncate text-xl text-ink">{heading}</span>
@@ -119,7 +119,7 @@ function PulseSwitcher({
                   href={module.href}
                   className={cn(
                     "flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                    active ? "bg-red text-white" : "text-ink hover:bg-muted",
+                    active ? "bg-red text-white" : "hover-surface text-ink",
                   )}
                 >
                   <ModuleGlyph name={module.icon} className="size-4" />
@@ -164,7 +164,7 @@ export function MobileNav({
     >
       <SheetTrigger
         ref={triggerRef}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-paper text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:hidden"
+        className="hover-chip inline-flex size-11 items-center justify-center rounded-full border border-line bg-paper text-ink outline-none md:hidden"
         aria-label="Menu"
       >
         <Menu className="size-5" aria-hidden="true" />
@@ -200,7 +200,7 @@ function SettingsLink() {
       aria-current={active ? "page" : undefined}
       className={cn(
         "mb-2 flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        active ? "bg-red text-white" : "text-ink hover:bg-ink/5",
+        active ? "bg-red text-white" : "hover-surface text-ink",
       )}
     >
       Settings
@@ -247,7 +247,7 @@ function NavGroup({ item, path, onNavigate }: { item: ModuleNavItem; path: strin
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold text-ink outline-none hover:bg-ink/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="hover-surface flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold text-ink outline-none"
       >
         <span>{item.label}</span>
         <ChevronRight className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")} aria-hidden="true" />
@@ -291,7 +291,7 @@ function NavLink({
       onClick={onNavigate}
       className={cn(
         "flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        active ? "bg-red text-white" : "text-ink hover:bg-ink/5",
+        active ? "bg-red text-white" : "hover-surface text-ink",
       )}
     >
       <span>{item.label}</span>

@@ -58,7 +58,7 @@ export function InstallOpsControls({
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div>
           <p className="text-sm font-semibold">Status</p>
-          <select className="mt-2 h-11 w-full rounded-2xl border border-line bg-field px-3" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>
+          <select className="hover-card mt-2 h-11 w-full rounded-2xl border border-line bg-field px-3" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>
             {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
           <Button className="mt-3" type="button" disabled={pending} onClick={saveStatus}>Update status</Button>

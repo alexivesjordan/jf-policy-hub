@@ -31,7 +31,7 @@ async function OpsInstall({ params }: { params: Promise<{ id: string }> }) {
   const photos = await listVisitPhotos(id);
   return (
     <div className="space-y-4">
-      <Link href="/operations/installs" className="text-sm font-semibold underline decoration-primary">All installs</Link>
+      <Link href="/operations/installs" className="hover-link text-sm font-semibold underline decoration-primary">All installs</Link>
       <InstallOpsView install={loaded.install} proposalUrl={proposalUrl} canEdit={moduleAllows(profile, "operations", "edit")} />
       <KitFollowUpPanel followUp={await readKitFollowUp(id)} />
       <InstallAccessPanel install={loaded.install} />

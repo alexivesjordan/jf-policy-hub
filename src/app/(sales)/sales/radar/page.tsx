@@ -57,7 +57,7 @@ async function RadarScreen({
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {radar.updatedAt ? <p className="text-sm text-grey">Updated {formatWhen(radar.updatedAt)}</p> : null}
-            {admin ? <Link href="/sales/radar/settings" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">Settings</Link> : null}
+            {admin ? <Link href="/sales/radar/settings" className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">Settings</Link> : null}
           </div>
         }
       />
@@ -70,7 +70,7 @@ async function RadarScreen({
               key={item.id}
               href={`/sales/radar?queue=${item.id}`}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-primary text-primary-foreground" : "border border-line bg-card text-ink"}`}
+              className={`hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-primary text-primary-foreground" : "border border-line bg-card text-ink"}`}
             >
               {item.label} {count}
             </Link>

@@ -47,10 +47,10 @@ async function Tasks() {
               {task.body ? <p className="mt-1 whitespace-pre-line text-sm text-grey">{task.body}</p> : null}
               <p className="mt-2 text-xs text-grey">{task.status.replaceAll("_", " ")}{task.due_at ? ` · due ${formatDate(task.due_at)}` : ""} · {formatTimestamp(task.created_at)}</p>
               {task.entity_table === "installs" && task.entity_id ? (
-                <Link href={`/field/${task.entity_id}`} className="mt-2 inline-flex min-h-12 items-center font-semibold underline decoration-red">Open the job</Link>
+                <Link href={`/field/${task.entity_id}`} className="hover-link mt-2 inline-flex min-h-12 items-center font-semibold underline decoration-red">Open the job</Link>
               ) : null}
               {task.entity_table === "service_visits" && task.entity_id ? (
-                <Link href={serviceVisitHref(audience, task.entity_id)} className="mt-2 inline-flex min-h-12 items-center font-semibold underline decoration-red">Open the job</Link>
+                <Link href={serviceVisitHref(audience, task.entity_id)} className="hover-link mt-2 inline-flex min-h-12 items-center font-semibold underline decoration-red">Open the job</Link>
               ) : null}
             </li>
           ))}

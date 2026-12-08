@@ -40,7 +40,7 @@ export default async function ServiceVisitPage({ params }: { params: Promise<{ i
       <PageHeader
         eyebrow="Pulse Service"
         title={visit.customerName}
-        actions={<Link href={engineerJobPath(id)} className="inline-flex min-h-11 items-center text-sm font-semibold underline">Engineer view</Link>}
+        actions={<Link href={engineerJobPath(id)} className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline">Engineer view</Link>}
       />
       <ServiceSheetNote sheet={sheet} />
       <VisitForm key={visitFormInstanceKey(visit.id, null)} visit={visit} people={people} canEdit={moduleAllows(profile, "service", "edit")} />

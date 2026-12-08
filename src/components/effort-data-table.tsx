@@ -177,7 +177,7 @@ export function EffortDataTable({
           </label>
         </div>
         <div className="flex shrink-0 gap-2">
-          <a className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold" href={`/api/orbit/effort-export?${query.toString()}`}>Export CSV</a>
+          <a className="hover-chip inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold" href={`/api/orbit/effort-export?${query.toString()}`}>Export CSV</a>
           <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>
             <Upload className="size-4" aria-hidden="true" />
             Import
@@ -231,7 +231,7 @@ export function EffortDataTable({
                       <th key={key} scope="col" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"} className="px-3 py-2 text-left font-semibold text-muted-foreground">
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="hover-surface inline-flex items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                           onClick={() => setSorting((current) => current?.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" })}
                         >
                           {label}
@@ -341,8 +341,8 @@ export function EffortDataTable({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-16 text-sm">
         <p className="text-muted-foreground">Page {page + 1} of {pageCount}. {total} products.</p>
         <div className="flex gap-2">
-          {page > 0 ? <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 font-semibold" href={hrefFor(page - 1)}>Previous</Link> : null}
-          {total > (page + 1) * PAGE_SIZE ? <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 font-semibold" href={hrefFor(page + 1)}>Next</Link> : null}
+          {page > 0 ? <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-border px-4 font-semibold" href={hrefFor(page - 1)}>Previous</Link> : null}
+          {total > (page + 1) * PAGE_SIZE ? <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-border px-4 font-semibold" href={hrefFor(page + 1)}>Next</Link> : null}
         </div>
       </div>
     </div>
@@ -417,7 +417,7 @@ function ImportDialog({
           <DialogTitle>Import effort</DialogTitle>
           <DialogDescription>Upload a CSV keyed by SKU. Nothing is saved until you apply it.</DialogDescription>
         </DialogHeader>
-        <a className="text-sm font-semibold underline decoration-primary" download="effort-template.csv" href={`data:text/csv,${encodeURIComponent(IMPORT_TEMPLATE)}`}>
+        <a className="hover-link text-sm font-semibold underline decoration-primary" download="effort-template.csv" href={`data:text/csv,${encodeURIComponent(IMPORT_TEMPLATE)}`}>
           Download template
         </a>
         <label

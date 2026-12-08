@@ -11,7 +11,7 @@ export function PolicyContent({ markdown }: { markdown: string }) {
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ href, children }) => (
-            <a href={href} rel="noreferrer" target="_blank">
+            <a href={href} rel="noreferrer" target="_blank" className="hover-link">
               {children as ReactNode}
             </a>
           ),
