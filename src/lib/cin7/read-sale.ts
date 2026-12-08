@@ -1,7 +1,7 @@
 import { resolveCin7LineNets } from "@/lib/cin7/line-nets";
 import { tilesPerPackFromProduct } from "@/lib/pricer/flooring";
 import { normaliseHsCode } from "@/features/logistics/commercial-invoice/rules";
-import { iso2FromIso3 } from "@/lib/iso3166";
+import { ISO3_TO_ISO2, iso2FromIso3 } from "@/lib/iso3166";
 import { normaliseUkPostcode } from "@/lib/quotes/postcode";
 import type { Cin7Quote, Cin7QuoteLine } from "@/lib/cin7/types";
 
@@ -127,19 +127,63 @@ const COUNTRY_ISO: Record<string, string> = {
   swiss: "CH",
   "united states": "US",
   usa: "US",
+  "united states of america": "US",
+  "czech republic": "CZ",
+  turkey: "TR",
+  uae: "AE",
+  scotland: "GB",
+  wales: "GB",
+  "northern ireland": "GB",
 };
+
+function countryKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** English CLDR names for assigned ISO2 codes. A name shared by two codes is omitted. */
+function englishRegionNames() {
+  let display: Intl.DisplayNames;
+  try {
+    display = new Intl.DisplayNames(["en"], { type: "region" });
+  } catch {
+    return new Map<string, string>();
+  }
+  const names = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (const iso2 of new Set(Object.values(ISO3_TO_ISO2))) {
+    let label: string | undefined;
+    try {
+      label = display.of(iso2);
+    } catch {
+      continue;
+    }
+    if (!label || label.toUpperCase() === iso2) continue;
+    const key = countryKey(label);
+    if (ambiguous.has(key)) continue;
+    const prior = names.get(key);
+    if (prior && prior !== iso2) {
+      ambiguous.add(key);
+      names.delete(key);
+      continue;
+    }
+    names.set(key, iso2);
+  }
+  return names;
+}
+
+const ENGLISH_REGION_NAMES = englishRegionNames();
 
 function isoCountry(value: string | null) {
   if (!value) return null;
   const trimmed = value.trim();
-  const named = COUNTRY_ISO[trimmed.toLowerCase()];
+  const named = COUNTRY_ISO[countryKey(trimmed)];
   if (named) return named;
   if (/^[A-Za-z]{2}$/.test(trimmed)) {
     const code = trimmed.toUpperCase();
     return code === "EL" ? "GR" : code;
   }
   if (/^[A-Za-z]{3}$/.test(trimmed)) return iso2FromIso3(trimmed);
-  return null;
+  return ENGLISH_REGION_NAMES.get(countryKey(trimmed)) ?? null;
 }
 
 /** Sale shipping country, then sale billing, then the customer. A street is not required. */

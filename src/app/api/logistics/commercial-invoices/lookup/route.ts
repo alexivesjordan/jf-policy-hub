@@ -42,7 +42,8 @@ export async function POST(request: Request) {
       if (!sale) throw new Error(orderNotFoundMessage(entry.typed, entry.orderNumber));
       if (sale.usedQuoteLines) throw new Error(entry.orderNumber + " has no order lines.");
       if (!sale.currency) throw new Error(entry.orderNumber + " has no currency.");
-      if (!sale.buyerAddress || !sale.destinationCountry) throw new Error(entry.orderNumber + " has no buyer address.");
+      if (!sale.buyerAddress) throw new Error(entry.orderNumber + " has no buyer address.");
+      if (!sale.destinationCountry) throw new Error(entry.orderNumber + " has no destination country in Cin7.");
       return sale;
     });
   } catch (error) {
