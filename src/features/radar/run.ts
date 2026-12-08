@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_RADAR_SETTINGS } from "@/features/radar/defaults";
 import { FEED_STAGES, fetchReleasePages, feedUrl, ingestWindow, parseReleases } from "@/features/radar/feed";
-import { fetchPlanitBackfill, fetchPlanitNotices, planitChangedFrom } from "@/features/radar/planit";
+import { fetchPlanitNotices, planitChangedFrom, planitResumeFrom, planitSlices } from "@/features/radar/planit";
 import { lookupPostcode } from "@/features/radar/region";
 import { noticeKey } from "@/features/radar/dedupe";
 import { planNoticeWrites, type NoticeWrite } from "@/features/radar/plan";
@@ -107,6 +107,21 @@ async function readSource(source: "find-a-tender" | "contracts-finder", from: st
   };
 }
 
+async function lastPlanitWindowEnd(admin: SupabaseClient) {
+  const { data, error } = await admin
+    .from("radar_runs")
+    .select("window_end")
+    .eq("source", "planit")
+    .is("error_text", null)
+    .not("window_end", "is", null)
+    .order("window_end", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data || typeof data !== "object") return null;
+  const end = (data as { window_end?: string }).window_end;
+  return typeof end === "string" ? end.slice(0, 10) : null;
+}
+
 async function lastPlanitSuccess(admin: SupabaseClient) {
   const { data, error } = await admin
     .from("radar_runs")
@@ -152,6 +167,8 @@ async function recordRun(admin: SupabaseClient, row: {
   skipped: number;
   truncated: boolean;
   error: string | null;
+  windowStart?: string | null;
+  windowEnd?: string | null;
 }) {
   await admin.from("radar_runs").insert({
     source: row.source,
@@ -163,6 +180,8 @@ async function recordRun(admin: SupabaseClient, row: {
     skipped: row.skipped,
     truncated: row.truncated,
     error_text: row.error,
+    window_start: row.windowStart ?? null,
+    window_end: row.windowEnd ?? null,
   });
 }
 
@@ -254,12 +273,68 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
       collected.push(...result.value.notices);
     }
   }
+  let planitInserted = 0;
+  let planitUpdated = 0;
+  let planitSkipped = 0;
+  let planitSliced = false;
   try {
-    const planning = window.days > 14
-      ? await fetchPlanitBackfill(now, window.days, fetchImpl)
-      : await fetchPlanitNotices(planitChangedFrom(await lastPlanitSuccess(admin), now, window.days), fetchImpl, 3);
-    sources.planit = { ok: true, pages: planning.pages, read: planning.read, truncated: planning.truncated, error: null };
-    collected.push(...planning.notices);
+    if (window.days > 14) {
+      planitSliced = true;
+      const start = planitResumeFrom(await lastPlanitWindowEnd(admin), now, window.days);
+      const end = now.toISOString().slice(0, 10);
+      let pages = 0;
+      let read = 0;
+      let truncated = false;
+      let errorText: string | null = null;
+      for (const slice of planitSlices(start, end)) {
+        const sliceStarted = new Date().toISOString();
+        try {
+          const batch = await fetchPlanitNotices(slice.from, fetchImpl, 8, slice.to);
+          await enrichRegions(batch.notices, fetchImpl);
+          const sliceKnown = await existingKeys(admin, batch.notices);
+          const slicePlan = planNoticeWrites({ notices: batch.notices, existingKeys: sliceKnown, config });
+          await saveWrites(admin, slicePlan.writes);
+          planitInserted += slicePlan.inserted;
+          planitUpdated += slicePlan.updated;
+          planitSkipped += slicePlan.skipped;
+          pages += batch.pages;
+          read += batch.read;
+          truncated = truncated || batch.truncated;
+          await recordRun(admin, {
+            source: "planit",
+            started: sliceStarted,
+            read: batch.read,
+            inserted: slicePlan.inserted,
+            updated: slicePlan.updated,
+            skipped: slicePlan.skipped,
+            truncated: batch.truncated,
+            error: null,
+            windowStart: slice.from,
+            windowEnd: slice.to,
+          });
+        } catch (error) {
+          errorText = error instanceof Error ? error.message : "The planning feed failed.";
+          await recordRun(admin, {
+            source: "planit",
+            started: sliceStarted,
+            read: 0,
+            inserted: 0,
+            updated: 0,
+            skipped: 0,
+            truncated: false,
+            error: errorText,
+            windowStart: slice.from,
+            windowEnd: null,
+          });
+          break;
+        }
+      }
+      sources.planit = { ok: errorText == null, pages, read, truncated, error: errorText };
+    } else {
+      const planning = await fetchPlanitNotices(planitChangedFrom(await lastPlanitSuccess(admin), now, window.days), fetchImpl, 3);
+      sources.planit = { ok: true, pages: planning.pages, read: planning.read, truncated: planning.truncated, error: null };
+      collected.push(...planning.notices);
+    }
   } catch (error) {
     sources.planit = { ...empty(), error: error instanceof Error ? error.message : "The planning feed failed." };
   }
@@ -275,6 +350,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     const mine = plan.writes.filter((write) => write.source === source);
     const insertedForSource = mine.filter((write) => !known.has(noticeKey({ source: write.source, noticeId: write.notice_id }))).length;
     const skippedForSource = Math.max(0, collected.filter((notice) => notice.source === source).length - mine.length);
+    if (source === "planit" && planitSliced) continue;
     const result = sources[source];
     try {
       await recordRun(admin, {
@@ -296,9 +372,9 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     findATender: sources["find-a-tender"],
     contractsFinder: sources["contracts-finder"],
     planit: sources.planit,
-    inserted: plan.inserted,
-    updated: plan.updated,
-    skipped: plan.skipped,
+    inserted: plan.inserted + planitInserted,
+    updated: plan.updated + planitUpdated,
+    skipped: plan.skipped + planitSkipped,
     reminders,
   };
 }

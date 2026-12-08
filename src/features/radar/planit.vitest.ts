@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromPlanitRecord, planitChangedFrom, planitDropReason, planitSearchUrl, PLANIT_SEARCHES } from "@/features/radar/planit";
+import { fromPlanitRecord, fetchPlanitNotices, planitChangedFrom, planitDropReason, planitResumeFrom, planitRetryDelayMs, planitSearchUrl, planitSlices, PLANIT_GAP_MS, PLANIT_SEARCHES, PLANIT_SLICE_DAYS, PLANIT_TIMEOUT_MS } from "@/features/radar/planit";
 
 describe("planit discovery", () => {
   it("asks for records that changed, not a two-day decided window", () => {
@@ -39,5 +39,43 @@ describe("planit discovery", () => {
       app_state: "Permitted",
       url: "https://www.planit.org.uk/planapplic/padel-1/",
     })?.projectStatus).toBe("planning_granted");
+  });
+
+  it("cuts the backfill into week-long slices and resumes after the last finished one", () => {
+    expect(PLANIT_SLICE_DAYS).toBeLessThanOrEqual(7);
+    expect(PLANIT_GAP_MS).toBeGreaterThanOrEqual(2_000);
+    expect(PLANIT_TIMEOUT_MS).toBeGreaterThan(20_000);
+    expect(planitSlices("2026-06-10", "2026-06-24")).toEqual([
+      { from: "2026-06-10", to: "2026-06-17" },
+      { from: "2026-06-17", to: "2026-06-24" },
+    ]);
+    expect(planitSlices("2026-12-07", "2026-12-07")).toEqual([]);
+    const now = new Date("2026-12-07T00:00:00Z");
+    expect(planitResumeFrom(null, now, 180)).toBe("2026-06-10");
+    expect(planitResumeFrom("2026-07-01", now, 180)).toBe("2026-07-01");
+    expect(planitResumeFrom("2026-01-01", now, 180)).toBe("2026-06-10");
+  });
+
+  it("waits for Retry-After on 429 and keeps at least two seconds between calls", async () => {
+    expect(planitRetryDelayMs(200, "9", 0, 0)).toBeNull();
+    expect(planitRetryDelayMs(429, "5", 0, 0)).toBe(5_000);
+    expect(planitRetryDelayMs(429, "1", 0, 0)).toBe(PLANIT_GAP_MS);
+    expect(planitRetryDelayMs(429, null, 2, 0)).toBe(8_000);
+    const pauses: number[] = [];
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      if (calls === 1) return new Response("", { status: 429, headers: { "retry-after": "5" } });
+      return new Response(JSON.stringify({ records: [], total: 0 }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+    await fetchPlanitNotices("2026-12-01", fetchImpl, 1, "2026-12-02", {
+      pause: async (ms) => { pauses.push(ms); },
+      now: () => 1_000_000,
+    });
+    expect(pauses.some((ms) => ms >= 5_000)).toBe(true);
+    expect(pauses.some((ms) => ms >= PLANIT_GAP_MS)).toBe(true);
   });
 });
