@@ -19,6 +19,14 @@ describe("planit discovery", () => {
   it("drops householder and gym-to-dental noise and keeps a submitted gym", () => {
     expect(planitDropReason({ app_type: "Householder", description: "Home gym" })).toBe("householder");
     expect(planitDropReason({ description: "Change of use of the existing gym to a dental practice", app_state: "Permitted" })).toBe("change of use from a gym");
+    expect(planitDropReason({
+      description: "Full Planning Permission. Change of use of the existing Reflective Fitness gym to form an accessible dental practice",
+      app_type: "Full",
+    })).toBe("change of use from a gym");
+    expect(planitDropReason({
+      description: "Full Planning Permission. Conversion of agricultural barn to a dwelling including a gym. Sedgemoor.",
+      app_type: "Full",
+    })).toBe("private gym in a dwelling");
     expect(fromPlanitRecord({
       name: "dental-1",
       description: "Change of use of the existing Reflective Fitness gym to a dental practice",

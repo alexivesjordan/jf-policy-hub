@@ -1,6 +1,8 @@
 import { dedupeNotices, noticeKey } from "@/features/radar/dedupe";
+import { shortHeadline } from "@/features/radar/headline";
+import { storedPlace } from "@/features/radar/identity";
 import { boundedPayload } from "@/features/radar/parse";
-import { scoreOpportunity } from "@/features/radar/scoring";
+import { SCORE_VERSION, scoreOpportunity } from "@/features/radar/scoring";
 import type { ParsedNotice, RadarScoringConfig } from "@/features/radar/types";
 
 export type NoticeWrite = {
@@ -44,7 +46,7 @@ export type NoticeWrite = {
   est_value_high: number | null;
   signal_date: string | null;
   score_factors: unknown;
-  score_version: "rules-v2";
+  score_version: typeof SCORE_VERSION;
 };
 
 export function noticeStaysOpen(tags: string[]) {
@@ -122,8 +124,13 @@ export function planNoticeWrites(input: {
       contact_name: notice.contactName,
       contact_email: notice.contactEmail,
       contact_phone: notice.contactPhone,
-      headline: notice.title,
-      place: notice.lpa,
+      headline: shortHeadline({
+        title: notice.title,
+        description: notice.description,
+        source: notice.source,
+        place: notice.lpa,
+      }),
+      place: storedPlace(notice.siteAddress, notice.lpa),
       kind: notice.opportunityType === "planning" ? "planning" : "tender",
       project_status: projectStatus,
       expected_date: notice.deadline ? notice.deadline.slice(0, 10) : notice.expectedAwardDate,
@@ -132,7 +139,7 @@ export function planNoticeWrites(input: {
       est_value_high: notice.valueAmount,
       signal_date: notice.decisionDate ?? (notice.publishedAt ? notice.publishedAt.slice(0, 10) : null),
       score_factors: scored.factors,
-      score_version: "rules-v2",
+      score_version: SCORE_VERSION,
     });
     if (present) updated += 1;
     else inserted += 1;

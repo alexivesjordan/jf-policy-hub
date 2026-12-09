@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Check, ChevronDown, ChevronUp, Filter, Search, X } from "lucide-react";
 import { bulkUpdateOpportunities, saveRadarView } from "@/features/radar/actions";
+import { opportunityIdentity } from "@/features/radar/identity";
 import {
   LIST_VIEWS,
   activeFilterCount,
@@ -203,10 +204,16 @@ export function OpportunityList({
       ) : null}
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       <div className="hidden overflow-x-auto rounded-3xl border border-line bg-card md:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full table-fixed text-left text-xs">
+          <colgroup>
+            {(canEdit
+              ? ["w-[4%]", "w-[20%]", "w-[7%]", "w-[8%]", "w-[11%]", "w-[12%]", "w-[10%]", "w-[10%]", "w-[9%]", "w-[9%]"]
+              : ["w-[24%]", "w-[8%]", "w-[8%]", "w-[11%]", "w-[12%]", "w-[10%]", "w-[10%]", "w-[9%]", "w-[8%]"]
+            ).map((width, index) => <col key={`${index}-${width}`} className={width} />)}
+          </colgroup>
           <thead>
             <tr className="border-b border-line text-xs text-grey">
-              {canEdit ? <th className="w-10 px-3 py-3"><Checkbox checked={allSelected} onCheckedChange={() => setSelected(allSelected ? [] : pageIds)} aria-label="Select page" /></th> : null}
+              {canEdit ? <th className="px-2 py-3"><Checkbox checked={allSelected} onCheckedChange={() => setSelected(allSelected ? [] : pageIds)} aria-label="Select page" /></th> : null}
               <SortHead label="Company / opportunity" sort="company_name" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Score" sort="score" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Priority" sort="priority_rank" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
@@ -219,47 +226,56 @@ export function OpportunityList({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const identity = rowIdentity(row);
+              const headline = row.headline || row.title || "";
+              const where = [label(KINDS, row.kind), identity.location].filter(Boolean).join(" · ");
+              return (
               <tr key={row.id} className={cn("hover-row border-b border-line", selected.includes(row.id) && "bg-selected")} aria-selected={selected.includes(row.id)}>
                 {canEdit ? (
-                  <td className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
-                    <Checkbox checked={selected.includes(row.id)} onClick={(event) => { event.preventDefault(); toggle(row.id, event.shiftKey); }} aria-label={`Select ${row.company_name ?? row.headline}`} />
+                  <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3" onClick={(event) => event.stopPropagation()}>
+                    <Checkbox checked={selected.includes(row.id)} onClick={(event) => { event.preventDefault(); toggle(row.id, event.shiftKey); }} aria-label={`Select ${identity.name}`} />
                   </td>
                 ) : null}
-                <td className="px-3 py-3">
-                  <Link href={`/sales/radar/${row.id}`} className="hover-surface block rounded-xl px-1 py-1">
-                    <span className="block font-semibold">{row.company_name || "Unknown"}</span>
-                    <span className="block truncate">{row.headline || row.title}</span>
-                    <span className="block text-xs text-grey">{label(KINDS, row.kind)} · {[row.place, row.region].filter(Boolean).join(", ") || "—"}</span>
+                <td className="w-[34%] max-w-0 overflow-hidden px-1.5 py-3">
+                  <Link href={`/sales/radar/${row.id}`} className="hover-surface block min-w-0 rounded-xl px-1 py-1">
+                    <span className="block truncate font-semibold">{identity.name}</span>
+                    <span className="line-clamp-2 break-words" title={headline}>{headline}</span>
+                    <span className="block truncate text-xs text-grey">{where || "—"}</span>
                   </Link>
                 </td>
-                <td className="px-3 py-3 font-mono">{row.score ?? "—"}<span className="mt-1 block h-1.5 w-12 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ink" style={{ width: `${Math.max(0, Math.min(100, Number(row.score ?? 0)))}%` }} /></span></td>
-                <td className="px-3 py-3"><Priority value={row.priority} /></td>
-                <td className="px-3 py-3">{moneyRange(row.est_value_low, row.est_value_high)}</td>
-                <td className="px-3 py-3">{label(STATUSES, row.project_status) || "—"}</td>
-                <td className="max-w-40 truncate px-3 py-3" title={row.timing_text ?? ""}>{row.timing_text || "—"}</td>
-                <td className="px-3 py-3">
-                  <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", row.outreach_status === "contacted" ? "border-transparent bg-emerald-700 text-white" : "border-line")}>{label(OUTREACH, row.outreach_status)}</span>
-                  <span className={cn("mt-1 block text-xs", row.owner_name ? "text-grey" : "font-semibold text-red")}>{row.owner_name || "Unassigned"}</span>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3 font-mono">{row.score ?? "—"}<span className="mt-1 block h-1.5 w-full max-w-10 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ink" style={{ width: `${Math.max(0, Math.min(100, Number(row.score ?? 0)))}%` }} /></span></td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3"><Priority value={row.priority} /></td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3">{moneyRange(row.est_value_low, row.est_value_high)}</td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3" title={label(STATUSES, row.project_status) || ""}>{label(STATUSES, row.project_status) || "—"}</td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3" title={row.timing_text ?? ""}>{row.timing_text || "—"}</td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3">
+                  <span className={cn("inline-flex max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-semibold", row.outreach_status === "contacted" ? "border-transparent bg-emerald-700 text-white" : "border-line")} title={label(OUTREACH, row.outreach_status)}>{label(OUTREACH, row.outreach_status)}</span>
+                  <span className={cn("mt-1 block truncate text-xs", row.owner_name ? "text-grey" : "font-semibold text-red")}>{row.owner_name || "Unassigned"}</span>
                 </td>
-                <td className="px-3 py-3">{dateLabel(row.discovered_at)}</td>
-                <td className={cn("px-3 py-3", overdue(row.next_follow_up) && "font-semibold text-red")}>{dateLabel(row.next_follow_up)}</td>
+                <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3">{dateLabel(row.discovered_at)}</td>
+                <td className={cn("max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3", overdue(row.next_follow_up) && "font-semibold text-red")}>{dateLabel(row.next_follow_up)}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         {rows.length === 0 ? <p className="p-5 text-sm text-grey">None yet</p> : null}
       </div>
       <ul className="space-y-3 md:hidden">
-        {rows.map((row) => (
+        {rows.map((row) => {
+          const identity = rowIdentity(row);
+          const headline = row.headline || row.title || "";
+          return (
           <li key={row.id}>
             <Link href={`/sales/radar/${row.id}`} className="hover-card block rounded-3xl border border-line bg-card p-4">
-              <span className="font-semibold">{row.company_name || "Unknown"}</span>
-              <span className="mt-1 block text-sm">{row.headline || row.title}</span>
+              <span className="font-semibold">{identity.name}</span>
+              <span className="mt-1 line-clamp-2 block text-sm" title={headline}>{headline}</span>
               <span className="mt-2 block font-mono text-sm">{row.score ?? "—"} · {label(STATUSES, row.project_status) || "—"}</span>
             </Link>
           </li>
-        ))}
+          );
+        })}
         {rows.length === 0 ? <li className="text-sm text-grey">None yet</li> : null}
       </ul>
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
@@ -310,13 +326,26 @@ export function OpportunityList({
   }
 }
 
+function rowIdentity(row: ListRow) {
+  return opportunityIdentity({
+    companyName: row.company_name,
+    buyer: row.buyer,
+    applicant: row.applicant,
+    lpa: row.lpa,
+    place: row.place,
+    region: row.region,
+    siteAddress: row.site_address,
+    postcode: row.postcode,
+  });
+}
+
 function SortHead({ label: text, sort, query, onSort }: { label: string; sort: ListSort; query: ListQuery; onSort: (sort: ListSort) => void }) {
   const active = query.sort === sort;
   return (
-    <th className="px-3 py-3" aria-sort={active ? (query.dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" className="hover-surface inline-flex items-center gap-1 rounded-lg font-semibold" onClick={() => onSort(sort)}>
-        {text}
-        {active ? (query.dir === "asc" ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />) : null}
+    <th className="max-w-0 overflow-hidden px-1.5 py-3 whitespace-nowrap" aria-sort={active ? (query.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="hover-surface inline-flex max-w-full items-center gap-1 rounded-lg font-semibold" onClick={() => onSort(sort)}>
+        <span className="truncate">{text}</span>
+        {active ? (query.dir === "asc" ? <ChevronUp className="size-3 shrink-0" /> : <ChevronDown className="size-3 shrink-0" />) : null}
       </button>
     </th>
   );

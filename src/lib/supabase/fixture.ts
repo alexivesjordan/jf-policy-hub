@@ -3,6 +3,7 @@ import { effortRowForSku, priceInstall } from "@/lib/pricer/engine";
 import { fixtureSubcontractorRpc } from "@/lib/subcontractors/fixture-board";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
+const LONG_PLANNING = "Full Planning Permission. Change of use of the existing Reflective Fitness gym to form an accessible dental practice at Bowbridge Road, Newark. The proposal removes the fitness use and fits out a dental surgery, waiting room and accessible entrance. No gym equipment is retained. The existing gym floor, studio and changing rooms go.";
 const radarOpportunities: Record<string, unknown>[] = [
   {
     id: "22222222-2222-4222-8222-222222222201",
@@ -118,6 +119,47 @@ const radarOpportunities: Record<string, unknown>[] = [
         owner_id: "",
         hubspot_deal_url: null,
         updated_at: "2026-11-26T06:20:00.000Z",
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222205",
+        source: "planit",
+        opportunity_type: "planning",
+        title: LONG_PLANNING.slice(0, 300),
+        description: LONG_PLANNING,
+        buyer: "Newark and Sherwood",
+        applicant: null,
+        value_amount: null,
+        value_currency: null,
+        deadline: null,
+        expected_award_date: null,
+        decision_status: "Permitted",
+        decision_date: "2026-11-02",
+        cpv_codes: [],
+        region: "Newark and Sherwood",
+        site_address: "Reflective Fitness, Bowbridge Road, Newark",
+        postcode: "NG24 1AA",
+        lpa: "Newark and Sherwood",
+        scope_summary: LONG_PLANNING,
+        facility_types: [],
+        contact_name: null,
+        contact_email: null,
+        contact_phone: null,
+        url: "https://www.planit.org.uk/planapplic/newark/dental/",
+        score: 52,
+        match_reasons: ["Keyword: gym", "Keyword: fitness"],
+        score_factors: [
+          { key: "legacy", label: "Keyword: gym", value: "Keyword: gym", points: 0, reason: "Keyword: gym" },
+          { key: "legacy", label: "Keyword: fitness", value: "Keyword: fitness", points: 0, reason: "Keyword: fitness" },
+        ],
+        score_version: "rules-v2",
+        project_status: "planning_granted",
+        status: "new",
+        dismiss_reason: null,
+        owner_id: "",
+        headline: LONG_PLANNING.slice(0, 300),
+        place: "Newark and Sherwood",
+        kind: "planning",
+        updated_at: "2026-11-26T07:00:00.000Z",
       },
 ];
 let fixtureServiceQuote: { id: string; prices: unknown } | null = null;

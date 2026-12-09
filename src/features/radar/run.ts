@@ -7,6 +7,7 @@ import { fetchPlanitNotices, planitChangedFrom, planitResumeFrom, planitSlices }
 import { lookupPostcode } from "@/features/radar/region";
 import { noticeKey } from "@/features/radar/dedupe";
 import { planNoticeWrites, type NoticeWrite } from "@/features/radar/plan";
+import { recomputeStoredOpportunities } from "@/features/radar/recompute";
 import { formatUkDate } from "@/features/radar/present";
 import { deadlineDay, dueReminders, londonDay, reminderCopy } from "@/features/radar/reminders";
 import type { RadarScoringConfig, RadarSource, ReminderKind } from "@/features/radar/types";
@@ -247,6 +248,11 @@ async function sendReminders(admin: SupabaseClient, today: string) {
   return sent;
 }
 
+export async function runRadarRecompute(admin: SupabaseClient, limit = 80) {
+  const config = await loadSettings(admin);
+  return recomputeStoredOpportunities(admin, config, limit);
+}
+
 export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date; lookbackDays?: number; fetchImpl?: typeof fetch } = {}) {
   const now = input.now ?? new Date();
   const window = ingestWindow(now, input.lookbackDays ?? 2);
@@ -346,6 +352,11 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   const plan = planNoticeWrites({ notices: collected, existingKeys: known, config });
   await saveWrites(admin, plan.writes);
   const reminders = await sendReminders(admin, londonDay(now));
+  try {
+    await recomputeStoredOpportunities(admin, config, 40);
+  } catch {
+    // The feed is already stored. A rescore batch can continue on the next run.
+  }
   for (const source of ["find-a-tender", "contracts-finder", "planit"] as const) {
     const mine = plan.writes.filter((write) => write.source === source);
     const insertedForSource = mine.filter((write) => !known.has(noticeKey({ source: write.source, noticeId: write.notice_id }))).length;

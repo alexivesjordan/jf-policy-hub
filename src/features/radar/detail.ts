@@ -1,5 +1,8 @@
 import "server-only";
 
+import { factorsMatchScore } from "@/features/radar/copy";
+import { DEFAULT_RADAR_SETTINGS } from "@/features/radar/defaults";
+import { scoreOpportunity } from "@/features/radar/scoring";
 import { createClient } from "@/lib/supabase/server";
 
 const OPPORTUNITY_COLUMNS = [
@@ -13,6 +16,14 @@ const OPPORTUNITY_COLUMNS = [
   "region",
   "postcode",
   "buyer",
+  "lpa",
+  "applicant",
+  "site_address",
+  "contact_name",
+  "contact_email",
+  "contact_phone",
+  "value_amount",
+  "cpv_codes",
   "score",
   "score_version",
   "score_factors",
@@ -54,6 +65,9 @@ export type OpportunityDetail = {
   region: string | null;
   postcode: string | null;
   buyer: string;
+  lpa: string | null;
+  applicant: string | null;
+  siteAddress: string | null;
   score: number;
   scoreVersion: string;
   factors: ScoreFactor[];
@@ -178,6 +192,10 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
   ].filter((item): item is string => Boolean(item));
   const names = await profileNames(supabase, actorIds);
   const companyRow = (company.data ?? null) as unknown as Row | null;
+  const storedFactors = factors(row.score_factors);
+  const storedScore = Number(row.score ?? 0);
+  const explained = explainStoredScore(row, storedFactors, storedScore);
+  const scoreVersion = explained.replaced ? "rules-v3" : (text(row.score_version) || "rules-v1");
   return {
     id: text(row.id) ?? id,
     companyId,
@@ -190,9 +208,12 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
     region: text(row.region),
     postcode: text(row.postcode),
     buyer: text(row.buyer) || "",
-    score: Number(row.score ?? 0),
-    scoreVersion: text(row.score_version) || "rules-v1",
-    factors: factors(row.score_factors),
+    lpa: text(row.lpa),
+    applicant: text(row.applicant),
+    siteAddress: text(row.site_address),
+    score: explained.score,
+    scoreVersion,
+    factors: explained.factors,
     outreachStatus: text(row.outreach_status) || "not_contacted",
     nextFollowUp: text(row.next_follow_up),
     salesNotes: text(row.sales_notes) || "",
@@ -350,6 +371,34 @@ async function profileNames(supabase: Awaited<ReturnType<typeof createClient>>, 
     if (id && unique.includes(id)) names.set(id, text(row.full_name) || "Colleague");
   }
   return names;
+}
+
+function explainStoredScore(row: Row, stored: ScoreFactor[], score: number) {
+  if (factorsMatchScore(stored, score)) return { score, factors: stored, replaced: false };
+  const scored = scoreOpportunity({
+    title: text(row.title) || "",
+    description: text(row.description) || text(row.scope_summary) || "",
+    buyer: text(row.buyer) || "",
+    cpvCodes: Array.isArray(row.cpv_codes) ? row.cpv_codes.filter((item): item is string => typeof item === "string") : [],
+    valueAmount: numberOrNull(row.value_amount),
+    projectStatus: text(row.project_status),
+    expectedDate: text(row.expected_date),
+    deadline: text(row.deadline),
+    source: text(row.source),
+    contactName: text(row.contact_name),
+    contactEmail: text(row.contact_email),
+    contactPhone: text(row.contact_phone),
+  }, DEFAULT_RADAR_SETTINGS);
+  return {
+    replaced: true,
+    score: scored.score,
+    factors: scored.factors.map((factor) => ({
+      key: factor.key,
+      label: factor.label,
+      points: factor.points,
+      reason: factor.reason,
+    })),
+  };
 }
 
 function factors(value: unknown): ScoreFactor[] {

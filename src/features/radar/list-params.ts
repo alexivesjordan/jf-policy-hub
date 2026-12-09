@@ -209,6 +209,8 @@ export type ListRow = {
   postcode: string | null;
   buyer: string | null;
   lpa: string | null;
+  site_address?: string | null;
+  applicant?: string | null;
 };
 
 function compareValue(left: unknown, right: unknown, dir: SortDir) {
