@@ -25,7 +25,27 @@ export async function loadOpportunityList(query: ListQuery, userId: string) {
   if (resolved.page > pages && total > 0) {
     return loadOpportunityList({ ...query, page: pages }, userId);
   }
-  return { error: null, rows: (data ?? []) as ListRow[], total, page: Math.min(resolved.page, pages), pages };
+  return { error: null, rows: await withSites((data ?? []) as ListRow[]), total, page: Math.min(resolved.page, pages), pages };
+}
+
+async function withSites(rows: ListRow[]) {
+  if (isFixtureMode() || rows.length === 0) return rows;
+  const supabase = await createClient();
+  const { data } = await supabase.from("radar_opportunities").select("id, site_address, applicant").in("id", rows.map((row) => row.id));
+  const extra = new Map<string, { site_address?: string | null; applicant?: string | null }>();
+  for (const item of data ?? []) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as { id?: string; site_address?: string | null; applicant?: string | null };
+    if (row.id) extra.set(row.id, row);
+  }
+  return rows.map((row) => {
+    const site = extra.get(row.id);
+    return {
+      ...row,
+      site_address: site?.site_address ?? row.site_address ?? null,
+      applicant: site?.applicant ?? row.applicant ?? null,
+    };
+  });
 }
 
 function resolveMe(query: ListQuery, userId: string): ListQuery {

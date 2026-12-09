@@ -74,13 +74,19 @@ describe("radar scoring", () => {
   });
 
   it("drops a gym that is becoming a dental practice and a home gym", () => {
-    expect(scoreOpportunity({
-      title: "Change of use of the existing Reflective Fitness gym to a dental practice",
-      description: "Change of use from gym to dental",
-      buyer: "Applicant",
+    const newark = "Full Planning Permission. Change of use of the existing Reflective Fitness gym to form an accessible dental practice";
+    const dental = scoreOpportunity({
+      title: newark,
+      description: newark,
+      buyer: "Newark and Sherwood",
       cpvCodes: [],
       valueAmount: null,
-    }, config)).toMatchObject({ relevant: false, score: 0 });
+      source: "planit",
+      projectStatus: "planning_granted",
+    }, config);
+    expect(dental).toMatchObject({ relevant: false, score: 0 });
+    expect(dental.factors).toEqual([expect.objectContaining({ key: "lost_site", label: "Lost site", points: 0 })]);
+    expect(dental.factors.reduce((sum, factor) => sum + factor.points, 0)).toBe(dental.score);
     expect(scoreOpportunity({
       title: "Home gym in a garage",
       description: "Outbuilding gym ancillary to the dwelling",
@@ -88,6 +94,55 @@ describe("radar scoring", () => {
       cpvCodes: [],
       valueAmount: null,
     }, config).relevant).toBe(false);
+  });
+
+  it("flags demolition or closure of a gym as a lost site", () => {
+    for (const description of [
+      "Demolition of the existing gym and erection of flats",
+      "Closure of the fitness centre",
+    ]) {
+      const result = scoreOpportunity({
+        title: description,
+        description,
+        buyer: "Council",
+        cpvCodes: [],
+        valueAmount: null,
+        source: "planit",
+      }, config);
+      expect(result.score).toBe(0);
+      expect(result.relevant).toBe(false);
+      expect(result.factors[0]?.key).toBe("lost_site");
+    }
+  });
+
+  it("scores a barn dwelling with a private gym at zero", () => {
+    const sedgemoor = "Full Planning Permission. Conversion of agricultural barn to a dwelling including a gym. Sedgemoor.";
+    const result = scoreOpportunity({
+      title: sedgemoor,
+      description: sedgemoor,
+      buyer: "Sedgemoor",
+      cpvCodes: [],
+      valueAmount: null,
+      source: "planit",
+    }, config);
+    expect(result.relevant).toBe(false);
+    expect(result.score).toBe(0);
+    expect(result.reasons.join(" ")).toMatch(/private gym|dwelling/i);
+    expect(result.factors.reduce((sum, factor) => sum + factor.points, 0)).toBe(0);
+  });
+
+  it("still scores a change of use into a gym", () => {
+    const result = scoreOpportunity({
+      title: "Change of use to a gym",
+      description: "Change of use of a shop to a gym",
+      buyer: "Applicant",
+      cpvCodes: [],
+      valueAmount: null,
+      source: "planit",
+    }, config);
+    expect(result.relevant).toBe(true);
+    expect(result.score).toBeGreaterThan(0);
+    expect(result.factors.reduce((sum, factor) => sum + factor.points, 0)).toBe(result.score);
   });
 
   it("scores a granted HYROX gym opening within 90 days at 75 or more", () => {

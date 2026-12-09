@@ -2,6 +2,10 @@ import type { RadarScoringConfig, ScoreResult, ValueBand } from "@/features/rada
 
 const KEYWORD_EACH = 22;
 const KEYWORD_CAP = 66;
+export const SCORE_VERSION = "rules-v3" as const;
+
+const FITNESS = "gym|fitness|leisure centre|leisure center|leisure";
+const OTHER_USE = "dental|dentist|clinic|surgery|medical|office|retail|shop|dwelling|dwellinghouse|residential|house|flat|flats|restaurant|cafe|storage|warehouse|industrial|school conversion";
 
 export type ScoreFactor = {
   key: string;
@@ -79,14 +83,35 @@ function productTerm(text: string) {
   return /\b(flooring|rubber flooring|rigs?|racks?|dumbbells?|kettlebells?|sleds?|equipment|treadmills?|weights|cardio|machines?|suites?)\b/i.test(text);
 }
 
+export function lostSiteReason(text: string) {
+  const hay = text.toLowerCase();
+  if (new RegExp(`\\b(?:demolition|demolish)\\b[\\s\\S]{0,80}\\b(?:${FITNESS})\\b`).test(hay)) return "demolition of a gym";
+  if (new RegExp(`\\b(?:${FITNESS})\\b[\\s\\S]{0,50}\\b(?:demolition|to be demolished)\\b`).test(hay)) return "demolition of a gym";
+  if (new RegExp(`\\b(?:closure|closing)\\b[\\s\\S]{0,40}\\b(?:of\\s+)?(?:the\\s+)?(?:existing\\s+)?(?:${FITNESS})\\b`).test(hay)) return "closure of a gym";
+  if (new RegExp(`\\b(?:${FITNESS})\\b[\\s\\S]{0,40}\\b(?:is closing|will close|has closed|closed)\\b`).test(hay)) return "closure of a gym";
+  const change = /change of use\b[\s\S]{0,30}?\b(?:of|from)\b([\s\S]{0,160}?)\bto\b\s+(?:form\s+)?(?:an?\s+)?([^\n.]{0,80})/i.exec(hay);
+  if (!change) return null;
+  const from = change[1] ?? "";
+  const to = change[2] ?? "";
+  const fromFit = new RegExp(`\\b(?:${FITNESS})\\b`).test(from);
+  const toFit = /\b(gym|fitness|leisure|padel|studio|health club|climbing|hyrox|crossfit)\b/.test(to);
+  const toOther = new RegExp(`\\b(?:${OTHER_USE})\\b`).test(to) || !toFit;
+  if (fromFit && toOther && !toFit) return "change of use from a gym";
+  return null;
+}
+
 export function exclusionReason(text: string) {
   const hay = text.toLowerCase();
+  const lost = lostSiteReason(hay);
+  if (lost) return lost;
   if (/\bhome gym\b/.test(hay)) return "home gym";
   if (/\bancillary to (?:the |a )?dwelling\b/.test(hay)) return "ancillary to the dwelling";
   if (/\boutbuilding\b/.test(hay)) return "outbuilding";
   if (/\bgarage\b[\s\S]{0,40}\bgym\b/.test(hay)) return "garage gym";
-  if (/change of use\s+(?:of|from)\s+(?:the\s+)?(?:existing\s+)?(?:\w+\s+){0,4}?(?:gym|fitness|leisure)\b/.test(hay)) return "change of use from a gym";
   if (/\bhouseholder\b/.test(hay)) return "householder";
+  if (/\b(?:barn|dwellinghouse|single dwelling)\b[\s\S]{0,160}\b(?:home gym|private gym|gymnasium|gym)\b/.test(hay) && !/\b(?:flats|apartments|leisure centre|leisure center)\b/.test(hay)) {
+    return "private gym in a dwelling";
+  }
   return null;
 }
 
@@ -201,7 +226,7 @@ function contactFactor(input: ScoreInput): ScoreFactor {
   return { key: "decision_maker", label: "Decision-maker", value: "none", points: 0, reason: "No contact" };
 }
 
-export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig): ScoreResult & { factors: ScoreFactor[]; version: "rules-v2" } {
+export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig): ScoreResult & { factors: ScoreFactor[]; version: typeof SCORE_VERSION } {
   const text = `${input.title}\n${input.description}\n${input.buyer}`.slice(0, 20_000);
   const hits = keywordHits(text, config.keywords);
   const cpv = matchingCpv(input.cpvCodes, config.cpvCodes);
@@ -209,10 +234,12 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
   const equipment = productTerm(text) || Boolean(cpv);
   const knockedOut = excludedWord.length > 0 && !equipment;
   const hardExclude = exclusionReason(text);
+  const lost = lostSiteReason(text);
   const relevant = !hardExclude && !knockedOut && (hits.length > 0 || Boolean(cpv));
   const band = relevant ? matchingBand(input.valueAmount, config.valueBands) : null;
   const reasons: string[] = [];
-  if (hardExclude) reasons.push(`Excluded: ${hardExclude}`);
+  if (lost) reasons.push(`Lost site: ${lost}`);
+  else if (hardExclude) reasons.push(`Excluded: ${hardExclude}`);
   else if (knockedOut) reasons.push(`Excluded: ${excludedWord[0]}`);
   else {
     for (const hit of hits.slice(0, 6)) reasons.push(`Keyword: ${hit}`);
@@ -220,16 +247,19 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
     if (band) reasons.push(`Value in ${band.label}`);
   }
   const now = input.now ?? new Date();
-  const factors = relevant
-    ? [
-        statusFactor(input.projectStatus ?? null),
-        urgencyFactor(input, now),
-        sizeFactor(input.valueAmount, text),
-        fitFactor(text),
-        sourceFactor(input.source ?? null, input.sourceCount ?? 1),
-        contactFactor(input),
-      ]
-    : [];
+  const factors: ScoreFactor[] = [];
+  if (lost) factors.push({ key: "lost_site", label: "Lost site", value: lost, points: 0, reason: lost });
+  else if (hardExclude) factors.push({ key: "customer_fit", label: "Customer fit", value: hardExclude, points: 0, reason: hardExclude });
+  else if (relevant) {
+    factors.push(
+      statusFactor(input.projectStatus ?? null),
+      urgencyFactor(input, now),
+      sizeFactor(input.valueAmount, text),
+      fitFactor(text),
+      sourceFactor(input.source ?? null, input.sourceCount ?? 1),
+      contactFactor(input),
+    );
+  }
   const penalty = penaltyReason(text);
   if (relevant && penalty) {
     factors.push({ key: "penalty", label: "Penalties", value: penalty, points: -30, reason: penalty });
@@ -237,7 +267,7 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
   }
   const raw = factors.reduce((sum, factor) => sum + factor.points, 0);
   const score = relevant ? Math.max(0, Math.min(100, raw)) : 0;
-  return { score, relevant: relevant && score > 0, reasons, factors, version: "rules-v2" };
+  return { score, relevant: relevant && score > 0, reasons, factors, version: SCORE_VERSION };
 }
 
 export { KEYWORD_CAP, KEYWORD_EACH };
