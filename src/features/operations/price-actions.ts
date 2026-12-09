@@ -20,9 +20,9 @@ import type { InstallPriceNotesData } from "@/components/price-workings";
 import { effortRowForSku, forSales, priceInstall, type CategoryEffortDefault, type PricingConfig, type Segment } from "@/lib/pricer/engine";
 import { tilesFromSale } from "@/lib/pricer/flooring";
 import { orderKeyFromPdf, withUnlinkedOrderNote } from "@/lib/quotes/order-key";
+import { addressUsedNote } from "@/lib/quotes/address-used";
 import { looksLikeUkPostcode, normaliseUkPostcode } from "@/lib/quotes/postcode";
-import { pdfBytesToLayoutText } from "@/lib/quotes/pdf-text";
-import { cin7CoreExtractor } from "@/lib/quotes/parse-cin7-core";
+import { extractCin7CorePdf } from "@/lib/quotes/parse-cin7-core";
 import type { ExtractedQuote } from "@/lib/quotes/types";
 import { getOfficeContext } from "@/features/operations/queries";
 import { listSubcontractorRecords } from "@/features/subcontractors/queries";
@@ -70,6 +70,8 @@ export type QuoteDraft = {
   saleId: string;
   /** Shown to the install lead only. Not a rep-facing error. */
   internalNote: string;
+  /** Delivery or customer address that supplied the postcode. Empty when there is no postcode. */
+  addressNote: string;
   totalWeightKg?: number | null;
 };
 
@@ -250,6 +252,9 @@ function draftFromExtract(extracted: ExtractedQuote, source: QuoteDraft["source"
     customerId: "",
     saleId: "",
     internalNote: "",
+    addressNote: extracted.postcode
+      ? addressUsedNote({ source: "delivery", postcode: extracted.postcode, address: extracted.siteAddress })
+      : "",
     totalWeightKg: extracted.totalWeightKg,
   };
 }
@@ -323,6 +328,7 @@ function readDraft(formData: FormData): { draft: QuoteDraft; error?: string } {
       customerId: String(formData.get("customerId") ?? "").trim(),
       saleId: String(formData.get("saleId") ?? "").trim(),
       internalNote: String(formData.get("internalNote") ?? "").trim(),
+      addressNote: "",
     },
   };
 }
@@ -351,6 +357,7 @@ function emptyDraft(): QuoteDraft {
     customerId: "",
     saleId: "",
     internalNote: "",
+    addressNote: "",
   };
 }
 
@@ -548,6 +555,17 @@ function quoteInputs(draft: QuoteDraft, result: { breakdown: unknown; flags: str
   };
 }
 
+/** A typed postcode fills a gap, and replaces a PDF postcode when the field was edited. A Cin7 delivery postcode is kept. */
+function applyTypedPostcode(draft: QuoteDraft, formData: FormData) {
+  if (String(formData.get("postcodeTouched") ?? "") !== "yes") return;
+  const typed = normaliseUkPostcode(String(formData.get("sitePostcode") ?? ""));
+  if (!looksLikeUkPostcode(typed)) return;
+  if (draft.source !== "pdf" && draft.postcode) return;
+  if (typed === draft.postcode) return;
+  draft.postcode = typed;
+  draft.addressNote = `Entered postcode · ${typed}`;
+}
+
 function fixtureNumber(draft: QuoteDraft) {
   if (draft.quoteNumber.startsWith("FIXTURE-")) return draft.quoteNumber;
   const safe = draft.quoteNumber.replace(/[^A-Z0-9-]/gi, "") || "UPLOAD";
@@ -585,6 +603,13 @@ function draftFromSale(quote: Cin7Quote, source: QuoteDraft["source"], remembere
     customerId: quote.customerId ?? "",
     saleId: quote.id,
     internalNote: quote.usedQuoteLines ? "This sale has no order lines. Quote lines were used." : "",
+    addressNote: quote.postcode
+      ? addressUsedNote({
+          source: quote.postcodeSource === "customer" ? "customer" : "delivery",
+          postcode: quote.postcode,
+          address: quote.consigneeAddress,
+        })
+      : "",
   };
 }
 
@@ -639,8 +664,7 @@ export async function parseUploadedQuote(_state: ActionState, formData: FormData
   if (!Buffer.from(bytes.subarray(0, 5)).toString("latin1").includes("%PDF")) {
     return { ok: false, message: "That file is not a PDF." };
   }
-  const text = await pdfBytesToLayoutText(bytes);
-  const extracted = cin7CoreExtractor.extract(text);
+  const { quote: extracted, text } = await extractCin7CorePdf(bytes);
   if (!extracted.lines.length) {
     return { ok: false, message: "No quote lines were found in that PDF.", draft: draftFromExtract(extracted, "pdf") };
   }
@@ -690,6 +714,7 @@ type SubcontractorOffer = {
   quoteNumber: string;
   customerName: string;
   postcode: string;
+  addressNote: string;
   jobTypes: string[];
   subject: string;
   draft: string;
@@ -714,6 +739,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       });
     }
     const draft = loaded.draft;
+    applyTypedPostcode(draft, formData);
     const decision = resolveQuoteSegment(String(formData.get("segment") ?? ""));
     if (decision.needsChoice) {
       return salesOrderActionResult({
@@ -723,6 +749,22 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
         quoteNumber: draft.quoteNumber,
         customerName: draft.customerName,
         postcode: draft.postcode,
+        addressNote: draft.addressNote,
+        postcodeEditable: draft.source === "pdf" || !draft.postcode,
+        customerPrice: null,
+      });
+    }
+    if (!draft.postcode) {
+      return salesOrderActionResult({
+        ok: false,
+        needsSegment: false,
+        needsPostcode: true,
+        postcodeEditable: true,
+        message: "Enter the delivery postcode.",
+        quoteNumber: draft.quoteNumber,
+        customerName: draft.customerName,
+        postcode: "",
+        addressNote: "",
         customerPrice: null,
       });
     }
@@ -739,6 +781,8 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       quoteNumber: view.quoteNumber,
       customerName: view.customerName,
       postcode: view.postcode,
+      addressNote: draft.addressNote,
+      postcodeEditable: draft.source === "pdf",
       customerPrice: view.customerPrice,
       hasUnpricedBuildLines: view.hasUnpricedBuildLines,
       provisionalNotes: view.provisionalNotes,
@@ -768,6 +812,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
         quoteNumber: view.quoteNumber,
         customerName: view.customerName,
         postcode: view.postcode,
+        addressNote: draft.addressNote,
         jobTypes,
         subject: email.subject,
         draft: email.text,

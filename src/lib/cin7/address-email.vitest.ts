@@ -78,6 +78,107 @@ describe("Cin7 delivery address", () => {
   });
 });
 
+const lifeFitnessId = "44444444-4444-4444-8444-444444444444";
+
+function lifeFitnessGet(shipping: Record<string, unknown>, extra: Record<string, unknown> = {}): Cin7Getter {
+  return async (pathName) => {
+    if (pathName === "sale") {
+      return {
+        ID: saleId,
+        Customer: "Life Fitness UK",
+        CustomerID: lifeFitnessId,
+        Email: "",
+        Contact: "Paul Crouch",
+        ShippingNotes: "DELIVERY 15/12\nHU12 9NN/LF26",
+        Note: "HU12 8QN",
+        BillingAddress: { Line1: "Queen Adelaide", City: "Ely", State: "Cambs", Postcode: "CB7 4UB", Country: "United Kingdom" },
+        ShippingAddress: shipping,
+        Order: {
+          SaleOrderNumber: "SO-00189",
+          Lines: [{ ProductID: "33333333-3333-4333-8333-333333333333", SKU: "JTFDSRN4-P3", Name: "Dumbbell set", Quantity: 1, Price: 504.02, Tax: 0, Total: 504.02 }],
+          TotalBeforeTax: 504.02,
+          Tax: 0,
+          Total: 504.02,
+        },
+        ...extra,
+      };
+    }
+    if (pathName === "customer") {
+      return {
+        CustomerList: [{
+          ID: lifeFitnessId,
+          Name: "Life Fitness UK",
+          Addresses: [
+            { Type: "Billing", DefaultForType: true, Line1: "Queen Adelaide", City: "Ely", Postcode: "CB7 4UB" },
+            { Type: "Shipping", DefaultForType: true, Line1: "Queen Adelaide", City: "Ely", Postcode: "CB7 4UB" },
+            { Type: "Shipping", DefaultForType: false, Line1: "Old site", City: "Ely", Postcode: "CB7 5ZZ" },
+          ],
+        }],
+      };
+    }
+    if (pathName === "product") return { Products: [] };
+    throw new Error(pathName);
+  };
+}
+
+describe("SO-00189 delivery postcode", () => {
+  const hull = {
+    Company: "Peak Health & Fitness - Ryehill",
+    Line1: "2nd Floor, St Augustines Park",
+    Line2: "Hull Rd",
+    City: "Hedon",
+    State: "Hull",
+    Postcode: "HU12 8QN",
+    Country: "United Kingdom",
+    ShipToOther: true,
+  };
+
+  it("prices travel from the sale shipping address, not the customer billing postcode", async () => {
+    const get = lifeFitnessGet(hull);
+    const quote = await readCin7Sale(saleId, get);
+    const report = await readCin7AddressReport(saleId, get);
+    expect(quote?.postcode).toBe("HU12 8QN");
+    expect(quote?.postcodeSource).toBe("delivery");
+    expect(quote?.consigneeAddress).toContain("Peak Health & Fitness - Ryehill");
+    expect(quote?.consigneeAddress).toContain("Hedon");
+    expect(quote?.consigneeAddress).not.toContain("CB7 4UB");
+    expect(quote?.buyerAddress).toContain("CB7 4UB");
+    expect(report?.addressSource).toBe("sale");
+    expect(report?.postcode).toBe("HU12 8QN");
+  });
+
+  it("reads a ship-to postcode from the display lines when the Postcode field is empty", async () => {
+    const quote = await readCin7Sale(saleId, lifeFitnessGet({
+      Company: "Peak Health & Fitness - Ryehill",
+      Line1: "",
+      Postcode: "",
+      Country: "United Kingdom",
+      ShipToOther: true,
+      DisplayAddressLine1: "2nd Floor, St Augustines Park Hull Rd",
+      DisplayAddressLine2: "Hedon Hull HU12 8QN United Kingdom",
+    }));
+    expect(quote?.postcode).toBe("HU12 8QN");
+    expect(quote?.postcodeSource).toBe("delivery");
+    expect(quote?.consigneeAddress).toContain("Peak Health");
+    expect(quote?.consigneeAddress).not.toContain("Queen Adelaide");
+  });
+
+  it("does not treat sale notes as the delivery address", async () => {
+    const quote = await readCin7Sale(saleId, lifeFitnessGet({ Line1: "", Postcode: "" }));
+    expect(quote?.postcode).toBe("CB7 4UB");
+    expect(quote?.postcodeSource).toBe("customer");
+    expect(quote?.specialInstructions).toContain("HU12 9NN");
+    expect(quote?.consigneeAddress).not.toContain("HU12");
+  });
+
+  it("uses the customer shipping address only when the sale has no delivery address", async () => {
+    const quote = await readCin7Sale(saleId, lifeFitnessGet({}));
+    expect(quote?.postcode).toBe("CB7 4UB");
+    expect(quote?.postcodeSource).toBe("customer");
+    expect(quote?.consigneeAddress).toContain("Queen Adelaide");
+  });
+});
+
 describe("customer email ladder", () => {
   const contacts = {
     Email: "",
