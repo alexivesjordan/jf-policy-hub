@@ -1256,6 +1256,9 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         { id: "f3000000-0000-4000-8000-000000000002", name: "Peter" },
         { id: "f3000000-0000-4000-8000-000000000003", name: "Christian" },
       ],
+      vehicles: [
+        { id: "van-1", name: "BV70 ZTG · VW Crafter" },
+      ],
       conflicts: [
         { resourceId: "f3000000-0000-4000-8000-000000000001", day, kind: "install", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
         { resourceId: "f3000000-0000-4000-8000-000000000002", day, kind: "leave", label: "annual_leave", href: null },
@@ -1263,6 +1266,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       stops: [
         { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", resourceId: "f3000000-0000-4000-8000-000000000003", day, stopOrder: 1, customerName: "Riverside Gym", postcode: "PE30 4JJ", city: "King's Lynn", visitType: "repair", status: "scheduled", durationMinutes: 90, windowStart: "09:00", windowEnd: "11:00", assigneeCount: 1 },
         { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", resourceId: "f3000000-0000-4000-8000-000000000003", day, stopOrder: 2, customerName: "Harbour Fitness", postcode: "NR1 1AA", city: "Norwich", visitType: "swap", status: "scheduled", durationMinutes: 60, windowStart: null, windowEnd: null, assigneeCount: 1 },
+        { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", resourceId: "van-1", day, stopOrder: 0, customerName: "Riverside Gym", postcode: "PE30 4JJ", city: "King's Lynn", visitType: "repair", status: "scheduled", durationMinutes: 90, windowStart: "09:00", windowEnd: "11:00", assigneeCount: 1 },
       ],
     };
   }
@@ -1291,6 +1295,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       incompleteReason: "",
       completionNote: "",
       assignees: [{ id: "f3000000-0000-4000-8000-000000000003", name: "Christian", stopOrder: 1 }],
+      vehicles: [{ id: "van-1", name: "BV70 ZTG · VW Crafter" }],
       lines: [{ kind: "work", sku: "JF-TREAD", serial: "SN-100", fault: "Belt slip", parts: "Belt kit", description: "Treadmill" }],
       assets: [{ id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1", make: "Jordan", model: "Runner", serial: "SN-100" }],
       photos: [],
@@ -1303,6 +1308,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "service_save_visit_sheet") {
     return { id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1", contactEmail: "desk@example.com", customerName: "Riverside Gym", orderNumber: "SO-00490" };
   }
+  if (fn === "service_vans") return [{ id: "van-1", name: "BV70 ZTG · VW Crafter" }];
   if (fn === "service_visit_save") return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
   if (fn === "service_visit_arrange" || fn === "service_visit_delete" || fn === "service_visit_set_progress") return null;
   if (fn === "service_visit_photo_allowed") return true;

@@ -74,6 +74,9 @@ export function ServiceJobView({
           {stop.assignees.length > 0 ? (
             <p className="text-sm text-grey">Assigned {stop.assignees.map((person) => person.name).join(", ")}</p>
           ) : null}
+          {stop.vehicles.length > 0 ? (
+            <p className="text-sm text-grey">{stop.vehicles.map((van) => van.name).join(", ")}</p>
+          ) : null}
         </section>
 
         {stop.notes ? <p className="break-words">{stop.notes}</p> : null}
