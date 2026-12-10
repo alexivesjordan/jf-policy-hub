@@ -106,15 +106,24 @@ export function ServiceBoardView({
 
   async function place(move: Parameters<typeof arrangeServiceVisit>[0], confirmOverlap: boolean) {
     setPending(true);
-    const result = await arrangeServiceVisit({ ...move, confirmOverlap });
-    setPending(false);
-    if (!result.ok && result.overlap) {
-      setOverlap({ message: result.message, move });
-      return;
+    try {
+      const result = await arrangeServiceVisit({ ...move, confirmOverlap });
+      if (!result?.ok && result?.overlap) {
+        toast.error(result.message);
+        setOverlap({ message: result.message, move });
+        return;
+      }
+      setOverlap(null);
+      if (!result?.ok) {
+        toast.error(result?.message || "That stop could not be moved.");
+        return;
+      }
+      router.refresh();
+    } catch (caught) {
+      toast.error(caught instanceof Error && caught.message ? caught.message : "That stop could not be moved.");
+    } finally {
+      setPending(false);
     }
-    setOverlap(null);
-    if (!result.ok) toast.error(result.message);
-    router.refresh();
   }
 
   const warning = overlap ? (
