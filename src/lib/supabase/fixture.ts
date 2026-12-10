@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effortRowForSku, priceInstall } from "@/lib/pricer/engine";
+import { buildDemoSchedule } from "@/lib/pulse/schedule-demo";
 import { fixtureSubcontractorRpc } from "@/lib/subcontractors/fixture-board";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
@@ -754,17 +755,9 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     }];
   }
   if (fn === "ops_schedule") {
-    const from = String(args?.p_from ?? "2026-11-16").slice(0, 10);
-    return {
-      engineers: [{ id: "f3000000-0000-4000-8000-000000000001", name: "Lewis", profileId: null }],
-      vans: [{ id: "van-1", registration: "AB12 CDE", makeModel: "Ford Transit" }],
-      events: [
-        { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "job", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
-        { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "service", label: "Service 09:00 · Riverside Gym", href: "/service/visits/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1" },
-        { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "absence", label: "leave", href: null },
-        { rowKind: "van", rowId: "van-1", day: from, kind: "booking", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
-      ],
-    };
+    const from = String(args?.p_from ?? "2026-12-07").slice(0, 10);
+    const to = String(args?.p_to ?? from).slice(0, 10);
+    return buildDemoSchedule(from, to);
   }
   if (fn === "ops_pulse") {
     return {
