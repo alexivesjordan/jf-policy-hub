@@ -77,7 +77,7 @@ export default async function SearchCommercialInvoicesPage({
           To
           <input type="date" name="to" defaultValue={to} className="mt-1 block rounded-xl border border-line bg-paper px-3 py-2" />
         </label>
-        <button type="submit" className="rounded-xl bg-red px-4 py-2 font-semibold text-white">Search</button>
+        <button type="submit" className="hover-surface rounded-xl bg-red px-4 py-2 font-semibold text-white">Search</button>
       </form>
       {message ? <p role="alert" className="font-semibold">{message}</p> : null}
       {rows.length === 0 && !message ? <p>No invoices.</p> : null}
@@ -108,9 +108,9 @@ export default async function SearchCommercialInvoicesPage({
                   <td className="px-3 py-3">{row.revision > 1 ? `R${row.revision}` : "1"}</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-2">
-                      <a className="font-semibold underline" href={`/api/logistics/commercial-invoices/${row.id}`} target="_blank" rel="noreferrer">View</a>
-                      <a className="font-semibold underline" href={`/api/logistics/commercial-invoices/${row.id}`} download>Reprint</a>
-                      <a className="font-semibold underline" href={`/logistics/commercial-invoices?from=${row.id}`}>Regenerate</a>
+                      <a className="hover-link font-semibold underline" href={`/api/logistics/commercial-invoices/${row.id}`} target="_blank" rel="noreferrer">View</a>
+                      <a className="hover-link font-semibold underline" href={`/api/logistics/commercial-invoices/${row.id}`} download>Reprint</a>
+                      <a className="hover-link font-semibold underline" href={`/logistics/commercial-invoices?from=${row.id}`}>Regenerate</a>
                     </div>
                   </td>
                 </tr>

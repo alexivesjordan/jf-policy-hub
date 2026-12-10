@@ -3,8 +3,8 @@ import type { QuoteView } from "@/features/logistics/landed-cost/quote";
 
 export const fieldClass = "mt-1 w-full rounded-xl border border-line bg-field px-3 py-2 text-ink outline-none";
 export const labelClass = "block text-sm font-semibold";
-export const primaryClass = "rounded-xl bg-red px-4 py-2 font-semibold text-white disabled:opacity-60";
-export const secondaryClass = "rounded-xl border border-line px-4 py-2 font-semibold";
+export const primaryClass = "rounded-xl bg-red px-4 py-2 font-semibold text-white hover:bg-red-deep disabled:opacity-60";
+export const secondaryClass = "hover-chip rounded-xl border border-line px-4 py-2 font-semibold";
 
 export function LandedResult({ quote }: { quote: QuoteView }) {
   const rows: [string, string][] = [

@@ -14,7 +14,7 @@ export function YesNo({ label, value, onChange }: { label: string; value: boolea
             type="button"
             aria-pressed={value === next}
             onClick={() => onChange(next)}
-            className={`min-h-12 rounded-2xl border text-base font-semibold ${value === next ? selected : idle}`}
+            className={`hover-surface min-h-12 rounded-2xl border text-base font-semibold ${value === next ? selected : idle}`}
           >
             {next ? "Yes" : "No"}
           </button>
@@ -26,7 +26,7 @@ export function YesNo({ label, value, onChange }: { label: string; value: boolea
 
 export function Choice({ label, selected: on, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-14 w-full rounded-2xl border text-base font-semibold ${on ? selected : idle}`}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={`hover-surface min-h-14 w-full rounded-2xl border text-base font-semibold ${on ? selected : idle}`}>
       {label}
     </button>
   );

@@ -21,6 +21,7 @@ function draft(overrides: Partial<VisitDraft> = {}): VisitDraft {
     windowEnd: "11:00",
     durationMinutes: "90",
     assigneeIds: [],
+    vanIds: [],
     lines: [{ kind: "work", sku: "JF-1", serial: "SN1", fault: "Belt", parts: "Belt kit", description: "" }],
     assets: [{ make: "Jordan", model: "Runner", serial: "SN1" }],
     ...overrides,
@@ -35,6 +36,7 @@ describe("service visit draft", () => {
     expect(parsed.payload.postcode).toBe("PE30 4JJ");
     expect(parsed.payload.maintenancePlanId).toBeUndefined();
     expect(parsed.payload.durationMinutes).toBe(90);
+    expect(parsed.payload.vanIds).toEqual([]);
     expect(parsed.payload.lines).toEqual([
       { kind: "work", sku: "JF-1", serial: "SN1", fault: "Belt", parts: "Belt kit", description: "" },
     ]);

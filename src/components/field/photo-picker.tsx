@@ -84,7 +84,7 @@ export function PhotoPicker({
             <div role="img" aria-label="Photo" className="h-32 w-full rounded-2xl border border-line bg-white bg-cover bg-center" style={{ backgroundImage: `url("${photo.url}")` }} />
             <button
               type="button"
-              className="absolute top-2 right-2 inline-flex min-h-11 items-center rounded-full bg-paper px-3 text-sm font-semibold text-ink"
+              className="hover-chip absolute top-2 right-2 inline-flex min-h-11 items-center rounded-full bg-paper px-3 text-sm font-semibold text-ink"
               onClick={() => onChange(photos.filter((item) => item.id !== photo.id))}
             >
               Remove

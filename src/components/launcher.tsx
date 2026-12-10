@@ -50,7 +50,7 @@ export function Launcher({ profile, showLogistics = false, fieldEngineer = false
                 <Link
                   href={module.href}
                   className={cn(
-                    "group flex min-h-28 items-center gap-4 rounded-2xl border border-red/70 bg-card px-5 py-4 shadow-[0_0_0_1px_rgba(206,0,55,0.25)] transition hover:border-red hover:shadow-[0_0_28px_rgba(206,0,55,0.28)]",
+                    "hover-card group flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4",
                   )}
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red/60 bg-red/15 text-white">
@@ -66,7 +66,7 @@ export function Launcher({ profile, showLogistics = false, fieldEngineer = false
           })}
         </ul>
         {profile ? (
-          <Link href="/settings" className="mx-auto mt-8 inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href="/settings" className="hover-chip mx-auto mt-8 inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink outline-none">
             Settings
           </Link>
         ) : null}

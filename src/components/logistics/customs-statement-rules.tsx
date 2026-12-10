@@ -57,8 +57,8 @@ export function CustomsStatementRules({ initial }: { initial: Rule[] }) {
                 <td className="p-3">{rule.priority}</td>
                 <td className="p-3">{rule.active ? "Yes" : "No"}</td>
                 <td className="p-3">
-                  <button type="button" className="font-semibold" onClick={() => { setEditing(rule.id); setDraft({ incoterm: rule.incoterm ?? "", destinationCountry: rule.destinationCountry ?? "", carrier: rule.carrier ?? "", statementText: rule.statementText, extraLine: rule.extraLine ?? "", priority: rule.priority, active: rule.active }); }}>Edit</button>
-                  {rule.active ? <button type="button" className="ml-3 font-semibold" onClick={() => void save({ id: rule.id, incoterm: rule.incoterm, destinationCountry: rule.destinationCountry, carrier: rule.carrier, statementText: rule.statementText, extraLine: rule.extraLine, priority: rule.priority, active: false }).catch((err: unknown) => setError(err instanceof Error ? err.message : "That rule could not be saved."))}>Deactivate</button> : null}
+                  <button type="button" className="hover-surface font-semibold" onClick={() => { setEditing(rule.id); setDraft({ incoterm: rule.incoterm ?? "", destinationCountry: rule.destinationCountry ?? "", carrier: rule.carrier ?? "", statementText: rule.statementText, extraLine: rule.extraLine ?? "", priority: rule.priority, active: rule.active }); }}>Edit</button>
+                  {rule.active ? <button type="button" className="hover-surface ml-3 font-semibold" onClick={() => void save({ id: rule.id, incoterm: rule.incoterm, destinationCountry: rule.destinationCountry, carrier: rule.carrier, statementText: rule.statementText, extraLine: rule.extraLine, priority: rule.priority, active: false }).catch((err: unknown) => setError(err instanceof Error ? err.message : "That rule could not be saved."))}>Deactivate</button> : null}
                 </td>
               </tr>
             ))}
@@ -85,7 +85,7 @@ export function CustomsStatementRules({ initial }: { initial: Rule[] }) {
         <label className="text-sm font-semibold">Extra line<input className="mt-1 w-full rounded-xl border border-line px-3 py-2" value={draft.extraLine} onChange={(event) => setDraft({ ...draft, extraLine: event.currentTarget.value })} /></label>
         <label className="text-sm font-semibold">Priority<input type="number" className="mt-1 w-full rounded-xl border border-line px-3 py-2" value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: Number(event.currentTarget.value) })} /></label>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.currentTarget.checked })} />Active</label>
-        <button type="submit" className="rounded-xl bg-red px-4 py-2 font-semibold text-white">{editing ? "Save" : "Add"}</button>
+        <button type="submit" className="hover-surface rounded-xl bg-red px-4 py-2 font-semibold text-white">{editing ? "Save" : "Add"}</button>
       </form>
     </div>
   );

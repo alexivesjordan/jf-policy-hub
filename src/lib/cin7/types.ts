@@ -40,6 +40,8 @@ export type Cin7Quote = {
   segment: Cin7Segment;
   customerType: Cin7CustomerType;
   postcode?: string | null;
+  /** Delivery when the sale shipping address was used. Customer when only the customer card remained. */
+  postcodeSource?: "delivery" | "customer" | null;
   currency?: string | null;
   buyerAddress?: string | null;
   consigneeAddress?: string | null;

@@ -53,7 +53,7 @@ async function Board({
   const board = mode === "due" ? null : await loadServiceBoard(days[0].iso, days[days.length - 1].iso);
   const due = mode === "due" ? await loadDuePlans(within) : null;
   const href = (next: Date, nextMode: "day" | "week" = mode === "week" ? "week" : "day") => `/service?view=${nextMode}&on=${iso(next)}`;
-  const tabClass = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold";
+  const tabClass = "hover-chip inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold";
   return (
     <div className="min-w-0 space-y-6">
       <PageHeader

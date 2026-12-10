@@ -6,6 +6,7 @@ export default defineConfig({
     environment: "node",
     include: [
       "src/**/*.vitest.ts",
+      "src/**/*.vitest.tsx",
       "src/lib/installs/product-lines.test.ts",
       "src/lib/installs/permissions.test.ts",
       "src/lib/installs/visit-pdf.test.ts",

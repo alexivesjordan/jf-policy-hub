@@ -45,7 +45,6 @@ async function SalesOverview({
       />
       {pulse.error ? <p className="text-sm">{pulse.error}</p> : null}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Bucket title="Waiting to book" rows={pulse.waiting} />
         <Bucket title="Awaiting replies" rows={pulse.replies} />
         <Bucket title="Access forms" rows={pulse.access} />
         <Bucket title="This week" rows={pulse.week} />

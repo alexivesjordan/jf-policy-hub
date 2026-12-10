@@ -26,6 +26,7 @@ export type ServiceBoard = {
   to: string;
   canEdit: boolean;
   people: ServicePerson[];
+  vehicles: ServicePerson[];
   conflicts: ServiceConflict[];
   stops: ServiceStop[];
   error: string | null;
@@ -65,6 +66,7 @@ export type ServiceVisit = {
   incompleteReason: string;
   completionNote: string;
   assignees: { id: string; name: string; stopOrder: number }[];
+  vehicles: { id: string; name: string }[];
   lines: ServiceLine[];
   assets: ServiceAsset[];
   photos: ServicePhoto[];
@@ -119,6 +121,11 @@ export function asVisit(value: unknown): ServiceVisit | null {
       if (!person?.id) return [];
       return [{ id: String(person.id), name: text(person.name) || "Engineer", stopOrder: Number(person.stopOrder) || 0 }];
     }),
+    vehicles: (Array.isArray(row.vehicles) ? row.vehicles : []).flatMap((item) => {
+      const van = record(item);
+      if (!van?.id) return [];
+      return [{ id: String(van.id), name: text(van.name) || "Vehicle" }];
+    }),
     lines: lines.flatMap((item) => {
       const line = record(item);
       if (!line) return [];
@@ -158,7 +165,7 @@ async function withPhotoUrls(visit: ServiceVisit, raw: unknown) {
 }
 
 export async function loadServiceBoard(from: string, to: string): Promise<ServiceBoard> {
-  const empty: ServiceBoard = { from, to, canEdit: false, people: [], conflicts: [], stops: [], error: null };
+  const empty: ServiceBoard = { from, to, canEdit: false, people: [], vehicles: [], conflicts: [], stops: [], error: null };
   const supabase = await createClient();
   const loaded = await supabase.rpc("service_board", { p_from: from, p_to: to });
   if (loaded.error || !loaded.data || typeof loaded.data !== "object") {
@@ -174,6 +181,13 @@ export async function loadServiceBoard(from: string, to: string): Promise<Servic
           const row = record(item);
           if (!row?.id) return [];
           return [{ id: String(row.id), name: text(row.name) || "Engineer" }];
+        })
+      : [],
+    vehicles: Array.isArray(data.vehicles)
+      ? data.vehicles.flatMap((item) => {
+          const row = record(item);
+          if (!row?.id) return [];
+          return [{ id: String(row.id), name: text(row.name) || "Vehicle" }];
         })
       : [],
     conflicts: Array.isArray(data.conflicts)
@@ -212,6 +226,17 @@ export async function loadServiceBoard(from: string, to: string): Promise<Servic
       : [],
     error: null,
   };
+}
+
+export async function loadServiceVans() {
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("service_vans");
+  if (loaded.error || !Array.isArray(loaded.data)) return [] as ServicePerson[];
+  return loaded.data.flatMap((item) => {
+    const row = record(item);
+    if (!row?.id) return [];
+    return [{ id: String(row.id), name: text(row.name) || "Vehicle" }];
+  });
 }
 
 export async function loadServicePeople() {

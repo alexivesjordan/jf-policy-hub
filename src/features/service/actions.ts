@@ -12,27 +12,21 @@ import type { SheetDraft } from "@/lib/installs/visit-form";
 import { issuePhotoTicket, registerPhotoObject } from "@/lib/pulse/signed-upload";
 import { geocodeUkPostcode } from "@/lib/service/geocode";
 import { parseVisitDraft, type VisitDraft } from "@/lib/service/model";
+import { classifyServiceSaveError, serviceVisitRefreshPaths } from "@/lib/service/save-result";
 import { createClient } from "@/lib/supabase/server";
 
 export type ServiceActionResult =
   | { ok: true; id?: string; message: string }
   | { ok: false; overlap?: boolean; message: string };
 
-function fromRpc(error: { message?: string; details?: string } | null, fallback: string): ServiceActionResult {
-  const message = messageFromError(error, fallback);
-  if (message.startsWith("These times overlap")) return { ok: false, overlap: true, message };
-  return { ok: false, message };
+function fromRpc(error: { message?: string; details?: string; hint?: string } | null, fallback: string): ServiceActionResult {
+  return classifyServiceSaveError(error, fallback);
 }
 
 function refresh(id?: string) {
-  revalidatePath("/service");
-  revalidatePath("/service/day");
+  for (const path of serviceVisitRefreshPaths(id)) revalidatePath(path);
   revalidatePath("/service/routes");
   revalidatePath("/service/plans");
-  if (id) {
-    revalidatePath(`/service/visits/${id}`);
-    revalidatePath(`/service/day/${id}`);
-  }
 }
 
 export async function lookupServiceOrder(orderNumber: string) {

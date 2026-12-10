@@ -71,6 +71,12 @@ export function salesOrderActionResult(input: {
   quoteNumber: string;
   customerName: string;
   postcode: string;
+  /** Delivery or customer address that supplied the postcode. */
+  addressNote?: string;
+  /** The postcode box is shown so a missing delivery postcode can be typed. */
+  needsPostcode?: boolean;
+  /** PDF postcode, pre-filled and editable. */
+  postcodeEditable?: boolean;
   customerPrice: number | null;
   savedQuoteId?: string;
   contactEmail?: string | null;
@@ -110,8 +116,11 @@ export function salesOrderActionResult(input: {
     ok: input.ok,
     message: input.message,
     needsSegment: input.needsSegment,
+    needsPostcode: input.needsPostcode === true,
+    postcodeEditable: input.postcodeEditable === true,
     quoteNumber: input.quoteNumber,
     customerName: input.customerName,
+    postcode: input.postcode,
     quote: input.needsSegment
       ? undefined
       : {
@@ -119,6 +128,7 @@ export function salesOrderActionResult(input: {
           quoteNumber: input.quoteNumber,
           customerName: input.customerName,
           postcode: input.postcode,
+          addressNote: input.addressNote?.trim() || "",
           savedQuoteId: input.savedQuoteId,
           contactEmail: input.contactEmail?.trim() || null,
           missingCin7Email: input.missingCin7Email === true && !input.contactEmail?.trim(),

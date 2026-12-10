@@ -60,11 +60,11 @@ async function CalendarBody({
       <PageHeader eyebrow="Jordan Pulse" title="Calendar" />
       {calendar.error ? <p className="text-sm">{calendar.error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(previous)}>Previous</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(previous)}>Previous</Link>
         <p className="font-display text-2xl">{format(anchor, view === "week" ? "'Week of' dd/MM/yyyy" : "MMMM yyyy", { locale: enGB })}</p>
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(next)}>Next</Link>
-        <Link className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${view === "month" ? "bg-primary text-primary-foreground" : "border border-line"}`} href={href(anchor, "month")}>Month</Link>
-        <Link className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${view === "week" ? "bg-primary text-primary-foreground" : "border border-line"}`} href={href(anchor, "week")}>Week</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(next)}>Next</Link>
+        <Link className={`hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${view === "month" ? "bg-primary text-primary-foreground" : "border border-line"}`} href={href(anchor, "month")}>Month</Link>
+        <Link className={`hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${view === "week" ? "bg-primary text-primary-foreground" : "border border-line"}`} href={href(anchor, "week")}>Week</Link>
       </div>
       <div className={`grid gap-2 ${view === "week" ? "md:grid-cols-7" : "grid-cols-7"}`}>
         {days.map((day) => {
@@ -78,7 +78,7 @@ async function CalendarBody({
                 {rows.map((row) => (
                   <li key={`${row.source}-${row.id}`}>
                     {admin && row.source === "entry" ? (
-                      <Link className="block truncate text-xs font-semibold underline" href={`${href(anchor)}&edit=${row.id}`}>
+                      <Link className="hover-link block truncate text-xs font-semibold underline" href={`${href(anchor)}&edit=${row.id}`}>
                         {row.name ?? "Company"} · {calendarTypeLabel(row.entryType)}
                       </Link>
                     ) : (

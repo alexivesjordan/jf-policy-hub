@@ -32,7 +32,7 @@ export function DocumentsForm({ uploaded, canUpload = true }: { uploaded: VisitD
             }}
           >
             <input name="file" type="file" accept="application/pdf" required className="block w-full text-base" />
-            <button type="submit" disabled={pending === key} className="min-h-12 rounded-full bg-red px-4 text-base font-semibold text-white disabled:opacity-60">
+            <button type="submit" disabled={pending === key} className="hover-chip min-h-12 rounded-full bg-red px-4 text-base font-semibold text-white disabled:opacity-60">
               {pending === key ? "Uploading" : "Upload"}
             </button>
           </form> : null}

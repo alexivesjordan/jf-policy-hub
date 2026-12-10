@@ -16,6 +16,8 @@ export type ExtractedQuote = {
   quoteNumber: string | null;
   customerName: string | null;
   postcode: string | null;
+  /** Delivery address lines, without the customer or letterhead. Null when none were read. */
+  siteAddress: string | null;
   salesContactName: string | null;
   salesContactEmail: string | null;
   orderNo: string | null;

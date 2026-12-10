@@ -1,6 +1,8 @@
 import { dedupeNotices, noticeKey } from "@/features/radar/dedupe";
+import { shortHeadline } from "@/features/radar/headline";
+import { storedPlace } from "@/features/radar/identity";
 import { boundedPayload } from "@/features/radar/parse";
-import { scoreOpportunity } from "@/features/radar/scoring";
+import { SCORE_VERSION, scoreOpportunity } from "@/features/radar/scoring";
 import type { ParsedNotice, RadarScoringConfig } from "@/features/radar/types";
 
 export type NoticeWrite = {
@@ -34,11 +36,22 @@ export type NoticeWrite = {
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  headline: string;
+  place: string | null;
+  kind: string;
+  project_status: string;
+  expected_date: string | null;
+  timing_text: string | null;
+  est_value_low: number | null;
+  est_value_high: number | null;
+  signal_date: string | null;
+  score_factors: unknown;
+  score_version: typeof SCORE_VERSION;
 };
 
-function openNotice(tags: string[]) {
+export function noticeStaysOpen(tags: string[]) {
   if (tags.length === 0) return true;
-  return tags.some((tag) => tag === "tender" || tag === "planning");
+  return tags.some((tag) => tag === "tender" || tag === "planning" || tag === "award" || tag === "contract");
 }
 
 export function planNoticeWrites(input: {
@@ -53,10 +66,11 @@ export function planNoticeWrites(input: {
   for (const notice of dedupeNotices(input.notices)) {
     const key = noticeKey(notice);
     const present = input.existingKeys.has(key);
-    if (!openNotice(notice.tags)) {
+    if (!noticeStaysOpen(notice.tags)) {
       skipped += 1;
       continue;
     }
+    const projectStatus = projectStatusFor(notice);
     const scored = scoreOpportunity(
       {
         title: notice.title,
@@ -65,6 +79,13 @@ export function planNoticeWrites(input: {
         cpvCodes: notice.cpvCodes,
         valueAmount: notice.valueAmount,
         decisionStatus: notice.decisionStatus,
+        projectStatus,
+        expectedDate: notice.expectedAwardDate,
+        deadline: notice.deadline,
+        source: notice.source,
+        contactName: notice.contactName,
+        contactEmail: notice.contactEmail,
+        contactPhone: notice.contactPhone,
       },
       input.config,
     );
@@ -103,9 +124,42 @@ export function planNoticeWrites(input: {
       contact_name: notice.contactName,
       contact_email: notice.contactEmail,
       contact_phone: notice.contactPhone,
+      headline: shortHeadline({
+        title: notice.title,
+        description: notice.description,
+        source: notice.source,
+        place: notice.lpa,
+      }),
+      place: storedPlace(notice.siteAddress, notice.lpa),
+      kind: notice.opportunityType === "planning" ? "planning" : "tender",
+      project_status: projectStatus,
+      expected_date: notice.deadline ? notice.deadline.slice(0, 10) : notice.expectedAwardDate,
+      timing_text: timingText(notice, projectStatus),
+      est_value_low: notice.valueAmount,
+      est_value_high: notice.valueAmount,
+      signal_date: notice.decisionDate ?? (notice.publishedAt ? notice.publishedAt.slice(0, 10) : null),
+      score_factors: scored.factors,
+      score_version: SCORE_VERSION,
     });
     if (present) updated += 1;
     else inserted += 1;
   }
   return { writes, inserted, updated, skipped };
+}
+
+function projectStatusFor(notice: ParsedNotice) {
+  if (notice.projectStatus) return notice.projectStatus;
+  if (notice.opportunityType === "planning") {
+    if (notice.decisionStatus === "Permitted" || notice.decisionStatus === "Conditions") return "planning_granted";
+    return "planning_submitted";
+  }
+  if (notice.tags.some((tag) => tag === "award" || tag === "contract")) return "awarded";
+  return "tendering";
+}
+
+function timingText(notice: ParsedNotice, projectStatus: string) {
+  if (notice.deadline) return `Deadline ${notice.deadline.slice(0, 10)}`;
+  if (notice.decisionDate && projectStatus === "planning_granted") return `Granted ${notice.decisionDate}`;
+  if (projectStatus === "planning_submitted") return "Planning submitted";
+  return null;
 }

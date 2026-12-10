@@ -165,7 +165,7 @@ export function VehicleCheckForm({
         By ticking this box, I confirm that the above checks have been carried out
       </label>
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
-      <button type="submit" disabled={pending} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="hover-chip min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
         {pending ? "Saving" : "Submit vehicle check"}
       </button>
     </form>

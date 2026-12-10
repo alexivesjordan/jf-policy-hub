@@ -119,4 +119,44 @@ describe("Cin7 product customs fields", () => {
     }, {})).toBe("CH");
     expect(destinationCountryOf(null, {})).toBeNull();
   });
+
+  it("maps Cin7 English country names that are not in the short list", () => {
+    const country = (name: string) => destinationCountryOf(null, { ShippingAddress: { Country: name } });
+    expect(country("Latvia")).toBe("LV");
+    expect(country("latvia")).toBe("LV");
+    expect(country("  LATVIA  ")).toBe("LV");
+    expect(country("Bulgaria")).toBe("BG");
+    expect(country("Kuwait")).toBe("KW");
+    expect(country("Iceland")).toBe("IS");
+    expect(country("Czechia")).toBe("CZ");
+    expect(country("Czech Republic")).toBe("CZ");
+    expect(country("Czech  Republic")).toBe("CZ");
+    expect(country("Turkey")).toBe("TR");
+    expect(country("Türkiye")).toBe("TR");
+    expect(country("Holland")).toBe("NL");
+    expect(country("United Arab Emirates")).toBe("AE");
+    expect(country("UAE")).toBe("AE");
+    expect(country("USA")).toBe("US");
+    expect(country("United States")).toBe("US");
+    expect(country("United States of America")).toBe("US");
+    expect(country("Great Britain")).toBe("GB");
+    expect(country("England")).toBe("GB");
+    expect(country("Scotland")).toBe("GB");
+    expect(country("Wales")).toBe("GB");
+    expect(country("Northern Ireland")).toBe("GB");
+    expect(country("Northern  Ireland")).toBe("GB");
+    expect(country("United Kingdom")).toBe("GB");
+    expect(country("UK")).toBe("GB");
+    expect(country("EL")).toBe("GR");
+    expect(country("CH")).toBe("CH");
+    expect(country("ESP")).toBe("ES");
+    expect(country("LVA")).toBe("LV");
+    expect(country("NI")).toBe("NI");
+    expect(country("ZZ")).toBe("ZZ");
+    expect(country("XXX")).toBeNull();
+    expect(country("Atlantis")).toBeNull();
+    expect(destinationCountryOf({
+      Addresses: [{ Type: "Shipping", DefaultForType: true, Country: "Bulgaria" }],
+    }, {})).toBe("BG");
+  });
 });

@@ -20,7 +20,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-6">
-      <Link href={`/operations/jobs/${job.id}`} className="text-sm font-semibold text-ink underline decoration-red">
+      <Link href={`/operations/jobs/${job.id}`} className="hover-link text-sm font-semibold text-ink underline decoration-red">
         Back to the job
       </Link>
       <PageHeader

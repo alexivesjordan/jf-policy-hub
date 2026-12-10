@@ -51,7 +51,7 @@ async function OrgChartBody({
             href={item === "Chart" ? "/settings/workspace/org-chart" : `/settings/workspace/org-chart?tab=${item}`}
             aria-current={tab === item ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              "hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               tab === item ? "bg-red text-white" : "border border-line text-ink",
             )}
           >
