@@ -1,5 +1,5 @@
 -- Load plan RLS. Raises RESULTS and rolls the test rows back.
--- Run after 20261129100000, as a role that can insert auth.users.
+-- Run after 20261210130200, as a role that can insert auth.users.
 -- A logistics admin can change container and vehicle spaces.
 -- A logistics view user can read and save plans, and cannot change load spaces.
 

@@ -1,4 +1,4 @@
--- Read-only. Run before 20261129100000_logistics_load_plans.sql.
+-- Read-only. Run before 20261210130200_logistics_load_plans.sql.
 -- Expected on a database that already has the packing catalogue:
 --   load_plans is null
 --   can_admin_spaces is null
