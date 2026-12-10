@@ -75,7 +75,7 @@ export function LoginForm() {
         {pending ? "Please wait..." : "Sign in"}
       </Button>
       <p className="text-sm leading-6 text-grey">
-        <Link href="/login/forgot" className="font-semibold text-ink underline decoration-red underline-offset-4">
+        <Link href="/login/forgot" className="hover-link font-semibold text-ink underline decoration-red underline-offset-4">
           Forgot password?
         </Link>{" "}
         Use this if you have not chosen a password yet. Invites and sign-in are limited to @jordanfitness.com.

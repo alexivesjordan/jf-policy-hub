@@ -68,7 +68,7 @@ export default async function AccessReviewPage({ params }: { params: Promise<{ i
 
   return (
     <div className="space-y-6">
-      <Link href={`/operations/jobs/${id}`} className="text-sm font-semibold underline decoration-red">
+      <Link href={`/operations/jobs/${id}`} className="hover-link text-sm font-semibold underline decoration-red">
         Back to the job
       </Link>
       <PageHeader eyebrow="Pulse Operations" title="Access review" description={job.customer.name} />

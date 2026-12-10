@@ -18,7 +18,7 @@ export function SicknessForm() {
       </label>
       <label className="block text-sm font-semibold">
         Reason
-        <select className="mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" name="reason" value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Reason">
+        <select className="hover-card mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" name="reason" value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Reason">
           {reasons.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>

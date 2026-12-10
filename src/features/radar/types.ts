@@ -7,6 +7,26 @@ export type OpportunityType = (typeof OPPORTUNITY_TYPES)[number];
 export const RADAR_STATUSES = ["new", "worth_pursuing", "dismissed", "pushed_to_hubspot"] as const;
 export type RadarStatus = (typeof RADAR_STATUSES)[number];
 
+export const RADAR_KINDS = ["tender", "planning", "new_opening", "expansion", "new_development", "refurbishment"] as const;
+export type RadarKind = (typeof RADAR_KINDS)[number];
+
+export const PROJECT_STATUSES = [
+  "signal",
+  "planning_submitted",
+  "planning_granted",
+  "premises_secured",
+  "fit_out",
+  "opening_soon",
+  "open",
+  "tendering",
+  "awarded",
+  "unknown",
+] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export const OUTREACH_STATUSES = ["not_contacted", "contacted", "replied", "meeting", "quoted", "won", "lost"] as const;
+export type OutreachStatus = (typeof OUTREACH_STATUSES)[number];
+
 export type ValueBand = {
   label: string;
   min: number | null;
@@ -55,6 +75,7 @@ export type ParsedNotice = {
   contactName: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
+  projectStatus?: string | null;
 };
 
 export type ScoreResult = {

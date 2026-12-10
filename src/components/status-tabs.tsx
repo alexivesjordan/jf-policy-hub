@@ -16,7 +16,7 @@ export function StatusTabs({
     <Tabs value={value || "all"}>
       <TabsList aria-label={label}>
         {tabs.map((tab) => (
-          <TabsTrigger key={tab.href} value={tab.value || "all"} nativeButton={false} render={<Link href={tab.href} />}>
+          <TabsTrigger key={tab.href} value={tab.value || "all"} nativeButton={false} render={<Link href={tab.href} className="hover-tab" />}>
             {tab.label}
           </TabsTrigger>
         ))}

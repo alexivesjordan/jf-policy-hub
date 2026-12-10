@@ -12,6 +12,10 @@ on:
       - "src/app/(logistics)/**"
       - "src/app/(sales)/sales/commercial-invoices/**"
       - "src/app/(sales)/sales/radar/**"
+      - "src/app/globals.css"
+      - "src/components/**"
+      - "src/lib/hover-classes.ts"
+      - "scripts/check-clickables.ts"
       - ".github/workflows/pulse-feature-checks.yml"
   workflow_dispatch:
 
@@ -35,3 +39,5 @@ jobs:
         run: npm test
       - name: New-feature unit tests
         run: npx vitest run src/features/logistics
+      - name: Clickable hover check
+        run: npx tsx scripts/check-clickables.ts

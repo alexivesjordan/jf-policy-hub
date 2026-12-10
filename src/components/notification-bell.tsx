@@ -50,14 +50,14 @@ export function NotificationBell({ items }: { items: BellItem[] }) {
               <p className="mt-1 text-sm text-grey">{item.body}</p>
               <div className="mt-2 flex gap-3 text-sm">
                 {item.href ? (
-                  <Link href={item.href} className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-red">
+                  <Link href={item.href} className="hover-link inline-flex min-h-11 items-center font-semibold text-ink underline decoration-red">
                     Open
                   </Link>
                 ) : null}
                 {item.read ? null : (
                   <form action={item.source === "people" ? markNotificationRead : markPulseNotificationRead}>
                     <input type="hidden" name="id" value={item.id} />
-                    <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-red">Mark read</button>
+                    <button type="submit" className="hover-link inline-flex min-h-11 items-center font-semibold text-ink underline decoration-red">Mark read</button>
                   </form>
                 )}
               </div>

@@ -17,7 +17,7 @@ export function PersonFilter({
       Person
       <select
         aria-label="Person"
-        className="h-11 rounded-full border border-line bg-card px-3 text-sm font-semibold"
+        className="hover-chip h-11 rounded-full border border-line bg-card px-3 text-sm font-semibold"
         value={value}
         onChange={(event) => {
           const next = event.target.value;

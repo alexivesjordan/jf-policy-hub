@@ -61,10 +61,11 @@ export function ServiceBoardView({
   );
   const rows = useMemo(
     () => [
-      { id: null as string | null, name: "Unassigned" },
-      ...board.people.map((person) => ({ id: person.id, name: person.name })),
+      { id: null as string | null, name: "Unassigned", movable: true },
+      ...board.people.map((person) => ({ id: person.id, name: person.name, movable: true })),
+      ...board.vehicles.map((van) => ({ id: van.id, name: van.name, movable: false })),
     ],
-    [board.people],
+    [board.people, board.vehicles],
   );
   const byCell = useMemo(() => {
     const grouped = new Map<string, ServiceStop[]>();
@@ -106,23 +107,32 @@ export function ServiceBoardView({
 
   async function place(move: Parameters<typeof arrangeServiceVisit>[0], confirmOverlap: boolean) {
     setPending(true);
-    const result = await arrangeServiceVisit({ ...move, confirmOverlap });
-    setPending(false);
-    if (!result.ok && result.overlap) {
-      setOverlap({ message: result.message, move });
-      return;
+    try {
+      const result = await arrangeServiceVisit({ ...move, confirmOverlap });
+      if (!result?.ok && result?.overlap) {
+        toast.error(result.message);
+        setOverlap({ message: result.message, move });
+        return;
+      }
+      setOverlap(null);
+      if (!result?.ok) {
+        toast.error(result?.message || "That stop could not be moved.");
+        return;
+      }
+      router.refresh();
+    } catch (caught) {
+      toast.error(caught instanceof Error && caught.message ? caught.message : "That stop could not be moved.");
+    } finally {
+      setPending(false);
     }
-    setOverlap(null);
-    if (!result.ok) toast.error(result.message);
-    router.refresh();
   }
 
   const warning = overlap ? (
     <div className="rounded-2xl border border-line bg-card p-4">
       <p className="font-semibold">{overlap.message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-red px-4 text-sm font-semibold text-white" disabled={pending} onClick={() => void place(overlap.move, true)}>Keep this time</button>
-        <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" disabled={pending} onClick={() => setOverlap(null)}>Cancel</button>
+        <button type="button" className="hover-chip inline-flex min-h-11 items-center rounded-full bg-red px-4 text-sm font-semibold text-white" disabled={pending} onClick={() => void place(overlap.move, true)}>Keep this time</button>
+        <button type="button" className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" disabled={pending} onClick={() => setOverlap(null)}>Cancel</button>
       </div>
     </div>
   ) : null;
@@ -138,7 +148,7 @@ export function ServiceBoardView({
             resourceId={row.id}
             stops={byCell.get(cellId(row.id, days[0]?.iso ?? board.from)) ?? []}
             conflicts={board.conflicts.filter((item) => item.resourceId === row.id && item.day === (days[0]?.iso ?? board.from))}
-            canEdit={board.canEdit && dragReady}
+            canEdit={board.canEdit && dragReady && row.movable}
           />
         ))}
       </div>
@@ -166,7 +176,7 @@ export function ServiceBoardView({
                       resourceId={row.id}
                       stops={byCell.get(cellId(row.id, day.iso)) ?? []}
                       conflicts={board.conflicts.filter((item) => item.resourceId === row.id && item.day === day.iso)}
-                      canEdit={board.canEdit && dragReady}
+                      canEdit={board.canEdit && dragReady && row.movable}
                       compact
                     />
                   </td>
@@ -237,7 +247,7 @@ function Column({
           {conflicts.map((conflict) => (
             <li key={`${conflict.kind}-${conflict.label}`}>
               {conflict.href ? (
-                <Link href={conflict.href} className="block rounded-full bg-red/10 px-2 py-1 text-xs font-semibold text-red">
+                <Link href={conflict.href} className="hover-chip block rounded-full bg-red/10 px-2 py-1 text-xs font-semibold text-red">
                   {conflictLabel(conflict.kind, conflict.label)}
                 </Link>
               ) : (
@@ -289,12 +299,12 @@ function StopCard({
     <article className={cn("rounded-2xl border border-line bg-paper p-3", overlay && "shadow-lg")}>
       <div className="flex items-start gap-2">
         {handle ? (
-          <button type="button" className="mt-0.5 text-grey" aria-label="Drag stop" {...handle}>
+          <button type="button" className="hover-surface mt-0.5 rounded-md text-grey" aria-label="Drag stop" {...handle}>
             <GripVertical className="size-4" />
           </button>
         ) : null}
         <div className="min-w-0 flex-1">
-          <Link href={`/service/visits/${stop.id}`} className="block font-semibold hover:underline">
+          <Link href={`/service/visits/${stop.id}`} className="hover-link block font-semibold underline">
             {stop.stopOrder > 0 ? `${stop.stopOrder}. ` : ""}{stop.customerName}
           </Link>
           <p className="text-sm text-grey">

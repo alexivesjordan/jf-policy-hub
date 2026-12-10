@@ -74,7 +74,7 @@ export function MembersTable({ people, teams }: { people: MemberRow[]; teams: st
               <tr key={person.id} className="border-b border-line">
                 <td className="py-1 pr-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/settings/workspace/members/${person.id}`} className="flex min-h-11 items-center font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <Link href={`/settings/workspace/members/${person.id}`} className="hover-surface flex min-h-11 items-center font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                       {memberName(person)}
                     </Link>
                     {person.last_sign_in_at ? null : <ResendInviteButton email={person.email} name={memberName(person)} />}
@@ -93,7 +93,7 @@ export function MembersTable({ people, teams }: { people: MemberRow[]; teams: st
       <ul className="space-y-2 md:hidden">
         {rows.map((person) => (
           <li key={person.id} className="rounded-2xl border border-line bg-card">
-            <Link href={`/settings/workspace/members/${person.id}`} className="block min-h-11 px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href={`/settings/workspace/members/${person.id}`} className="hover-surface block min-h-11 px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               <span className="block font-semibold">{memberName(person)}</span>
               <span className="mt-1 block text-sm capitalize text-grey">{person.workspace_role} · {person.two_step ? "Two-step on" : "Two-step off"}</span>
               <span className="mt-1 block text-sm text-grey">{teamNames(person).join(", ") || "No team"}</span>

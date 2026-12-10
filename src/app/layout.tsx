@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { JetBrains_Mono, Space_Grotesk, Geist } from "next/font/google";
 import "./globals.css";
+import { TwoStepFrame } from "@/components/two-step-frame";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +36,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
       <body className="min-h-full bg-paper font-sans text-ink antialiased">
-        {children}
+        <Suspense fallback={<div className="min-h-screen bg-paper" />}>
+          <TwoStepFrame>{children}</TwoStepFrame>
+        </Suspense>
         <Toaster />
       </body>
     </html>

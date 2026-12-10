@@ -29,6 +29,8 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
   const [segment, setSegment] = useState("");
   const [includeService, setIncludeService] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [sitePostcode, setSitePostcode] = useState("");
+  const [postcodeTouched, setPostcodeTouched] = useState(false);
   const [pendingMode, setPendingMode] = useState<"jordan" | "subcontractor" | null>(null);
   const [failureHidden, setFailureHidden] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -49,6 +51,8 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
 
   useEffect(() => {
     setFailureHidden(false);
+    setPostcodeTouched(false);
+    if (sold?.postcodeEditable || sold?.needsPostcode) setSitePostcode(sold.postcode || sold.quote?.postcode || "");
   }, [sold]);
 
   const toastedSale = useRef<string | null>(null);
@@ -119,6 +123,21 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
         <Field label="Or upload the quote PDF">
           <QuoteFileDrop onReady={choosePdf} />
         </Field>
+        {sold?.needsPostcode || sold?.postcodeEditable ? (
+          <Field label="Delivery postcode">
+            <input type="hidden" name="postcodeTouched" value={postcodeTouched ? "yes" : ""} />
+            <Input
+              name="sitePostcode"
+              value={sitePostcode}
+              onChange={(event) => {
+                setSitePostcode(event.target.value);
+                setPostcodeTouched(true);
+                setFailureHidden(true);
+              }}
+              autoComplete="postal-code"
+            />
+          </Field>
+        ) : null}
       </form>
       <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-ink">
         <Checkbox checked={includeService} onCheckedChange={(checked) => setIncludeService(checked === true)} />
@@ -132,7 +151,7 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
       ) : null}
       {failure ? <Banner tone="error">{failure}</Banner> : null}
       {sold?.subcontractor ? <SubcontractorQuote offer={sold.subcontractor} /> : null}
-      {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} notes={quote.provisionalNotes} /> : null}
+      {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} /> : null}
       {!sold?.subcontractor && includeService && quote?.service ? (
         <>
           <ServiceQuoteResult service={quote.service} />
@@ -195,10 +214,11 @@ function warrantyPrices(service: { prices?: { prices: { annualPm: number; twiceY
   return service?.prices?.[0]?.prices ?? null;
 }
 
-function InstallPriceCard({ price, quoteNumber, postcode, notes = [] }: { price: number; quoteNumber?: string; postcode?: string; notes?: string[] }) {
+function InstallPriceCard({ price, quoteNumber, postcode, addressNote, notes = [] }: { price: number; quoteNumber?: string; postcode?: string; addressNote?: string; notes?: string[] }) {
+  const detail = [quoteNumber, addressNote || postcode].filter(Boolean).join(" · ");
   return (
     <div className="rounded-3xl border border-line bg-card px-6 py-6">
-      {quoteNumber || postcode ? <p className="text-sm text-grey">{[quoteNumber, postcode].filter(Boolean).join(" · ")}</p> : null}
+      {detail ? <p className="text-sm text-grey">{detail}</p> : null}
       <p className="mt-2 text-sm text-grey">Install price</p>
       <p className="font-display text-4xl">{money(price)}</p>
       <p className="mt-2 text-sm text-grey">ex VAT</p>

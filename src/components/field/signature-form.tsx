@@ -35,7 +35,7 @@ export function SignatureForm({ existingUrl }: { existingUrl: string | null }) {
       ) : null}
       <SignaturePad onChange={setBlob} />
       {message ? <p className={`text-sm font-semibold ${ok ? "text-ink" : "text-red"}`}>{message}</p> : null}
-      <button type="submit" disabled={pending} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="hover-chip min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
         {pending ? "Saving" : "Save signature"}
       </button>
     </form>

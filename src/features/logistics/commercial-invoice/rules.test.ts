@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { clientError } from "./errors";
 import {
   mergeInvoiceOrders, parseOrderNumbers, validateCommercialInvoice, goodsTotal, isGoodsLine,
   vatCountryPrefix, shippedLinePence, withinInvoiceTolerance, summedNetWeightKg, toPence, normaliseHsCode,
+  looksLikeOrderwiseNumber, orderNotFoundMessage,
   type InvoiceOrder,
 } from "./rules";
 
@@ -28,8 +30,78 @@ function validDraft() {
   return d;
 }
 describe("Pulse Logistics commercial invoice rules",()=>{
-  it("normalises multiple order number input",()=>expect(parseOrderNumbers("so-1, SO-2;so-3")).toEqual(["SO-1","SO-2","SO-3"]));
-  it("blocks duplicate order numbers",()=>expect(()=>parseOrderNumbers("SO-1 SO-1")).toThrow(/Duplicate/));
+  it("normalises multiple full order numbers", () => {
+    expect(parseOrderNumbers("so-00001, SO-00002;so-00003")).toEqual(["SO-00001", "SO-00002", "SO-00003"]);
+  });
+  it("blocks duplicate order numbers", () => expect(() => parseOrderNumbers("SO-00001 SO-00001")).toThrow(/Duplicate/));
+  it.each([
+    "00386",
+    "SO00386",
+    "SO 00386",
+    "so-00386",
+    "SO-00386",
+  ])("normalises %s to SO-00386", (typed) => {
+    expect(parseOrderNumbers(typed)).toEqual(["SO-00386"]);
+  });
+  it.each(["386", "0386", "SO386", "SO-386", "SO 386"])("refuses %s instead of guessing SO-00386", (typed) => {
+    const message = "Enter the full 5-digit number, such as SO-00386. You typed " + typed + ".";
+    expect(() => parseOrderNumbers(typed)).toThrow(message);
+    expect(clientError(new Error(message), "Enter valid order numbers.")).toBe(message);
+  });
+  it("keeps 01386 and 02386 distinct from 00386", () => {
+    expect(parseOrderNumbers("01386")).toEqual(["SO-01386"]);
+    expect(parseOrderNumbers("02386")).toEqual(["SO-02386"]);
+    expect(parseOrderNumbers("SO-01386")).toEqual(["SO-01386"]);
+    expect(parseOrderNumbers("SO 02386")).toEqual(["SO-02386"]);
+  });
+  it("keeps an already padded Cin7 order number", () => {
+    expect(parseOrderNumbers("SO-00386")).toEqual(["SO-00386"]);
+    expect(parseOrderNumbers("SO-01165")).toEqual(["SO-01165"]);
+    expect(parseOrderNumbers("so-00304")).toEqual(["SO-00304"]);
+  });
+  it("splits several orders on commas, semicolons, newlines, and spaces, and keeps SO with its digits", () => {
+    expect(parseOrderNumbers("00386, SO-01165; 01386\nSO 00779")).toEqual(["SO-00386", "SO-01165", "SO-01386", "SO-00779"]);
+    expect(parseOrderNumbers("00386 01165")).toEqual(["SO-00386", "SO-01165"]);
+    expect(parseOrderNumbers("SO 00386 SO 01165")).toEqual(["SO-00386", "SO-01165"]);
+    expect(parseOrderNumbers("01165, SO 00386, 00304")).toEqual(["SO-01165", "SO-00386", "SO-00304"]);
+  });
+  it("leaves a number that is not a Cin7 sales order unchanged", () => {
+    expect(parseOrderNumbers("PO-00123")).toEqual(["PO-00123"]);
+    expect(parseOrderNumbers("348744")).toEqual(["348744"]);
+    expect(parseOrderNumbers("CUST-99")).toEqual(["CUST-99"]);
+    expect(parseOrderNumbers("SO-348744")).toEqual(["SO-348744"]);
+    expect(parseOrderNumbers("SO 348744")).toEqual(["SO-348744"]);
+  });
+  it("accepts 10 order numbers and refuses an 11th", () => {
+    const ten = Array.from({ length: 10 }, (_, index) => String(index + 1).padStart(5, "0")).join(" ");
+    expect(parseOrderNumbers(ten)).toHaveLength(10);
+    expect(() => parseOrderNumbers(ten + " 00011")).toThrow(/1 and 10/);
+  });
+  it("treats two writings of the same Cin7 order as a duplicate", () => {
+    expect(() => parseOrderNumbers("00386, SO-00386")).toThrow(/Duplicate/);
+    expect(() => parseOrderNumbers("SO 00386 so-00386")).toThrow(/Duplicate/);
+    expect(() => parseOrderNumbers("386, SO-00386")).toThrow(/You typed 386/);
+  });
+  it("detects an Orderwise-style number and says which number was searched", () => {
+    expect(looksLikeOrderwiseNumber("348744")).toBe(true);
+    expect(looksLikeOrderwiseNumber("1234567")).toBe(true);
+    expect(looksLikeOrderwiseNumber("SO-348744")).toBe(true);
+    expect(looksLikeOrderwiseNumber("00386")).toBe(false);
+    expect(looksLikeOrderwiseNumber("SO-00386")).toBe(false);
+    expect(looksLikeOrderwiseNumber("PO-00123")).toBe(false);
+    expect(orderNotFoundMessage("00386", "SO-00386")).toBe("Could not find order 00386. Searched SO-00386.");
+    expect(orderNotFoundMessage("SO 00386", "SO-00386")).toBe("Could not find order SO 00386. Searched SO-00386.");
+    expect(orderNotFoundMessage("SO-00386", "SO-00386")).toBe("Could not find order SO-00386.");
+    expect(orderNotFoundMessage("348744", "348744")).toBe(
+      "Could not find order 348744. That looks like an Orderwise number. Pulse only reads Cin7 orders.",
+    );
+    expect(orderNotFoundMessage("PO-00123", "PO-00123")).toBe(
+      "Could not find order PO-00123. That is not a Cin7 order number. Pulse only reads Cin7 orders.",
+    );
+    expect(clientError(new Error(orderNotFoundMessage("00386", "SO-00386")), "Cin7 lookup failed.")).toBe(
+      "Could not find order 00386. Searched SO-00386.",
+    );
+  });
   it("keeps separate line provenance when consolidating",()=>{
     const d=mergeInvoiceOrders([order("SO-001"),order("SO-002")],seller);
     expect(d.lines.map(l=>l.orderNumber)).toEqual(["SO-001","SO-002"]);

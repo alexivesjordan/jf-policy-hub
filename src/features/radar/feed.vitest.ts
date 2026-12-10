@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertOfficialFeedUrl, fetchReleasePages, feedUrl } from "@/features/radar/feed";
+import { assertOfficialFeedUrl, fetchReleasePages, feedUrl, ingestWindow } from "@/features/radar/feed";
 import { fromOcdsRelease } from "@/features/radar/parse";
 import { authorisedCron } from "@/features/radar/cron-auth";
 import { parseRadarSettings } from "@/features/radar/settings";
@@ -47,7 +47,12 @@ describe("radar feed and review handoff", () => {
   it("rejects a feed URL that is not the official search endpoint", () => {
     expect(() => assertOfficialFeedUrl("find-a-tender", "https://evil.example/api/1.0/ocdsReleasePackages")).toThrow(/permitted/);
     expect(() => assertOfficialFeedUrl("find-a-tender", "http://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages")).toThrow(/permitted/);
-    expect(feedUrl("contracts-finder", "2026-11-24")).toMatch(/^https:\/\/www\.contractsfinder\.service\.gov\.uk\/Published\/Notices\/OCDS\/Search\?/);
+    expect(feedUrl("contracts-finder", "2026-11-24")).toMatch(/stages=tender/);
+    expect(feedUrl("find-a-tender", "2026-11-24T00:00:00", "planning")).toMatch(/stages=planning/);
+    expect(feedUrl("find-a-tender", "2026-11-24T00:00:00", "award")).toMatch(/stages=award/);
+    expect(ingestWindow(new Date("2026-12-07T00:00:00Z"), 2).days).toBe(2);
+    expect(ingestWindow(new Date("2026-12-07T00:00:00Z"), 180).days).toBe(180);
+    expect(ingestWindow(new Date("2026-12-07T00:00:00Z"), 400).days).toBe(180);
   });
 
   it("follows the next page only on the official host", async () => {

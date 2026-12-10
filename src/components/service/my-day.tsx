@@ -10,6 +10,7 @@ import { ServiceSheetNote } from "@/components/service/sheet-note";
 import { Button, TextArea } from "@/components/pulse/ui";
 import { navigationLinks } from "@/lib/maps/navigation";
 import { formatAddress, mailHref, telHref, visitStatusLabel, visitTypeLabel, VISIT_STATUSES } from "@/lib/service/model";
+import { engineerJobPath } from "@/lib/service/visit-route";
 
 export function MyDayList({ dayLabel, stops }: { dayLabel: string; stops: ServiceVisit[] }) {
   return (
@@ -29,17 +30,17 @@ export function MyDayList({ dayLabel, stops }: { dayLabel: string; stops: Servic
               {address ? <p className="mt-2">{address}</p> : null}
               {stop.contactName ? <p className="mt-2">{stop.contactName}</p> : null}
               <p className="mt-1 flex flex-wrap gap-3">
-                {phone ? <a className="font-semibold underline" href={phone}>{stop.contactPhone}</a> : null}
-                {email ? <a className="font-semibold underline" href={email}>{stop.contactEmail}</a> : null}
+                {phone ? <a className="hover-link font-semibold underline" href={phone}>{stop.contactPhone}</a> : null}
+                {email ? <a className="hover-link font-semibold underline" href={email}>{stop.contactEmail}</a> : null}
               </p>
               {stop.notes ? <p className="mt-2">{stop.notes}</p> : null}
               {links ? (
                 <p className="mt-3 flex gap-3">
-                  <a className="inline-flex min-h-11 items-center font-semibold underline" href={links.waze}>Waze</a>
-                  <a className="inline-flex min-h-11 items-center font-semibold underline" href={links.google}>Google Maps</a>
+                  <a className="hover-link inline-flex min-h-11 items-center font-semibold underline" href={links.waze}>Waze</a>
+                  <a className="hover-link inline-flex min-h-11 items-center font-semibold underline" href={links.google}>Google Maps</a>
                 </p>
               ) : null}
-              <Link href={`/service/day/${stop.id}`} className="mt-3 inline-flex min-h-12 items-center text-base font-semibold text-red">Open</Link>
+              <Link href={engineerJobPath(stop.id)} className="hover-surface mt-3 inline-flex min-h-12 items-center text-base font-semibold text-red">Open</Link>
             </li>
           );
         })}
@@ -91,13 +92,13 @@ export function MyDayStop({
         {address ? <p className="mt-2">{address}</p> : null}
         {stop.contactName ? <p className="mt-2">{stop.contactName}</p> : null}
         <p className="mt-1 flex flex-wrap gap-3">
-          {phone ? <a className="inline-flex min-h-11 items-center font-semibold underline" href={phone}>{stop.contactPhone}</a> : null}
-          {email ? <a className="inline-flex min-h-11 items-center font-semibold underline" href={email}>{stop.contactEmail}</a> : null}
+          {phone ? <a className="hover-link inline-flex min-h-11 items-center font-semibold underline" href={phone}>{stop.contactPhone}</a> : null}
+          {email ? <a className="hover-link inline-flex min-h-11 items-center font-semibold underline" href={email}>{stop.contactEmail}</a> : null}
         </p>
         {links ? (
           <p className="mt-2 flex gap-3">
-            <a className="inline-flex min-h-12 items-center rounded-full bg-red px-4 font-semibold text-white" href={links.waze}>Waze</a>
-            <a className="inline-flex min-h-12 items-center rounded-full border border-line px-4 font-semibold" href={links.google}>Google Maps</a>
+            <a className="hover-chip inline-flex min-h-12 items-center rounded-full bg-red px-4 font-semibold text-white" href={links.waze}>Waze</a>
+            <a className="hover-chip inline-flex min-h-12 items-center rounded-full border border-line px-4 font-semibold" href={links.google}>Google Maps</a>
           </p>
         ) : null}
       </div>

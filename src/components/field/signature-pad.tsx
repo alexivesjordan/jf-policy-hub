@@ -69,7 +69,7 @@ export function SignaturePad({ onChange }: { onChange: (blob: Blob | null) => vo
       />
       <button
         type="button"
-        className="inline-flex min-h-12 items-center text-base font-semibold text-ink underline decoration-red"
+        className="hover-link inline-flex min-h-12 items-center text-base font-semibold text-ink underline decoration-red"
         onClick={() => {
           const canvas = canvasRef.current;
           if (canvas) prepare(canvas);

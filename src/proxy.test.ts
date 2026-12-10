@@ -43,3 +43,87 @@ describe("customer upload routes stay public", () => {
     assert.match(sales.headers.get("location") ?? "", /\/login/);
   });
 });
+
+function sessionCookie() {
+  const payload = Buffer.from(JSON.stringify({ exp: 2_000_000_000, sub: "11111111-1111-4111-8111-111111111111", role: "authenticated" })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const session = {
+    access_token: `${header}.${payload}.sig`,
+    refresh_token: "refresh-token-value",
+    expires_at: 2_000_000_000,
+    expires_in: 3600,
+    token_type: "bearer",
+    user: {
+      id: "11111111-1111-4111-8111-111111111111",
+      aud: "authenticated",
+      role: "authenticated",
+      email: "due@jordanfitness.com",
+    },
+  };
+  return `sb-example-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+}
+
+describe("a due user is not sent to Settings", () => {
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
+    if (originalKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalKey;
+  });
+
+  it("keeps the requested page and fails closed on protected API and server actions", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-test-key";
+    globalThis.fetch = async (input) => {
+      const href = String(input instanceof Request ? input.url : input);
+      if (href.includes("/auth/v1/user")) {
+        return new Response(
+          JSON.stringify({
+            id: "11111111-1111-4111-8111-111111111111",
+            aud: "authenticated",
+            role: "authenticated",
+            email: "due@jordanfitness.com",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (href.includes("/rpc/two_step_due")) {
+        return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (href.includes("/rpc/device_trusted")) {
+        return new Response("false", { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("not found", { status: 404 });
+    };
+
+    const cookie = sessionCookie();
+    const page = await proxy(new NextRequest("https://pulse.example/sales/installs", { headers: { cookie } }));
+    const security = await proxy(new NextRequest("https://pulse.example/settings/account/security", { headers: { cookie } }));
+    const preview = await proxy(new NextRequest("https://pulse.example/two-step-preview", { headers: { cookie } }));
+    const media = await proxy(new NextRequest("https://pulse.example/api/access/media/sign", { method: "POST", headers: { cookie } }));
+    const cron = await proxy(new NextRequest("https://pulse.example/api/sales/radar/ingest", { headers: { cookie } }));
+    const webhook = await proxy(new NextRequest("https://pulse.example/api/orbit/inbound-email", { method: "POST", headers: { cookie } }));
+    const signOut = await proxy(new NextRequest("https://pulse.example/auth/sign-out", { method: "POST", headers: { cookie } }));
+    const trust = await proxy(new NextRequest("https://pulse.example/auth/two-step/trust", { method: "POST", headers: { cookie } }));
+    const api = await proxy(new NextRequest("https://pulse.example/api/logistics/pack-estimate", { headers: { cookie } }));
+    const action = await proxy(
+      new NextRequest("https://pulse.example/sales/installs", { method: "POST", headers: { cookie, "next-action": "abc" } }),
+    );
+
+    assert.equal(page.headers.get("location"), null);
+    assert.notEqual(page.status, 403);
+    assert.equal(security.headers.get("location"), null);
+    assert.equal(preview.status, 200);
+    assert.equal(media.status, 200);
+    assert.equal(cron.status, 200);
+    assert.equal(webhook.status, 200);
+    assert.equal(signOut.status, 200);
+    assert.equal(trust.status, 200);
+    assert.equal(api.status, 403);
+    assert.equal(action.status, 403);
+    assert.deepEqual(await api.json(), { ok: false, error: "two_step_required" });
+    assert.equal(api.headers.get("location"), null);
+    assert.equal(String(api.headers.get("location") ?? "").includes("/settings"), false);
+  });
+});

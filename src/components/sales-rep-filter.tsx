@@ -9,7 +9,7 @@ export function SalesRepFilter({ reps, value }: { reps: { id: string; name: stri
       Rep
       <select
         aria-label="Rep"
-        className="h-11 rounded-full border border-line bg-card px-3 text-sm font-semibold"
+        className="hover-chip h-11 rounded-full border border-line bg-card px-3 text-sm font-semibold"
         value={value}
         onChange={(event) => {
           const next = event.target.value;

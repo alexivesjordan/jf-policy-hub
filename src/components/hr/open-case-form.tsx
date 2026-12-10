@@ -12,7 +12,7 @@ export function OpenCaseForm({ people }: { people: { id: string; name: string }[
     <form action={action} className="mx-auto max-w-lg space-y-4">
       <label className="block text-sm font-semibold">
         Type
-        <select className="mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" aria-label="Type" name="type" defaultValue="grievance">
+        <select className="hover-card mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" aria-label="Type" name="type" defaultValue="grievance">
           <option value="disciplinary">Disciplinary</option>
           <option value="grievance">Grievance</option>
           <option value="performance">Performance</option>
@@ -22,7 +22,7 @@ export function OpenCaseForm({ people }: { people: { id: string; name: string }[
       </label>
       <label className="block text-sm font-semibold">
         Subject
-        <select className="mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" aria-label="Subject" name="subject" required defaultValue={people[0]?.id ?? ""}>
+        <select className="hover-card mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3" aria-label="Subject" name="subject" required defaultValue={people[0]?.id ?? ""}>
           {people.length === 0 ? <option value="">No one to choose</option> : null}
           {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
         </select>

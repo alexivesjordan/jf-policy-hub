@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { MemberActivity } from "@/components/member-activity";
 import { PageHeader } from "@/components/pulse/page-header";
 import { ResendInviteButton } from "@/components/resend-invite-button";
+import { ResetTwoStepForm } from "@/components/reset-two-step-form";
 import { WorkspaceUserCard, type FieldResourceOption, type WorkspaceDirectoryUser } from "@/components/workspace-user-card";
+import { loadEarlierMemberActivity } from "@/features/workspace/actions";
 import { denyWorkspace, requireWorkspaceAdmin } from "@/lib/auth";
+import { formatMemberTimestamp } from "@/lib/format";
+import { MEMBER_ACTIVITY_PAGE, pageOfActivity, parseMemberActivity } from "@/lib/member-activity";
 import { memberName, type MemberAccess, type MemberRow } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -34,20 +39,28 @@ async function MemberBody({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireWorkspaceAdmin();
+  const profile = await requireWorkspaceAdmin();
   const { id } = await params;
   const query = await searchParams;
   const tab = String(query.tab ?? "Overview");
   const supabase = await createClient();
-  const [memberResult, teamResult, resourceResult] = await Promise.all([
+  const [memberResult, teamResult, resourceResult, activityResult] = await Promise.all([
     supabase.rpc("workspace_member", { p_id: id }),
     supabase.rpc("workspace_teams"),
     supabase.rpc("install_field_resources"),
+    tab === "Activity"
+      ? supabase.rpc("workspace_member_activity", { p_id: id, p_limit: MEMBER_ACTIVITY_PAGE + 1 })
+      : Promise.resolve(null),
   ]);
   if (memberResult.error) {
     denyWorkspace(memberResult.error);
     throw new Error(memberResult.error.message);
   }
+  if (activityResult?.error) {
+    denyWorkspace(activityResult.error);
+    throw new Error(activityResult.error.message);
+  }
+  const activity = pageOfActivity(parseMemberActivity(activityResult?.data));
   const data = memberResult.data;
   const teamData = teamResult.data;
   if (!data || typeof data !== "object") notFound();
@@ -83,7 +96,7 @@ async function MemberBody({
             href={`/settings/workspace/members/${person.id}?tab=${item}`}
             aria-current={tab === item ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              "hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               tab === item ? "bg-red text-white" : "border border-line text-ink",
             )}
           >
@@ -98,18 +111,32 @@ async function MemberBody({
         </ul>
       ) : null}
       {tab === "Security" ? (
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="text-grey">Two-step</dt>
-            <dd className="font-semibold">{person.two_step ? "On" : "Off"}</dd>
-          </div>
-          <div>
-            <dt className="text-grey">Last sign-in</dt>
-            <dd className="font-semibold">{person.last_sign_in_at ? new Date(person.last_sign_in_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—"}</dd>
-          </div>
-        </dl>
+        <div className="max-w-md space-y-8">
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-grey">Two-step</dt>
+              <dd className="font-semibold">{person.two_step ? "On" : "Off"}</dd>
+            </div>
+            <div>
+              <dt className="text-grey">Last sign-in</dt>
+              <dd className="font-semibold">{person.last_sign_in_at ? formatMemberTimestamp(person.last_sign_in_at) : "—"}</dd>
+            </div>
+          </dl>
+          {profile.workspace_role === "owner" && person.id === profile.id ? (
+            <p className="text-sm font-semibold text-ink">Reset two-step is not available for your own account.</p>
+          ) : null}
+          {profile.workspace_role === "owner" && person.id !== profile.id ? (
+            <ResetTwoStepForm userId={person.id} name={memberName(person)} />
+          ) : null}
+        </div>
       ) : null}
-      {tab === "Activity" ? <p className="text-sm text-grey">No activity yet</p> : null}
+      {tab === "Activity" ? (
+        <MemberActivity
+          events={activity.events}
+          hasMore={activity.hasMore}
+          loadEarlier={loadEarlierMemberActivity.bind(null, person.id)}
+        />
+      ) : null}
       {tab === "Overview" || !TABS.includes(tab as (typeof TABS)[number]) ? (
         <WorkspaceUserCard
           person={cardPerson}

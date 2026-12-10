@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Cin7Quote } from "@/lib/cin7/types";
 import { QUOTE_FLAG_CODES, type QuoteFlag } from "@/lib/quotes/flags";
-import { cin7CoreExtractor } from "@/lib/quotes/parse-cin7-core";
-import { pdfBytesToLayoutText } from "@/lib/quotes/pdf-text";
+import { extractCin7CorePdf } from "@/lib/quotes/parse-cin7-core";
 import type { ExtractedQuote } from "@/lib/quotes/types";
 
 export type IngestedLine = {
@@ -172,8 +171,7 @@ export function ingestDraft(draft: {
 
 export async function ingestPdfBytes(bytes: Uint8Array): Promise<IngestedQuote> {
   const material = Buffer.from(bytes).toString("base64");
-  const text = await pdfBytesToLayoutText(bytes);
-  const extracted = cin7CoreExtractor.extract(text);
+  const { quote: extracted } = await extractCin7CorePdf(bytes);
   return ingestExtractedQuote(extracted, "pdf", material);
 }
 

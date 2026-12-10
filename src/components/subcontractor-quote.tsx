@@ -15,6 +15,7 @@ export function SubcontractorQuote({
     quoteNumber: string;
     customerName: string;
     postcode: string;
+    addressNote?: string;
     jobTypes: string[];
     subject: string;
     draft: string;
@@ -39,7 +40,7 @@ export function SubcontractorQuote({
       {embedded ? null : (
         <div>
           <h2 className="font-display text-2xl">Subcontractor quote</h2>
-          <p className="mt-1 text-sm text-grey">{offer.customerName} · {offer.postcode || "No postcode"} · {offer.jobTypes.join(", ")}</p>
+          <p className="mt-1 text-sm text-grey">{offer.customerName} · {offer.addressNote || offer.postcode || "No postcode"} · {offer.jobTypes.join(", ")}</p>
         </div>
       )}
       <Field label="When" hint="For example, w/c 7 December.">
