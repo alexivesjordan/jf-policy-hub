@@ -23,7 +23,7 @@ async function ModuleGate({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <main className="pulse-grid flex min-h-screen flex-col px-6 py-8 text-ink">
-      <Link href="/" className="text-sm font-semibold text-ink underline decoration-red">
+      <Link href="/" className="hover-link text-sm font-semibold text-ink underline decoration-red">
         All modules
       </Link>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center">
@@ -38,7 +38,7 @@ async function ModuleGate({ params }: { params: Promise<{ id: string }> }) {
         </p>
         <Link
           href="/people"
-          className="mt-8 inline-flex min-h-11 w-fit items-center rounded-full bg-red px-5 font-semibold text-white"
+          className="hover-chip mt-8 inline-flex min-h-11 w-fit items-center rounded-full bg-red px-5 font-semibold text-white"
         >
           Open Pulse People
         </Link>

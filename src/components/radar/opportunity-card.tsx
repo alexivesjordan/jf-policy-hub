@@ -59,11 +59,11 @@ export function OpportunityCard({ item, canEdit, owners, hubspotConnected }: { i
         </p>
       ) : null}
       {item.dealUrl ? (
-        <a href={item.dealUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">
+        <a href={item.dealUrl} target="_blank" rel="noopener noreferrer" className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">
           HubSpot deal
         </a>
       ) : null}
-      <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">
+      <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline decoration-primary">
         Notice
       </a>
       {canEdit ? (

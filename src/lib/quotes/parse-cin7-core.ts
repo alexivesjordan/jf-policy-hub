@@ -1,3 +1,4 @@
+import { readPdfPages } from "@/lib/quotes/pdf-text";
 import { looksLikeUkPostcode, normaliseUkPostcode } from "@/lib/quotes/postcode";
 import type { ExtractedLine, ExtractedQuote, QuoteExtractor } from "@/lib/quotes/types";
 
@@ -32,9 +33,11 @@ function blockLines(lines: string[], start: number, end: number): string[] {
 }
 
 const POSTCODE_IN_LINE = /\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i;
+const NOTE_CODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\s*\/\s*[A-Z]{1,4}\d+\b/i;
 
 function postcodeFrom(lines: string[]) {
   for (const line of lines) {
+    if (NOTE_CODE.test(line.trim())) continue;
     if (looksLikeUkPostcode(line)) return normaliseUkPostcode(line);
     const match = line.match(POSTCODE_IN_LINE);
     if (match?.[1]) return normaliseUkPostcode(match[1]);
@@ -48,8 +51,43 @@ function party(lines: string[]) {
   return { name, postcode };
 }
 
-function headerAt(lines: string[], pattern: RegExp) {
-  return lines.findIndex((line) => pattern.test(line));
+function headerAt(lines: string[], labels: readonly string[]) {
+  const pattern = new RegExp(`^(?:${labels.join("|")}):?$`, "i");
+  return lines.findIndex((line) => pattern.test(line.trim()));
+}
+
+const CUSTOMER_LABELS = ["customer", "bill to", "invoice to"];
+const DELIVERY_LABELS = ["delivery address", "shipping address", "ship to", "deliver to"];
+
+/** End of the address block. Sales Contact sits beside the address and above the postcode, so it is not a stop. */
+function blockEnd(lines: string[], start: number) {
+  for (let index = start; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    if (/^#?\s*sku\b/i.test(line)) return index;
+    if (/^notes\s*:?\s*$/i.test(line)) return index;
+    if (/^additional charges\b/i.test(line)) return index;
+    if (/^goods net\b/i.test(line)) return index;
+    if (/^sales order totals\b/i.test(line)) return index;
+  }
+  return lines.length;
+}
+
+function stripSideColumns(line: string) {
+  const withoutEmail = line.split(/\s+[A-Z0-9._%+-]+@/i)[0] ?? line;
+  const cut = withoutEmail.split(/\s+(?=(?:Currency|Phone|Email|Web|Date|Terms|Reference|Sales Contact|Sales Order)\b)/i)[0] ?? withoutEmail;
+  return cut.replace(/\s+/g, " ").trim();
+}
+
+function siteAddressFrom(lines: string[], postcode: string | null) {
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (NOTE_CODE.test(line)) continue;
+    if (postcode && (looksLikeUkPostcode(line) || line.toUpperCase().replace(/\s+/g, " ").startsWith(postcode))) break;
+    if (/^(united kingdom|england|uk)$/i.test(line)) continue;
+    if (!line || line.includes("@")) continue;
+    kept.push(line);
+  }
+  return kept.length ? kept.join(", ") : null;
 }
 
 function takeNumbers(line: string): { head: string; numeric: string[] } | null {
@@ -145,14 +183,14 @@ export function parseCin7CoreQuote(text: string): ExtractedQuote {
     .filter((line) => line.length > 0 && !isFurniture(line));
 
   const quoteMatch = text.match(/(?:Quote No|Sales Order|Sale Order)\s*:?\s*(SO-\d+)/i) ?? text.match(/\b(SO-\d+)\b/i);
-  const customerAt = headerAt(lines, /^(customer|bill to|invoice to)$/i);
-  const deliveryAt = headerAt(lines, /^(delivery address|shipping address|ship to|deliver to)$/i);
+  const customerAt = headerAt(lines, CUSTOMER_LABELS);
+  const deliveryAt = headerAt(lines, DELIVERY_LABELS);
   const salesAt = lines.findIndex((line) => line.toLowerCase() === "sales contact");
   const orderAt = lines.findIndex((line) => line.toLowerCase() === "order no");
 
-  const customer = customerAt >= 0 ? party(blockLines(lines, customerAt + 1, deliveryAt > customerAt ? deliveryAt : customerAt + 6)) : { name: null, postcode: null };
-  const deliveryEnd = salesAt > deliveryAt ? salesAt : orderAt > deliveryAt ? orderAt : deliveryAt + 6;
-  const delivery = deliveryAt >= 0 ? party(blockLines(lines, deliveryAt + 1, deliveryEnd)) : { name: null, postcode: null };
+  const customer = customerAt >= 0 ? party(blockLines(lines, customerAt + 1, deliveryAt > customerAt ? deliveryAt : customerAt + 6).map(stripSideColumns)) : { name: null, postcode: null };
+  const deliveryLines = deliveryAt >= 0 ? blockLines(lines, deliveryAt + 1, blockEnd(lines, deliveryAt + 1)).map(stripSideColumns) : [];
+  const delivery = party(deliveryLines);
   const salesLines = salesAt >= 0 && orderAt > salesAt ? blockLines(lines, salesAt + 1, orderAt) : [];
   const email = salesLines.find((line) => line.includes("@")) ?? null;
   const salesName = salesLines.find((line) => line !== email) ?? null;
@@ -190,7 +228,8 @@ export function parseCin7CoreQuote(text: string): ExtractedQuote {
   return {
     quoteNumber: quoteMatch?.[1] ?? values[0] ?? null,
     customerName: customer.name,
-    postcode: delivery.postcode ?? customer.postcode,
+    postcode: delivery.postcode,
+    siteAddress: siteAddressFrom(deliveryLines, delivery.postcode),
     salesContactName: salesName,
     salesContactEmail: email,
     orderNo: values[0] ?? null,
@@ -214,3 +253,18 @@ export const cin7CoreExtractor: QuoteExtractor = {
   id: "cin7-core-text",
   extract: parseCin7CoreQuote,
 };
+
+/** Layout text for the lines, then the Delivery Address column for the postcode. */
+export async function extractCin7CorePdf(bytes: Uint8Array): Promise<{ quote: ExtractedQuote; text: string }> {
+  const { text, columns } = await readPdfPages(bytes);
+  const quote = parseCin7CoreQuote(text);
+  if (!columns) return { quote, text };
+  const customerName = party(columns.customerLines).name;
+  const delivery = party(columns.deliveryLines);
+  if (customerName) quote.customerName = customerName;
+  if (delivery.postcode) {
+    quote.postcode = delivery.postcode;
+    quote.siteAddress = siteAddressFrom(columns.deliveryLines, delivery.postcode);
+  }
+  return { quote, text };
+}

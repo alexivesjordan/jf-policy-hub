@@ -63,9 +63,12 @@ describe("retrieve merge", () => {
   });
 
   it("treats a different order number as a new invoice", () => {
-    expect(sameOrderNumbers("SO-1", ["SO-1"])).toBe(true);
-    expect(sameOrderNumbers("so-1, SO-2", ["SO-1", "SO-2"])).toBe(true);
-    expect(sameOrderNumbers("SO-2", ["SO-1"])).toBe(false);
-    expect(sameOrderNumbers("SO-", ["SO-1"])).toBe(false);
+    expect(sameOrderNumbers("SO-00386", ["SO-00386"])).toBe(true);
+    expect(sameOrderNumbers("so-00386, SO-01165", ["SO-00386", "SO-01165"])).toBe(true);
+    expect(sameOrderNumbers("00386", ["SO-00386"])).toBe(true);
+    expect(sameOrderNumbers("SO 00386", ["SO-00386"])).toBe(true);
+    expect(sameOrderNumbers("386", ["SO-00386"])).toBe(false);
+    expect(sameOrderNumbers("SO-01165", ["SO-00386"])).toBe(false);
+    expect(sameOrderNumbers("SO-", ["SO-00386"])).toBe(false);
   });
 });

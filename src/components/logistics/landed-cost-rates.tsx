@@ -92,7 +92,7 @@ export function LandedRates() {
                   <td className="p-3">{rate.hsPrefix}</td>
                   <td className="p-3 tabular-nums">{rate.dutyPercent}</td>
                   <td className="p-3 tabular-nums">{rate.vatPercent}</td>
-                  <td className="p-3"><button type="button" className="font-semibold" onClick={() => void remove(rate.id)}>Delete</button></td>
+                  <td className="p-3"><button type="button" className="hover-surface font-semibold" onClick={() => void remove(rate.id)}>Delete</button></td>
                 </tr>
               ))}
             </tbody>

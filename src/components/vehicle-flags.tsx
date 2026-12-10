@@ -40,7 +40,7 @@ export function VehicleFlags({ flags }: { flags: VehicleFlag[] }) {
               </ul>
             ) : null}
             {flag.status === "open" ? (
-              <button type="button" onClick={() => void resolve(flag.id)} className="min-h-12 text-sm font-semibold underline decoration-primary">
+              <button type="button" onClick={() => void resolve(flag.id)} className="hover-link min-h-12 text-sm font-semibold underline decoration-primary">
                 Mark resolved
               </button>
             ) : null}

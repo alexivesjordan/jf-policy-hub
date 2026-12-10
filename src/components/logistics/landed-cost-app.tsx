@@ -26,7 +26,7 @@ export function LandedCostApp() {
             type="button"
             role="tab"
             aria-selected={tab === item.id}
-            className={tab === item.id ? "rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper" : "rounded-full border border-line px-4 py-2 text-sm font-semibold"}
+            className={tab === item.id ? "hover-chip rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper" : "rounded-full border border-line px-4 py-2 text-sm font-semibold"}
             onClick={() => setTab(item.id)}
           >
             {item.label}

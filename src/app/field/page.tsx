@@ -49,10 +49,10 @@ async function FieldHome() {
   return (
     <FieldFrame title="My jobs" back={office ? { href: "/operations", label: "Operations" } : undefined}>
       <div className="mb-4 flex justify-end gap-4">
-        <Link href="/operations/documents" className="inline-flex min-h-12 items-center text-base font-semibold underline decoration-red">
+        <Link href="/operations/documents" className="hover-link inline-flex min-h-12 items-center text-base font-semibold underline decoration-red">
           Visit documents
         </Link>
-        <Link href="/field/signature" className="inline-flex min-h-12 items-center text-base font-semibold underline decoration-red">
+        <Link href="/field/signature" className="hover-link inline-flex min-h-12 items-center text-base font-semibold underline decoration-red">
           My signature
         </Link>
       </div>
@@ -80,7 +80,7 @@ async function FieldHome() {
 
 function JobCard({ job }: { job: FieldJob }) {
   return (
-    <Link href={`/field/${job.id}`} className="block rounded-3xl border border-line bg-card p-4">
+    <Link href={`/field/${job.id}`} className="hover-card block rounded-3xl border border-line bg-card p-4">
       <p className="text-lg font-semibold">{job.customerName}</p>
       <p className="mt-1 text-base">{job.orderNumber}</p>
       {job.siteAddress ? <p className="mt-1 text-sm text-grey">{job.siteAddress}</p> : null}

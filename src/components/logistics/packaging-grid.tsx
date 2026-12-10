@@ -17,7 +17,7 @@ export function PackagingTools({ exportHref }: { exportHref: string }) {
       <form action={syncAction}>
         <Button type="submit" disabled={syncing}>{syncing ? "Syncing" : "Sync products from Cin7"}</Button>
       </form>
-      <a className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold" href={exportHref}>Export CSV</a>
+      <a className="hover-chip inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold" href={exportHref}>Export CSV</a>
       <form action={importAction} className="flex flex-wrap items-end gap-2">
         <label className="text-sm font-semibold">
           CSV
@@ -122,8 +122,8 @@ export function PackagingGrid({
       <div className="flex items-center justify-between text-sm">
         <p>Page {page + 1} of {pageCount}</p>
         <div className="flex gap-2">
-          {page > 0 ? <Link className="font-semibold underline" href={hrefFor(page - 1)}>Previous</Link> : null}
-          {total > (page + 1) * PAGE_SIZE ? <Link className="font-semibold underline" href={hrefFor(page + 1)}>Next</Link> : null}
+          {page > 0 ? <Link className="hover-link font-semibold underline" href={hrefFor(page - 1)}>Previous</Link> : null}
+          {total > (page + 1) * PAGE_SIZE ? <Link className="hover-link font-semibold underline" href={hrefFor(page + 1)}>Next</Link> : null}
         </div>
       </div>
     </div>
@@ -201,7 +201,7 @@ function PackageRow({ row, lead }: { row: SkuPackageRow; lead: boolean }) {
         <div className="flex items-center gap-2">
           <span>{row.package_no}</span>
           {missing(row) ? <span className="text-xs font-semibold">Missing</span> : null}
-          {lead ? <button type="button" className="text-xs font-semibold underline" disabled={pending} onClick={addBox}>Add box</button> : null}
+          {lead ? <button type="button" className="hover-link text-xs font-semibold underline" disabled={pending} onClick={addBox}>Add box</button> : null}
         </div>
       </td>
       <td className="px-2 py-2"><Input aria-label={`Length ${row.sku} ${row.package_no}`} inputMode="numeric" value={lengthCm} onChange={(event) => setLengthCm(event.target.value)} className="w-20" /></td>

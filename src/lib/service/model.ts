@@ -52,6 +52,7 @@ export type VisitDraft = {
   windowEnd: string;
   durationMinutes: string;
   assigneeIds: string[];
+  vanIds: string[];
   lines: VisitLine[];
   assets: VisitAsset[];
   latitude?: number | null;
@@ -158,6 +159,7 @@ export function parseVisitDraft(draft: VisitDraft): { ok: true; payload: Record<
       windowEnd,
       durationMinutes: duration,
       assigneeIds: draft.assigneeIds,
+      vanIds: draft.vanIds.map((id) => id.trim()).filter(Boolean),
       lines,
       assets,
       latitude: draft.latitude ?? null,

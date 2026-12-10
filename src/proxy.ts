@@ -1,12 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { passwordLinkHandoff } from "@/lib/auth-link";
+import { CRON_PATHS, isPublicPath, isTwoStepExemptPath, shouldDenyTwoStepRequest } from "@/lib/two-step-gate";
 
-const PUBLIC_PREFIXES = ["/login", "/auth/", "/account-inactive", "/no-access", "/access", "/visit", "/api/access/media", "/api/amendments", "/api/policies"];
-/** Cron calls this with no session. The route itself rejects a missing Bearer CRON_SECRET. */
-const CRON_PATHS = ["/api/orbit/sync-products", "/api/orbit/access-reminders", "/api/orbit/archive-installs", "/api/hr/bank-holidays"];
-/** Resend inbound. The route verifies the Svix signature and does not use a session. */
-const WEBHOOK_PATHS = ["/api/orbit/inbound-email"];
+export { CRON_PATHS };
 
 function continueRequest(request: NextRequest) {
   const headers = new Headers(request.headers);
@@ -47,7 +44,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
-  const isPublic = CRON_PATHS.includes(path) || WEBHOOK_PATHS.includes(path) || PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));
+  const isPublic = isPublicPath(path);
 
   if (!user && !isPublic) {
     const handoff = passwordLinkHandoff(path, request.nextUrl.searchParams);
@@ -64,16 +61,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  if (user && path !== "/settings/account/security" && !path.startsWith("/settings/account/security/")) {
+  if (user && !isTwoStepExemptPath(path)) {
     const trust = request.cookies.get("pulse-device")?.value ?? "";
     const [{ data: due }, { data: trusted }] = await Promise.all([
       supabase.rpc("two_step_due"),
       trust ? supabase.rpc("device_trusted", { p_hash: trust }) : Promise.resolve({ data: false }),
     ]);
-    if (due === true && trusted !== true) {
-      const redirect = NextResponse.redirect(new URL("/settings/account/security", request.url));
-      for (const cookie of response.headers.getSetCookie()) redirect.headers.append("set-cookie", cookie);
-      return redirect;
+    if (due === true && trusted !== true && shouldDenyTwoStepRequest({ pathname: path, nextAction: request.headers.has("next-action") })) {
+      const denied = NextResponse.json({ ok: false, error: "two_step_required" }, { status: 403 });
+      for (const cookie of response.headers.getSetCookie()) denied.headers.append("set-cookie", cookie);
+      return denied;
     }
   }
 

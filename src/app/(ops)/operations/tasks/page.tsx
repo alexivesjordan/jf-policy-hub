@@ -59,7 +59,7 @@ export default async function TasksPage({
                 {task.due_at ? ` · due ${formatDate(task.due_at)}` : ""} · {formatTimestamp(task.created_at)}
               </p>
               {task.entity_table === "installs" && task.entity_id ? (
-                <Link href={`/operations/installs/${task.entity_id}`} className="mt-2 inline-flex text-sm font-semibold underline decoration-primary">Open the install</Link>
+                <Link href={`/operations/installs/${task.entity_id}`} className="hover-link mt-2 inline-flex text-sm font-semibold underline decoration-primary">Open the install</Link>
               ) : null}
             </li>
           ))}

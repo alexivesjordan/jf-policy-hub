@@ -23,7 +23,7 @@ export default async function SubcontractorsPage() {
   }
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Pulse Operations" title="Subcontractors" actions={<Link className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" href="/operations/subcontractors/new">Add subcontractor</Link>} />
+      <PageHeader eyebrow="Pulse Operations" title="Subcontractors" actions={<Link className="hover-chip inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" href="/operations/subcontractors/new">Add subcontractor</Link>} />
       {error ? <p className="text-sm">{error}</p> : null}
       <ul className="space-y-3">
         {rows.map((row) => {

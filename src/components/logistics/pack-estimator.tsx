@@ -203,7 +203,7 @@ export function PackEstimator({
         {matches.length ? (
           <div className="flex flex-wrap gap-2">
             {matches.map((match) => (
-              <button key={match.sku} type="button" className="rounded-full border border-line px-3 py-1 text-sm" onClick={() => addLine(match)}>
+              <button key={match.sku} type="button" className="hover-chip rounded-full border border-line px-3 py-1 text-sm" onClick={() => addLine(match)}>
                 {match.sku} {match.name}
               </button>
             ))}

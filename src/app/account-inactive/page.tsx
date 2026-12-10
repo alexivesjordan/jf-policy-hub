@@ -28,7 +28,7 @@ async function InactiveContent() {
         An administrator has deactivated {profile.email}. Ask them to turn it back on if you still need access.
       </p>
       <form action={signOut} className="mt-6">
-        <button type="submit" className="rounded-full bg-red px-4 py-2 font-semibold text-white">
+        <button type="submit" className="hover-chip rounded-full bg-red px-4 py-2 font-semibold text-white">
           Sign out
         </button>
       </form>
