@@ -31,7 +31,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => apply(next)}
-      className="inline-flex size-11 items-center justify-center rounded-full border border-line text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="hover-chip inline-flex size-11 items-center justify-center rounded-full border border-line text-ink outline-none"
       aria-pressed={theme === "dark"}
       aria-label={label}
       title={label}

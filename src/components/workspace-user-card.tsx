@@ -134,7 +134,7 @@ export function WorkspaceUserCard({
           </div>
         </fieldset>
         <details className="group rounded-2xl border border-border">
-          <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="hover-surface flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
             Access
           </summary>

@@ -104,6 +104,8 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
     return { ok: false, message, dates };
   }
   const install = (booked.data ?? null) as { id?: string; contactEmail?: string | null; endOn?: string | null } | null;
+  const remembered = await supabase.rpc("install_remember_booked_segment", { p_quote: quoteId });
+  if (remembered.error) console.error("Customer segment was not saved", remembered.error);
   let message = "Install booked.";
   if (install?.id) {
     try {

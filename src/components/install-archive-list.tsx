@@ -16,7 +16,7 @@ export function InstallArchiveList({
 }) {
   return (
     <div className="space-y-6">
-      <p className="text-sm"><Link className="font-semibold underline" href={basePath}>Back to installs</Link></p>
+      <p className="text-sm"><Link className="hover-link font-semibold underline" href={basePath}>Back to installs</Link></p>
       {problem ? <p className="text-sm">{problem}</p> : null}
       <form className="flex flex-wrap items-center gap-2" action={`${basePath}/archive`}>
         <Input name="q" defaultValue={query} placeholder="SO number or customer" aria-label="Search archived installs" className="max-w-sm" />

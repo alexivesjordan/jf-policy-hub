@@ -9,7 +9,9 @@ const SEARCH: Record<TenderSource, { host: string; path: string }> = {
 };
 
 export const RADAR_PAGE_LIMIT = 100;
-export const RADAR_MAX_PAGES = 3;
+export const RADAR_MAX_PAGES = 8;
+export const FEED_STAGES = ["tender", "planning", "award"] as const;
+export type FeedStage = (typeof FEED_STAGES)[number];
 
 export function assertOfficialFeedUrl(source: TenderSource, raw: string) {
   const url = new URL(raw);
@@ -20,18 +22,19 @@ export function assertOfficialFeedUrl(source: TenderSource, raw: string) {
   return url.toString();
 }
 
-export function feedUrl(source: TenderSource, from: string) {
+export function feedUrl(source: TenderSource, from: string, stage: FeedStage = "tender") {
   const base = SEARCH[source];
   const url = new URL(`https://${base.host}${base.path}`);
   url.searchParams.set("limit", String(RADAR_PAGE_LIMIT));
-  url.searchParams.set("stages", "tender");
+  url.searchParams.set("stages", stage);
   if (source === "find-a-tender") url.searchParams.set("updatedFrom", from);
   else url.searchParams.set("publishedFrom", from);
   return assertOfficialFeedUrl(source, url.toString());
 }
 
 export function ingestWindow(now: Date, lookbackDays: number) {
-  const days = Math.min(14, Math.max(1, Math.floor(lookbackDays) || 2));
+  const requested = Math.floor(lookbackDays);
+  const days = Math.min(180, Math.max(1, requested || 2));
   const from = new Date(now.getTime() - days * 86_400_000);
   return {
     days,

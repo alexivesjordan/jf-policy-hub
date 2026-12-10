@@ -48,7 +48,7 @@ function SheetContent({
         {showCloseButton ? (
           <SheetPrimitive.Close
             data-slot="sheet-close"
-            render={<Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" />}
+            render={<Button variant="ghost" size="icon-sm" className="hover-surface absolute top-3 right-3" />}
             aria-label="Close"
           >
             <XIcon />

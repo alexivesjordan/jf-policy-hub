@@ -1,7 +1,7 @@
 import { resolveCin7LineNets } from "@/lib/cin7/line-nets";
 import { tilesPerPackFromProduct } from "@/lib/pricer/flooring";
 import { normaliseHsCode } from "@/features/logistics/commercial-invoice/rules";
-import { iso2FromIso3 } from "@/lib/iso3166";
+import { ISO3_TO_ISO2, iso2FromIso3 } from "@/lib/iso3166";
 import { normaliseUkPostcode } from "@/lib/quotes/postcode";
 import type { Cin7Quote, Cin7QuoteLine } from "@/lib/cin7/types";
 
@@ -68,10 +68,11 @@ function weightKg(product: Record<string, unknown>) {
 /**
  * Delivery address for this order.
  * Sale.ShippingAddress is the address on the sale (Ship to other or a chosen
- * ship-to). The customer card is used only when that sale address is empty,
- * and only its DefaultForType shipping address. The first shipping address
- * and the billing address are not used: on SO-00650 the first customer
- * shipping address was a historic site, not the delivery address.
+ * ship-to), including a ship-to that only fills Company or the display lines.
+ * The customer card is used only when that sale address is empty, and only
+ * its DefaultForType shipping address. Billing, a non-default shipping
+ * address, and sale notes are not the delivery address: on SO-00650 the first
+ * customer shipping address was a historic site.
  */
 export type DeliverySource = "sale" | "default-shipping" | "none";
 
@@ -88,15 +89,37 @@ function deliveryAddress(customer: Record<string, unknown> | null, sale: Record<
   return deliveryChoice(customer, sale).address;
 }
 
+const UK_POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i;
+
+/** A display line that is only a country is not a delivery address. */
+function meaningfulAddressText(value: string | null) {
+  if (!value) return false;
+  const stripped = value.replace(/\b(united kingdom|great britain|england|uk)\b/gi, "").replace(/[^A-Za-z0-9]/g, "");
+  return stripped.length > 0;
+}
+
 function filledAddress(address: Record<string, unknown> | null) {
   if (!address) return null;
-  const filled = [text(address.Line1), text(address.Line2), text(address.City), text(address.State), text(address.Postcode)].some(Boolean);
-  return filled ? address : null;
+  const structured = [text(address.Line1), text(address.Line2), text(address.City), text(address.State), text(address.Postcode)].some(Boolean);
+  const displayed = [text(address.DisplayAddressLine1), text(address.DisplayAddressLine2), text(address.Company)].some(meaningfulAddressText);
+  return structured || displayed ? address : null;
+}
+
+/** Postcode on this address. The Postcode field wins. Display lines are used only when that field is empty. Notes are not read. */
+function postcodeOf(address: Record<string, unknown> | null) {
+  if (!address) return null;
+  const direct = text(address.Postcode);
+  if (direct) return normaliseUkPostcode(direct);
+  const blob = [address.DisplayAddressLine1, address.DisplayAddressLine2, address.Line1, address.Line2, address.City, address.Company]
+    .map(text)
+    .filter((part): part is string => Boolean(part))
+    .join(" ");
+  const match = blob.match(UK_POSTCODE);
+  return match?.[1] ? normaliseUkPostcode(match[1]) : null;
 }
 
 function shippingPostcode(customer: Record<string, unknown> | null, sale: Record<string, unknown>) {
-  const raw = text(deliveryAddress(customer, sale)?.Postcode);
-  return raw ? normaliseUkPostcode(raw) : null;
+  return postcodeOf(deliveryAddress(customer, sale));
 }
 
 const COUNTRY_ISO: Record<string, string> = {
@@ -127,19 +150,63 @@ const COUNTRY_ISO: Record<string, string> = {
   swiss: "CH",
   "united states": "US",
   usa: "US",
+  "united states of america": "US",
+  "czech republic": "CZ",
+  turkey: "TR",
+  uae: "AE",
+  scotland: "GB",
+  wales: "GB",
+  "northern ireland": "GB",
 };
+
+function countryKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** English CLDR names for assigned ISO2 codes. A name shared by two codes is omitted. */
+function englishRegionNames() {
+  let display: Intl.DisplayNames;
+  try {
+    display = new Intl.DisplayNames(["en"], { type: "region" });
+  } catch {
+    return new Map<string, string>();
+  }
+  const names = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (const iso2 of new Set(Object.values(ISO3_TO_ISO2))) {
+    let label: string | undefined;
+    try {
+      label = display.of(iso2);
+    } catch {
+      continue;
+    }
+    if (!label || label.toUpperCase() === iso2) continue;
+    const key = countryKey(label);
+    if (ambiguous.has(key)) continue;
+    const prior = names.get(key);
+    if (prior && prior !== iso2) {
+      ambiguous.add(key);
+      names.delete(key);
+      continue;
+    }
+    names.set(key, iso2);
+  }
+  return names;
+}
+
+const ENGLISH_REGION_NAMES = englishRegionNames();
 
 function isoCountry(value: string | null) {
   if (!value) return null;
   const trimmed = value.trim();
-  const named = COUNTRY_ISO[trimmed.toLowerCase()];
+  const named = COUNTRY_ISO[countryKey(trimmed)];
   if (named) return named;
   if (/^[A-Za-z]{2}$/.test(trimmed)) {
     const code = trimmed.toUpperCase();
     return code === "EL" ? "GR" : code;
   }
   if (/^[A-Za-z]{3}$/.test(trimmed)) return iso2FromIso3(trimmed);
-  return null;
+  return ENGLISH_REGION_NAMES.get(countryKey(trimmed)) ?? null;
 }
 
 /** Sale shipping country, then sale billing, then the customer. A street is not required. */
@@ -171,10 +238,12 @@ function billingAddress(customer: Record<string, unknown> | null, sale: Record<s
 
 function addressLines(address: Record<string, unknown> | null) {
   if (!address) return null;
-  const postcode = text(address.Postcode);
-  const parts = [text(address.Line1), text(address.Line2), text(address.City), text(address.State), postcode ? normaliseUkPostcode(postcode) : null].filter(
-    (part): part is string => Boolean(part),
-  );
+  const postcode = postcodeOf(address);
+  const structured = [text(address.Line1), text(address.Line2), text(address.City), text(address.State)].filter((part): part is string => Boolean(part));
+  const displayed = [text(address.DisplayAddressLine1), text(address.DisplayAddressLine2)].filter((part): part is string => meaningfulAddressText(part));
+  const parts = [text(address.Company), ...(structured.length ? structured : displayed)].filter((part): part is string => Boolean(part));
+  const compact = postcode?.replace(/\s+/g, "").toUpperCase();
+  if (postcode && compact && !parts.some((part) => part.replace(/\s+/g, "").toUpperCase().includes(compact))) parts.push(postcode);
   return parts.length ? parts.join(", ") : null;
 }
 
@@ -341,6 +410,7 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Pr
 
   const customerId = text(sale.CustomerID) ?? text(listed?.CustomerID);
   const customer = customerId ? customerOf(await get("customer", { ID: customerId, Limit: "1" })) : null;
+  const delivered = deliveryChoice(customer, sale);
   const quoteLines: Cin7QuoteLine[] = priced.map((line, index) => {
     const productId = text(line.ProductID);
     const sku = text(line.SKU);
@@ -374,12 +444,13 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Pr
     customerRef: text(sale.CustomerReference) ?? text(listed?.CustomerReference) ?? "",
     segment: null,
     customerType: null,
-    postcode: shippingPostcode(customer, sale),
+    postcode: delivered.address ? postcodeOf(delivered.address) : null,
+    postcodeSource: delivered.source === "sale" ? "delivery" : delivered.source === "default-shipping" ? "customer" : null,
     currency: text(sale.Currency) ?? text(customer?.Currency) ?? text(record(sale.Order)?.Currency),
     buyerAddress: addressLines(billingAddress(customer, sale)),
-    consigneeAddress: addressLines(deliveryAddress(customer, sale)),
+    consigneeAddress: addressLines(delivered.address),
     destinationCountry: destinationCountryOf(customer, sale),
-    deliveryCity: text(deliveryAddress(customer, sale)?.City),
+    deliveryCity: text(delivered.address?.City),
     customerId,
     contactName: text(sale.Contact) ?? text(defaultContact(customer)?.Name) ?? "",
     contactEmail: emailValue(sale.Email) ?? defaultContactEmail(customer) ?? "",
@@ -443,11 +514,11 @@ export async function readCin7ServicePrefill(orderNumberOrId: string, get: Cin7G
   const customerId = text(sale.CustomerID);
   const customer = customerId ? customerOf(await get("customer", { ID: customerId, Limit: "1" })) : null;
   const address = deliveryAddress(customer, sale);
-  const postcode = text(address?.Postcode);
+  const postcode = postcodeOf(address);
   const contact = defaultContact(customer);
   return {
     customerName: text(sale.Customer) ?? text(customer?.Name) ?? "",
-    addressLine1: text(address?.Line1) ?? "",
+    addressLine1: text(address?.Line1) ?? text(address?.DisplayAddressLine1) ?? text(address?.Company) ?? "",
     addressLine2: text(address?.Line2) ?? "",
     city: text(address?.City) ?? "",
     postcode: postcode ? normaliseUkPostcode(postcode) : "",
@@ -485,6 +556,7 @@ export async function readCin7AddressReport(orderNumberOrId: string, get: Cin7Ge
   };
 }
 
+/** Sale list Search can return other sales. Only an exact order number is accepted. */
 async function findSale(orderNumber: string, get: Cin7Getter) {
   for (let page = 1; page <= 3; page += 1) {
     const body = record(await get("saleList", { Search: orderNumber, Page: String(page), Limit: "100" }));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { deleteServiceVisit, lookupServiceOrder, saveServiceVisit } from "@/features/service/actions";
 import type { ServicePerson, ServiceVisit } from "@/features/service/queries";
@@ -14,11 +14,13 @@ const emptyLine = (kind: VisitLine["kind"]): VisitLine => ({ kind, sku: "", seri
 export function VisitForm({
   visit,
   people,
+  vans = [],
   canEdit,
   preset,
 }: {
   visit: ServiceVisit | null;
   people: ServicePerson[];
+  vans?: ServicePerson[];
   canEdit: boolean;
   preset?: { day?: string; personId?: string };
 }) {
@@ -42,17 +44,23 @@ export function VisitForm({
   const [assigneeIds, setAssigneeIds] = useState<string[]>(
     visit?.assignees.map((person) => person.id) ?? (preset?.personId ? [preset.personId] : []),
   );
+  const [vanIds, setVanIds] = useState<string[]>(visit?.vehicles.map((van) => van.id) ?? []);
+  const vehicleChoices = [...vans];
+  for (const van of visit?.vehicles ?? []) {
+    if (!vehicleChoices.some((choice) => choice.id === van.id)) vehicleChoices.push(van);
+  }
   const [lines, setLines] = useState<VisitLine[]>(visit?.lines.length ? visit.lines : [emptyLine("work")]);
   const [assets, setAssets] = useState<VisitAsset[]>(visit?.assets.length ? visit.assets : [{ make: "", model: "", serial: "" }]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [overlap, setOverlap] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
 
   function draft(): VisitDraft {
     return {
       customerName, addressLine1, addressLine2, city, postcode, contactName, contactPhone, contactEmail,
       visitType, notes, cin7OrderNumber, hubspotTicket, visitOn, windowStart, windowEnd, durationMinutes,
-      assigneeIds, lines, assets,
+      assigneeIds, vanIds, lines, assets,
     };
   }
 
@@ -63,6 +71,7 @@ export function VisitForm({
     setPending(false);
     if (!result.ok) {
       setError(result.message);
+      toast.error(result.message);
       return;
     }
     const prefill = result.prefill;
@@ -76,34 +85,59 @@ export function VisitForm({
     if (prefill.contactEmail) setContactEmail(prefill.contactEmail);
   }
 
+  useEffect(() => {
+    if (error || overlap) noticeRef.current?.scrollIntoView({ block: "center" });
+  }, [error, overlap]);
+
+  function showFailure(message: string, isOverlap = false) {
+    if (isOverlap) {
+      setError(null);
+      setOverlap(message);
+    } else {
+      setOverlap(null);
+      setError(message);
+    }
+    toast.error(message);
+  }
+
   async function save(confirmOverlap = false) {
     setPending(true);
     setError(null);
     if (!confirmOverlap) setOverlap(null);
-    const result = await saveServiceVisit(visit?.id ?? null, draft(), confirmOverlap);
-    setPending(false);
-    if (!result.ok) {
-      if (result.overlap) setOverlap(result.message);
-      else setError(result.message);
-      return;
+    try {
+      const result = await saveServiceVisit(visit?.id ?? null, draft(), confirmOverlap);
+      if (!result?.ok) {
+        showFailure(result?.message || "That visit could not be saved.", result?.overlap === true);
+        return;
+      }
+      setOverlap(null);
+      toast.success(result.message);
+      router.push(`/service/visits/${result.id}`);
+      router.refresh();
+    } catch (caught) {
+      showFailure(caught instanceof Error && caught.message ? caught.message : "That visit could not be saved.");
+    } finally {
+      setPending(false);
     }
-    setOverlap(null);
-    toast.success(result.message);
-    router.push(`/service/visits/${result.id}`);
-    router.refresh();
   }
 
   async function remove() {
     if (!visit) return;
     setPending(true);
-    const result = await deleteServiceVisit(visit.id);
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    setError(null);
+    try {
+      const result = await deleteServiceVisit(visit.id);
+      if (!result?.ok) {
+        showFailure(result?.message || "That visit could not be deleted.");
+        return;
+      }
+      router.push("/service");
+      router.refresh();
+    } catch (caught) {
+      showFailure(caught instanceof Error && caught.message ? caught.message : "That visit could not be deleted.");
+    } finally {
+      setPending(false);
     }
-    router.push("/service");
-    router.refresh();
   }
 
   function patchLine(index: number, patch: Partial<VisitLine>) {
@@ -118,16 +152,6 @@ export function VisitForm({
         void save();
       }}
     >
-      {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}
-      {overlap ? (
-        <div className="rounded-2xl border border-line bg-card p-4">
-          <p className="font-semibold">{overlap}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" disabled={pending} onClick={() => void save(true)}>Keep this time</Button>
-            <Button type="button" variant="secondary" disabled={pending} onClick={() => setOverlap(null)}>Cancel</Button>
-          </div>
-        </div>
-      ) : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Customer">
           <Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} required disabled={!canEdit} />
@@ -204,6 +228,28 @@ export function VisitForm({
           ))}
         </ul>
       </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold">Vehicles</legend>
+        {vehicleChoices.length === 0 ? <p className="text-sm text-grey">No vehicles</p> : null}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {vehicleChoices.map((van) => (
+            <li key={van.id}>
+              <label className="flex min-h-11 items-center gap-2 rounded-2xl border border-line px-3">
+                <input
+                  type="checkbox"
+                  checked={vanIds.includes(van.id)}
+                  disabled={!canEdit}
+                  onChange={(event) => {
+                    setOverlap(null);
+                    setVanIds((current) => event.target.checked ? [...current, van.id] : current.filter((id) => id !== van.id));
+                  }}
+                />
+                <span>{van.name}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
       <LineGroup title="What's required" lines={lines} kind="work" canEdit={canEdit} onChange={patchLine} onAdd={() => setLines((current) => [...current, emptyLine("work")])} onRemove={(index) => setLines((current) => current.filter((_, item) => item !== index))} />
       {visitType === "swap" ? (
         <>
@@ -223,9 +269,22 @@ export function VisitForm({
         {canEdit ? <Button type="button" variant="secondary" onClick={() => setAssets((current) => [...current, { make: "", model: "", serial: "" }])}>Add equipment</Button> : null}
       </section>
       {canEdit ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending}>{pending ? "Saving" : "Save"}</Button>
-          {visit ? <Button type="button" variant="danger" disabled={pending} onClick={() => void remove()}>Delete</Button> : null}
+        <div className="space-y-3">
+          {error || overlap ? (
+            <div ref={noticeRef} className="rounded-2xl border border-line bg-card p-4" role="alert">
+              <p className={error ? "text-sm font-semibold text-red" : "font-semibold"}>{error ?? overlap}</p>
+              {overlap ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" disabled={pending} onClick={() => void save(true)}>Keep this time</Button>
+                  <Button type="button" variant="secondary" disabled={pending} onClick={() => setOverlap(null)}>Cancel</Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={pending}>{pending ? "Saving" : "Save"}</Button>
+            {visit ? <Button type="button" variant="danger" disabled={pending} onClick={() => void remove()}>Delete</Button> : null}
+          </div>
         </div>
       ) : null}
     </form>

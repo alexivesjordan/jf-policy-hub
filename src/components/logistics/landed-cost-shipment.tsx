@@ -206,7 +206,7 @@ export function LandedShipment() {
             <button className={primaryClass} type="button" disabled={busy} onClick={() => void calculate()}>{busy ? "Calculating" : "Calculate"}</button>
             {quote ? <button className={secondaryClass} type="button" onClick={() => void save()}>Save</button> : null}
             {quote ? <button className={secondaryClass} type="button" onClick={downloadCsv}>CSV</button> : null}
-            {savedId ? <a className={`${secondaryClass} inline-block`} href={`/api/logistics/landed-cost/history/${savedId}?format=pdf`}>PDF</a> : null}
+            {savedId ? <a className={`${secondaryClass} hover-link inline-block`} href={`/api/logistics/landed-cost/history/${savedId}?format=pdf`}>PDF</a> : null}
           </div>
         </div>
       ) : null}

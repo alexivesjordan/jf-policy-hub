@@ -38,7 +38,7 @@ async function Home() {
           <ul className="space-y-2">
             {home.pending.map((item) => (
               <li key={item.id}>
-                <Link href={item.href} className="flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4">
+                <Link href={item.href} className="hover-card flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4">
                   <span className="font-semibold">{item.label}</span>
                   <span className="text-sm text-grey">{item.status}</span>
                 </Link>
@@ -55,7 +55,7 @@ async function Home() {
           <ul className="space-y-2">
             {home.waiting.map((item) => (
               <li key={item.id}>
-                <Link href={item.href} className="flex min-h-11 items-center rounded-2xl border border-line bg-card px-4 font-semibold">{item.label}</Link>
+                <Link href={item.href} className="hover-card flex min-h-11 items-center rounded-2xl border border-line bg-card px-4 font-semibold">{item.label}</Link>
               </li>
             ))}
           </ul>

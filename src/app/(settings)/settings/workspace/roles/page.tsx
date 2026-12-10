@@ -47,7 +47,7 @@ async function RolesBody({
             href={item === "Roles" ? "/settings/workspace/roles" : `/settings/workspace/roles?tab=${encodeURIComponent(item)}`}
             aria-current={tab === item ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              "hover-chip inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               tab === item ? "bg-red text-white" : "border border-line text-ink",
             )}
           >

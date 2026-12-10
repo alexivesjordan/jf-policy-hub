@@ -3,6 +3,7 @@ import { effortRowForSku, priceInstall } from "@/lib/pricer/engine";
 import { fixtureSubcontractorRpc } from "@/lib/subcontractors/fixture-board";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
+const LONG_PLANNING = "Full Planning Permission. Change of use of the existing Reflective Fitness gym to form an accessible dental practice at Bowbridge Road, Newark. The proposal removes the fitness use and fits out a dental surgery, waiting room and accessible entrance. No gym equipment is retained. The existing gym floor, studio and changing rooms go.";
 const radarOpportunities: Record<string, unknown>[] = [
   {
     id: "22222222-2222-4222-8222-222222222201",
@@ -21,6 +22,33 @@ const radarOpportunities: Record<string, unknown>[] = [
     status: "new",
     dismiss_reason: null,
     owner_id: "",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    headline: "Supply and installation of fitness equipment",
+    place: "North Walsham",
+    kind: "tender",
+    project_status: "tendering",
+    expected_date: "2026-12-18",
+    timing_text: "Deadline 18 Dec 2026",
+    est_value_low: 65000,
+    est_value_high: 65000,
+    value_basis: "Notice value",
+    score_version: "rules-v2",
+    score_factors: [
+      { key: "status", label: "Project status", points: 20, reason: "Tendering" },
+      { key: "urgency", label: "Urgency", points: 20, reason: "Deadline within 90 days" },
+      { key: "size", label: "Size", points: 20, reason: "£65,000" },
+      { key: "fit", label: "Customer fit", points: 15, reason: "Public sector" },
+      { key: "source", label: "Source confidence", points: 10, reason: "Official notice" },
+      { key: "decision", label: "Decision-maker", points: 7, reason: "Named contact" },
+    ],
+    outreach_status: "not_contacted",
+    next_follow_up: "2026-12-16",
+    sales_notes: "Ask about the sports hall layout.",
+    last_verified_at: "2026-10-01T09:00:00.000Z",
+    scope_summary: "Supply and installation of fitness equipment for the leisure centre.",
+    description: "The council is buying a fitness suite.",
+    discovered_at: "2026-11-26T06:15:00.000Z",
+    facility_types: ["Leisure centre"],
     updated_at: "2026-11-26T06:15:00.000Z",
   },
   {
@@ -91,6 +119,47 @@ const radarOpportunities: Record<string, unknown>[] = [
         owner_id: "",
         hubspot_deal_url: null,
         updated_at: "2026-11-26T06:20:00.000Z",
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222205",
+        source: "planit",
+        opportunity_type: "planning",
+        title: LONG_PLANNING.slice(0, 300),
+        description: LONG_PLANNING,
+        buyer: "Newark and Sherwood",
+        applicant: null,
+        value_amount: null,
+        value_currency: null,
+        deadline: null,
+        expected_award_date: null,
+        decision_status: "Permitted",
+        decision_date: "2026-11-02",
+        cpv_codes: [],
+        region: "Newark and Sherwood",
+        site_address: "Reflective Fitness, Bowbridge Road, Newark",
+        postcode: "NG24 1AA",
+        lpa: "Newark and Sherwood",
+        scope_summary: LONG_PLANNING,
+        facility_types: [],
+        contact_name: null,
+        contact_email: null,
+        contact_phone: null,
+        url: "https://www.planit.org.uk/planapplic/newark/dental/",
+        score: 52,
+        match_reasons: ["Keyword: gym", "Keyword: fitness"],
+        score_factors: [
+          { key: "legacy", label: "Keyword: gym", value: "Keyword: gym", points: 0, reason: "Keyword: gym" },
+          { key: "legacy", label: "Keyword: fitness", value: "Keyword: fitness", points: 0, reason: "Keyword: fitness" },
+        ],
+        score_version: "rules-v2",
+        project_status: "planning_granted",
+        status: "new",
+        dismiss_reason: null,
+        owner_id: "",
+        headline: LONG_PLANNING.slice(0, 300),
+        place: "Newark and Sherwood",
+        kind: "planning",
+        updated_at: "2026-11-26T07:00:00.000Z",
       },
 ];
 let fixtureServiceQuote: { id: string; prices: unknown } | null = null;
@@ -362,6 +431,143 @@ const FIXTURE_SKU_PACKAGES: Record<string, unknown>[] = [
   { id: 3, sku: "JF-BAR", product_name: "Olympic bar", cin7_category: "Bars", package_no: 1, length_cm: null, width_cm: null, height_cm: null, gross_weight_kg: null, stackable: true, max_stack: null, can_be_on_side: true, ships_on_pallet_only: false },
 ];
 
+function fixtureRadarList() {
+  return radarOpportunities.map((row) => {
+    const score = Number(row.score ?? 0);
+    const planning = row.opportunity_type === "planning";
+    const ownerId = typeof row.owner_id === "string" && row.owner_id ? row.owner_id : null;
+    return {
+      ...row,
+      company_name: row.buyer,
+      headline: row.title,
+      kind: planning ? "planning" : "tender",
+      place: row.lpa || null,
+      priority: score >= 80 ? "hot" : score >= 60 ? "warm" : "cold",
+      priority_rank: score >= 80 ? 3 : score >= 60 ? 2 : 1,
+      est_value_low: row.value_amount,
+      est_value_high: row.value_amount,
+      project_status: planning ? "planning_granted" : "tendering",
+      project_status_rank: planning ? 30 : 35,
+      timing_text: typeof row.deadline === "string" ? `Deadline ${row.deadline.slice(0, 10)}` : null,
+      expected_date: typeof row.deadline === "string" ? row.deadline.slice(0, 10) : null,
+      outreach_status: typeof row.outreach_status === "string" ? row.outreach_status : "not_contacted",
+      outreach_rank: 1,
+      owner_id: ownerId,
+      owner_name: ownerId === USER_ID ? "Alex Ives" : null,
+      discovered_at: row.updated_at,
+      next_follow_up: null,
+      archived_at: null,
+      contact_count: 0,
+      search_text: `${row.buyer ?? ""} ${row.title ?? ""} ${row.region ?? ""} ${row.postcode ?? ""}`,
+    };
+  });
+}
+
+const FIXTURE_OPP = "22222222-2222-4222-8222-222222222201";
+const fixtureRadarCompanies: Record<string, unknown>[] = [
+  {
+    id: "33333333-3333-4333-8333-333333333301",
+    name: "North Norfolk District Council",
+    name_key: "north norfolk district council",
+    website: "https://www.north-norfolk.gov.uk",
+    sector: "Local government",
+    business_type: "Council",
+    customer_type: "public_sector",
+    city: "North Walsham",
+    region: "East of England",
+    country: "United Kingdom",
+  },
+];
+const fixtureRadarContacts: Record<string, unknown>[] = [
+  {
+    id: "88888888-8888-4888-8888-888888888801",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    opportunity_id: FIXTURE_OPP,
+    name: "Pat Example",
+    role: "Leisure manager",
+    email: "pat.example@north-norfolk.gov.uk",
+    phone: "01263 000000",
+    linkedin_url: null,
+    source_url: "https://www.north-norfolk.gov.uk/leisure",
+    verification: "named_only",
+    is_decision_maker: true,
+    origin: "manual",
+  },
+];
+const fixtureRadarRoutes: Record<string, unknown>[] = [
+  {
+    id: "99999999-9999-4999-8999-999999999901",
+    company_id: "33333333-3333-4333-8333-333333333301",
+    kind: "email",
+    value: "leisure@north-norfolk.gov.uk",
+    verification: "unverified",
+    note: "Published inbox",
+    origin: "manual",
+  },
+];
+const fixtureRadarResearch: Record<string, unknown>[] = [
+  {
+    opportunity_id: FIXTURE_OPP,
+    summary: "Council tender for a fitness suite.",
+    buying_signal: "Deadline 18 Dec 2026.",
+    next_action: "Call the leisure manager.",
+    messaging_angle: "Layout and installation, not just supply.",
+    personalisation_hook: "The sports hall is already in the notice.",
+    equipment_verified: ["Cardio", "Strength"],
+    equipment_inferred: ["Flooring"],
+    product_fit: ["Rigs", "Cardio"],
+    objections: "",
+    incumbent_supplier: "",
+    evidence_quote: "Supply and installation of fitness equipment.",
+    research_notes: "Confirm the hall dimensions.",
+  },
+];
+const fixtureRadarSources: Record<string, unknown>[] = [
+  {
+    id: "44444444-4444-4444-8444-444444444401",
+    opportunity_id: FIXTURE_OPP,
+    url: "https://www.find-tender.service.gov.uk/Notice/000111-2026",
+    kind: "tender",
+    title: "Supply and installation of fitness equipment",
+    published_at: "2026-11-20T09:00:00.000Z",
+    retrieved_at: "2026-11-26T06:15:00.000Z",
+  },
+];
+const fixtureRadarHistory: Record<string, unknown>[] = [
+  { id: "55555555-5555-4555-8555-555555555501", opportunity_id: FIXTURE_OPP, score: 92, version: "rules-v2", scored_at: "2026-11-26T06:15:00.000Z", factors: [] },
+  { id: "55555555-5555-4555-8555-555555555502", opportunity_id: FIXTURE_OPP, score: 70, version: "rules-v1", scored_at: "2026-11-20T09:00:00.000Z", factors: [] },
+];
+const fixtureRadarActivity: Record<string, unknown>[] = [
+  { id: "66666666-6666-4666-8666-666666666601", opportunity_id: FIXTURE_OPP, category: "import", actor_id: null, summary: "Imported", fields: [], created_at: "2026-11-26T06:15:00.000Z" },
+  { id: "66666666-6666-4666-8666-666666666602", opportunity_id: FIXTURE_OPP, category: "note", actor_id: USER_ID, summary: "Note saved", fields: ["sales_notes"], created_at: "2026-11-27T10:00:00.000Z" },
+];
+const fixtureRadarOutreachLog: Record<string, unknown>[] = [
+  {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    opportunity_id: FIXTURE_OPP,
+    channel: "call",
+    subject: "",
+    body: "Left a message with the leisure desk.",
+    logged_by: USER_ID,
+    logged_at: "2026-11-27T11:00:00.000Z",
+  },
+];
+const fixtureRadarDrafts: Record<string, unknown>[] = [
+  {
+    opportunity_id: FIXTURE_OPP,
+    subject: "Fitness equipment for North Norfolk",
+    body: "Hello,\n\nWe supply and install gym equipment, and this tender looks like a fit.\n",
+    updated_by: USER_ID,
+  },
+];
+const fixtureRadarTeam: Record<string, unknown>[] = [
+  { opportunity_id: FIXTURE_OPP, profile_id: USER_ID, added_by: USER_ID, added_at: "2026-11-26T08:00:00.000Z" },
+];
+const fixtureRadarTasks: Record<string, unknown>[] = [
+  { id: "77777777-7777-4777-8777-777777777701", opportunity_id: FIXTURE_OPP, title: "Call the leisure manager", due_on: "2026-12-12", assignee_id: USER_ID, created_by: USER_ID, completed_at: null, created_at: "2026-11-26T08:00:00.000Z" },
+  { id: "77777777-7777-4777-8777-777777777702", opportunity_id: FIXTURE_OPP, title: "Check the tender pack", due_on: "2026-11-28", assignee_id: USER_ID, created_by: USER_ID, completed_at: "2026-11-28T15:00:00.000Z", created_at: "2026-11-26T08:05:00.000Z" },
+];
+
 function tables(): Record<string, Record<string, unknown>[]> {
   return {
     profiles: [sessionProfile()],
@@ -429,6 +635,19 @@ function tables(): Record<string, Record<string, unknown>[]> {
       },
     ],
     radar_opportunities: radarOpportunities,
+    radar_opportunity_list: fixtureRadarList(),
+    radar_saved_views: [],
+    radar_companies: fixtureRadarCompanies,
+    radar_contacts: fixtureRadarContacts,
+    radar_contact_routes: fixtureRadarRoutes,
+    radar_research: fixtureRadarResearch,
+    radar_sources: fixtureRadarSources,
+    radar_score_history: fixtureRadarHistory,
+    radar_activity: fixtureRadarActivity,
+    radar_outreach_log: fixtureRadarOutreachLog,
+    radar_outreach_drafts: fixtureRadarDrafts,
+    radar_team_members: fixtureRadarTeam,
+    radar_tasks: fixtureRadarTasks,
   };
 }
 
@@ -458,6 +677,26 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "two_step_owner_notice") return process.env.PULSE_FIXTURE_ROLE == null;
   if (fn === "two_step_enforcement") return true;
   if (fn === "two_step_due") return false;
+  if (fn === "two_step_recovery_status") return { pending: false, stored: false, remaining: 0 };
+  if (fn === "two_step_setup_open") return false;
+  if (fn === "two_step_recovery_confirm" || fn === "two_step_recovery_store" || fn === "two_step_recovery_redeem") return fn === "two_step_recovery_redeem" ? false : null;
+  if (fn === "two_step_reset_clear") return null;
+  if (fn === "two_step_owner_reset") return { email: "sam.cole@jordanfitness.com" };
+  if (fn === "two_step_reset_audit_list") {
+    return [
+      {
+        id: "reset-1",
+        created_at: "2026-12-04T10:15:00.000Z",
+        actor_id: USER_ID,
+        target_id: "00000000-0000-4000-8000-000000000002",
+        actor_name: "Alex Ives",
+        target_name: "Sam Cole",
+        target_email: "sam.cole@jordanfitness.com",
+        reason: "Lost authenticator",
+        result: "cleared",
+      },
+    ];
+  }
   if (fn === "device_trusted") return false;
   if (fn === "trust_device" || fn === "set_two_step_enforcement") return null;
   if (fn === "logistics_search_commercial_invoices") {
@@ -528,6 +767,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       vans: [{ id: "van-1", registration: "AB12 CDE", makeModel: "Ford Transit" }],
       events: [
         { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "job", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
+        { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "service", label: "Service 09:00 · Riverside Gym", href: "/service/visits/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1" },
         { rowKind: "engineer", rowId: "f3000000-0000-4000-8000-000000000001", day: from, kind: "absence", label: "leave", href: null },
         { rowKind: "van", rowId: "van-1", day: from, kind: "booking", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
       ],
@@ -563,9 +803,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
             { id: "00000000-0000-4000-8000-000000000003", name: "Riley Hart" },
           ]
         : [],
-      waiting: mine
-        ? [{ id: "22222222-2222-4222-8222-222222222221", kind: "quote", orderNumber: "SO-2201", customerName: "Docklands Gym" }]
-        : [],
+      waiting: [],
       replies: mine
         ? [{ id: "11111111-1111-4111-8111-1111111111b2", kind: "install", orderNumber: "SO-1002", customerName: "Northside Fitness", awaiting: 1 }]
         : [],
@@ -673,6 +911,45 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "workspace_member") {
     const rows = rpcData("workspace_member_list") as Array<{ id: string }>;
     return rows.find((row) => row.id === args?.p_id) ?? null;
+  }
+  if (fn === "workspace_member_activity") {
+    const id = String(args?.p_id ?? "");
+    const before = typeof args?.p_before === "string" ? Date.parse(args.p_before) : Number.POSITIVE_INFINITY;
+    const limit = typeof args?.p_limit === "number" ? args.p_limit : 50;
+    const alex = USER_ID;
+    const sam = "00000000-0000-4000-8000-000000000002";
+    const row = (eventId: string, at: string, action: string, entityId: string | null) => ({
+      id: eventId,
+      at,
+      action,
+      actor_id: alex,
+      actor_name: "Alex Ives",
+      entity_type: "profile",
+      entity_id: entityId,
+      before: null,
+      after: action === "user.signed_in" ? { at } : { email: "person@jordanfitness.com" },
+    });
+    let rows: ReturnType<typeof row>[] = [];
+    if (id === sam) {
+      rows = [
+        row("act-sam-resent", "2026-11-18T09:30:00.000Z", "user.invite_resent", sam),
+        row("act-sam-invited", "2026-11-01T09:00:00.000Z", "user.invited", null),
+      ];
+    } else if (id === alex) {
+      rows = [
+        row("act-alex-sign", "2026-11-20T09:00:00.000Z", "user.signed_in", alex),
+        row("act-alex-access", "2026-11-12T11:15:00.000Z", "user.access_changed", alex),
+        row("act-alex-name", "2026-11-02T08:05:00.000Z", "user.name_changed", alex),
+      ];
+      for (let index = 0; index < 52; index += 1) {
+        const at = new Date(Date.UTC(2025, 11, 31, 12, 0, 0) - index * 60 * 60 * 1000).toISOString();
+        rows.push(row(`act-alex-old-${index}`, at, "user.access_changed", alex));
+      }
+    }
+    return rows
+      .filter((event) => Date.parse(event.at) < before)
+      .sort((left, right) => Date.parse(right.at) - Date.parse(left.at))
+      .slice(0, limit);
   }
   if (fn === "workspace_pending_invites") {
     return [{ email: "new.person@jordanfitness.com", full_name: "New Person", role: "staff", created_at: "2026-11-01T00:00:00.000Z" }];
@@ -833,8 +1110,14 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   }
   if (fn === "orbit_sku_effort_for_pricing") return [];
   if (fn === "orbit_record_fixture_quote" || fn === "orbit_record_cin7_sale") return { job_id: JOB_PRICED };
-  if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment") return true;
+  if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment" || fn === "install_remember_booked_segment") return true;
   if (fn === "install_save_quote") return "11111111-1111-4111-8111-111111111111";
+  if (fn === "install_recent_quotes") {
+    return [
+      { id: "22222222-2222-4222-8222-222222222221", orderNumber: "SO-2201", customerName: "Docklands Gym", installPrice: 840, booked: false, updatedAt: "2026-12-04T09:00:00.000Z" },
+      { id: "22222222-2222-4222-8222-222222222222", orderNumber: "SO-1002", customerName: "Northside Fitness", installPrice: 1260, booked: true, updatedAt: "2026-12-03T15:00:00.000Z" },
+    ];
+  }
   if (fn === "install_available_starts") {
     const from = String(args?.p_from ?? "2026-11-16").slice(0, 10);
     const to = String(args?.p_to ?? isoPlus(from, 42)).slice(0, 10);
@@ -980,6 +1263,9 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         { id: "f3000000-0000-4000-8000-000000000002", name: "Peter" },
         { id: "f3000000-0000-4000-8000-000000000003", name: "Christian" },
       ],
+      vehicles: [
+        { id: "van-1", name: "BV70 ZTG · VW Crafter" },
+      ],
       conflicts: [
         { resourceId: "f3000000-0000-4000-8000-000000000001", day, kind: "install", label: "EXAMPLE-00490", href: "/operations/installs/11111111-1111-4111-8111-1111111111a1" },
         { resourceId: "f3000000-0000-4000-8000-000000000002", day, kind: "leave", label: "annual_leave", href: null },
@@ -987,6 +1273,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       stops: [
         { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", resourceId: "f3000000-0000-4000-8000-000000000003", day, stopOrder: 1, customerName: "Riverside Gym", postcode: "PE30 4JJ", city: "King's Lynn", visitType: "repair", status: "scheduled", durationMinutes: 90, windowStart: "09:00", windowEnd: "11:00", assigneeCount: 1 },
         { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", resourceId: "f3000000-0000-4000-8000-000000000003", day, stopOrder: 2, customerName: "Harbour Fitness", postcode: "NR1 1AA", city: "Norwich", visitType: "swap", status: "scheduled", durationMinutes: 60, windowStart: null, windowEnd: null, assigneeCount: 1 },
+        { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", resourceId: "van-1", day, stopOrder: 0, customerName: "Riverside Gym", postcode: "PE30 4JJ", city: "King's Lynn", visitType: "repair", status: "scheduled", durationMinutes: 90, windowStart: "09:00", windowEnd: "11:00", assigneeCount: 1 },
       ],
     };
   }
@@ -1015,6 +1302,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       incompleteReason: "",
       completionNote: "",
       assignees: [{ id: "f3000000-0000-4000-8000-000000000003", name: "Christian", stopOrder: 1 }],
+      vehicles: [{ id: "van-1", name: "BV70 ZTG · VW Crafter" }],
       lines: [{ kind: "work", sku: "JF-TREAD", serial: "SN-100", fault: "Belt slip", parts: "Belt kit", description: "Treadmill" }],
       assets: [{ id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1", make: "Jordan", model: "Runner", serial: "SN-100" }],
       photos: [],
@@ -1027,9 +1315,14 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "service_save_visit_sheet") {
     return { id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1", contactEmail: "desk@example.com", customerName: "Riverside Gym", orderNumber: "SO-00490" };
   }
+  if (fn === "service_vans") return [{ id: "van-1", name: "BV70 ZTG · VW Crafter" }];
   if (fn === "service_visit_save") return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
   if (fn === "service_visit_arrange" || fn === "service_visit_delete" || fn === "service_visit_set_progress") return null;
   if (fn === "service_visit_photo_allowed") return true;
+  if (fn === "radar_bulk_update") {
+    const ids = Array.isArray(args?.p_ids) ? args.p_ids : [];
+    return { updated: ids.length, skipped: 0 };
+  }
   if (fn === "radar_owner_choices") {
     return [
       { id: USER_ID, full_name: "Alex Ives" },
@@ -1147,6 +1440,7 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   private write: Record<string, unknown> | null = null;
   private pending: Record<string, unknown> | null = null;
   private inserted: Record<string, unknown> | null = null;
+  private removing = false;
 
   constructor(private table: string) {}
 
@@ -1211,6 +1505,18 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   }
 
   insert(values?: Record<string, unknown> | Record<string, unknown>[]) {
+    if (values && this.table.startsWith("radar_") && this.table !== "radar_opportunity_list") {
+      const rows = (Array.isArray(values) ? values : [values]).map((row) => ({ ...row }));
+      const list = tables()[this.table];
+      if (list) {
+        for (const row of rows) {
+          if (!row.id && this.table !== "radar_team_members") row.id = crypto.randomUUID();
+          list.push(row);
+        }
+        this.inserted = rows[0] ?? null;
+      }
+      return this;
+    }
     if (!values || !["pack_estimates", "sku_packages", "load_plans", "load_spaces"].includes(this.table)) {
       this.write = {};
       return this;
@@ -1251,6 +1557,10 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
   }
 
   delete() {
+    if (this.table.startsWith("radar_") && this.table !== "radar_opportunity_list") {
+      this.removing = true;
+      return this;
+    }
     if (!["sku_packages", "pack_estimates"].includes(this.table)) return this;
     const doomed = new Set(this.matched());
     const list = tables()[this.table];
@@ -1298,8 +1608,16 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
       });
     }
     if (this.head) return { data: null, error: null, count: rows.length };
+    if (this.removing && this.table.startsWith("radar_")) {
+      const doomed = new Set(rows);
+      const list = tables()[this.table] ?? [];
+      for (let index = list.length - 1; index >= 0; index -= 1) {
+        if (doomed.has(list[index]!)) list.splice(index, 1);
+      }
+      return { data: rows, error: null, count: rows.length };
+    }
     if (this.write) {
-      if (this.table === "radar_opportunities") {
+      if (this.table.startsWith("radar_")) {
         for (const row of rows) Object.assign(row, this.write);
       }
       return { data: rows, error: null, count: rows.length };
@@ -1342,7 +1660,44 @@ export function createFixtureClient() {
   const client = {
     auth: {
       async getUser() {
-        return { data: { user: { id: USER_ID, email: fixtureIdentity().email } }, error: null };
+        return { data: { user: { id: USER_ID, email: fixtureIdentity().email, factors: [] } }, error: null };
+      },
+      mfa: {
+        async listFactors() {
+          return { data: { all: [], totp: [], phone: [], webauthn: [], recovery_code: [] }, error: null };
+        },
+        async enroll() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async unenroll() {
+          return { data: { id: "fixture" }, error: null };
+        },
+        async challenge() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async verify() {
+          return { data: null, error: { message: "fixture" } };
+        },
+        async getAuthenticatorAssuranceLevel() {
+          return { data: { currentLevel: "aal1", nextLevel: "aal1", currentAuthenticationMethods: [] }, error: null };
+        },
+        recoveryCodes: {
+          async getStatus() {
+            return { data: null, error: { message: "none", code: "mfa_factor_not_found" } };
+          },
+          async generate() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_enroll_not_enabled" } };
+          },
+          async verify() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_verify_not_enabled" } };
+          },
+          async regenerate() {
+            return { data: null, error: { message: "off", code: "mfa_recovery_codes_enroll_not_enabled" } };
+          },
+          async unenroll() {
+            return { data: { id: "fixture" }, error: null };
+          },
+        },
       },
       admin: {
         async inviteUserByEmail() {

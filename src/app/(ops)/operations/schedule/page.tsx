@@ -7,6 +7,7 @@ import { UnavailabilityForm } from "@/components/calendar-forms";
 import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
 import { loadSchedule } from "@/features/operations/office-pulse";
+import { scheduleEventClass } from "@/lib/operations/schedule-events";
 import { requireOperationsUser } from "@/lib/auth";
 import { oneParam } from "@/lib/utils";
 
@@ -55,9 +56,9 @@ async function Schedule({
       <PageHeader eyebrow="Pulse Operations" title="Schedule" />
       {schedule.error ? <p className="text-sm">{schedule.error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addWeeks(anchor, -1))}>Previous</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addWeeks(anchor, -1))}>Previous</Link>
         <p className="font-display text-2xl">{format(start, "'Week of' dd/MM/yyyy", { locale: enGB })}</p>
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addWeeks(anchor, 1))}>Next</Link>
+        <Link className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold" href={href(addWeeks(anchor, 1))}>Next</Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[48rem] border-collapse text-sm">
@@ -80,8 +81,8 @@ async function Schedule({
                     <td key={key} className="px-2 py-2">
                       <ul className="space-y-1">
                         {events.map((event, index) => (
-                          <li key={`${event.kind}-${event.label}-${index}`} className={event.kind === "absence" ? "text-red" : ""}>
-                            {event.href ? <Link className="underline" href={event.href}>{event.label}</Link> : <span>{event.label.replaceAll("_", " ")}</span>}
+                          <li key={`${event.kind}-${event.label}-${index}`} className={scheduleEventClass(event.kind)}>
+                            {event.href ? <Link className="hover-link underline" href={event.href}>{event.label}</Link> : <span>{event.label.replaceAll("_", " ")}</span>}
                           </li>
                         ))}
                       </ul>

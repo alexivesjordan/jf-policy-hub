@@ -25,13 +25,13 @@ export function MarkdownEditor({ name, defaultValue }: { name: string; defaultVa
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("## ")}>
+        <button type="button" className="hover-chip rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("## ")}>
           Heading
         </button>
-        <button type="button" className="rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("**", "**")}>
+        <button type="button" className="hover-chip rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("**", "**")}>
           Bold
         </button>
-        <button type="button" className="rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("- ")}>
+        <button type="button" className="hover-chip rounded-full border border-line bg-field px-3 py-1.5 text-sm font-semibold" onClick={() => apply("- ")}>
           List
         </button>
       </div>

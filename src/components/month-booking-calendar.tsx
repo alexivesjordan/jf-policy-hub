@@ -192,7 +192,7 @@ function CalendarDay({
     <button
       type="button"
       className={cn(
-        "flex size-11 min-h-11 min-w-11 items-center justify-center rounded-full text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "hover-chip flex size-11 min-h-11 min-w-11 items-center justify-center rounded-full text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         bookable && !inRange && "day-bookable",
         inRange && "day-selected",
         today && "day-today",

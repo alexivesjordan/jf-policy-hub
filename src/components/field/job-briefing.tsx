@@ -114,7 +114,7 @@ export function JobBriefingView({
                 <p className="text-sm text-grey">{task.status.replaceAll("_", " ")}{task.dueOn ? ` · due ${formatDate(task.dueOn)}` : ""}</p>
                 {task.body ? <p className="whitespace-pre-line text-sm">{task.body}</p> : null}
                 {task.kind === "vehicle_check" ? (
-                  <Link href={`/field/${installId}/vehicle`} className="inline-flex min-h-12 items-center font-semibold underline decoration-red">
+                  <Link href={`/field/${installId}/vehicle`} className="hover-link inline-flex min-h-12 items-center font-semibold underline decoration-red">
                     {briefing.vehicleCheck ? "Vehicle check is in" : "Vehicle check"}
                   </Link>
                 ) : null}
@@ -169,7 +169,7 @@ function StartJob({ installId, canStart }: { installId: string; canStart: boolea
 
   return (
     <section className="space-y-2">
-      <button type="button" disabled={!canStart || pending} onClick={() => void start()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white disabled:opacity-60">
+      <button type="button" disabled={!canStart || pending} onClick={() => void start()} className="min-h-14 w-full rounded-full bg-red text-base font-semibold text-white hover:bg-red-deep disabled:opacity-60">
         {pending ? "Starting" : "Start this job"}
       </button>
       {canStart ? null : <p className="text-sm text-grey">Available on an install day.</p>}

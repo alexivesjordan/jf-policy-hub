@@ -20,7 +20,7 @@ export function SubcontractorInstall({ installId, stage, status, subcontractorNa
       {threads.map((thread) => <ThreadCard key={thread.id} installId={installId} thread={thread} canAward={canAward && stage === "quoting"} />)}
       {followup ? (
         <details className="rounded-2xl border border-line px-3 py-3">
-          <summary className="cursor-pointer text-sm font-semibold">Ask another subcontractor</summary>
+          <summary className="hover-surface cursor-pointer text-sm font-semibold">Ask another subcontractor</summary>
           <SubcontractorQuote offer={followup} embedded />
         </details>
       ) : null}

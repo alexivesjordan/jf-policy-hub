@@ -31,7 +31,7 @@ async function Cases() {
         <ul className="space-y-2">
           {cases.map((item) => (
             <li key={item.id}>
-              <Link href={`/people/cases/${item.id}`} className="flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4">
+              <Link href={`/people/cases/${item.id}`} className="hover-card flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4">
                 <span className="font-semibold">{item.title}</span>
                 <span className="text-sm text-grey">{item.stage}{item.due ? ` · ${item.due}` : ""}</span>
               </Link>

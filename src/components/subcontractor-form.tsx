@@ -90,7 +90,7 @@ export function InsurancePanel({ record, today }: { record: SubcontractorRecord;
             <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line px-3 py-2">
               <span>{doc.label || "Insurance"} · expires {uk(doc.expiresOn)}{doc.expiresOn < today ? " · expired" : ""}</span>
               <span className="flex items-center gap-3">
-                {doc.url ? <a className="font-semibold underline" href={doc.url}>Open</a> : null}
+                {doc.url ? <a className="hover-link font-semibold underline" href={doc.url}>Open</a> : null}
                 <DropButton subcontractorId={record.id} documentId={doc.id} />
               </span>
             </li>
@@ -133,7 +133,7 @@ function DropButton({ subcontractorId, documentId }: { subcontractorId: string; 
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
-    <button type="button" className="text-sm font-semibold underline disabled:opacity-60" disabled={pending} onClick={async () => {
+    <button type="button" className="hover-link text-sm font-semibold underline disabled:opacity-60" disabled={pending} onClick={async () => {
       setPending(true);
       await dropInsurance(subcontractorId, documentId);
       setPending(false);

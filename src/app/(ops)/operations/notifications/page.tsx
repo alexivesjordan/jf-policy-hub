@@ -43,14 +43,14 @@ export default async function OperationsNotificationsPage() {
               </div>
               <div className="mt-3 flex gap-4 text-sm font-semibold">
                 {item.link ? (
-                  <Link href={item.link} className="text-ink underline decoration-red">
+                  <Link href={item.link} className="hover-link text-ink underline decoration-red">
                     Open
                   </Link>
                 ) : null}
                 {!item.read_at ? (
                   <form action={markPulseNotificationRead}>
                     <input type="hidden" name="id" value={item.id} />
-                    <button type="submit" className="text-ink/70">
+                    <button type="submit" className="hover-surface text-ink/70">
                       Mark read
                     </button>
                   </form>

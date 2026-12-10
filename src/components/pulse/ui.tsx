@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const variantClass = {
   primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
-  secondary: "border-border bg-card text-foreground hover:bg-muted",
-  ghost: "text-foreground hover:bg-muted",
+  secondary: "hover-chip border-border bg-card text-foreground",
+  ghost: "hover-surface text-foreground",
   danger: "border border-destructive bg-transparent text-foreground hover:bg-destructive/10",
 } as const;
 
@@ -80,11 +80,25 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <Textarea {...props} className={cn("min-h-32 text-base md:text-base", props.className)} />;
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <ShadcnCard className={cn("gap-0 rounded-3xl bg-card py-5 text-card-foreground shadow-sm ring-border", className)}>
+export function Card({
+  className,
+  children,
+  href,
+}: {
+  className?: string;
+  children: ReactNode;
+  href?: string;
+}) {
+  const body = (
+    <ShadcnCard className={cn("gap-0 rounded-3xl bg-card py-5 text-card-foreground shadow-sm ring-border", href && "hover-card", className)}>
       <CardContent className="px-5">{children}</CardContent>
     </ShadcnCard>
+  );
+  if (!href) return body;
+  return (
+    <Link href={href} className="hover-card block rounded-3xl outline-none">
+      {body}
+    </Link>
   );
 }
 
@@ -102,14 +116,22 @@ const badgeTone = {
 export function Badge({
   tone = "neutral",
   children,
+  href,
 }: {
   tone?: keyof typeof badgeTone;
   children: ReactNode;
+  href?: string;
 }) {
-  return (
-    <ShadcnBadge variant="outline" className={cn("h-auto rounded-full px-2.5 py-1 text-xs font-semibold", badgeTone[tone])}>
+  const badge = (
+    <ShadcnBadge variant="outline" className={cn("h-auto rounded-full px-2.5 py-1 text-xs font-semibold", href && "hover-chip", badgeTone[tone])}>
       {children}
     </ShadcnBadge>
+  );
+  if (!href) return badge;
+  return (
+    <Link href={href} className="hover-chip inline-flex rounded-full outline-none">
+      {badge}
+    </Link>
   );
 }
 

@@ -120,6 +120,42 @@ export async function reviewOpportunity(_state: RadarActionState, formData: Form
   return { ok: true, message: "Updated." };
 }
 
+export async function saveRadarView(name: string, query: string): Promise<RadarActionState> {
+  const profile = await requireRadarUser();
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 80) return fail("Name the view.");
+  const supabase = await createClient();
+  const saved = await supabase.from("radar_saved_views").insert({ owner_id: profile.id, name: trimmed, query: query.slice(0, 2000), shared: false });
+  if (saved.error) return fail(messageFromError(saved.error, "Could not save the view."));
+  revalidatePath("/sales/radar");
+  return { ok: true, message: "Saved." };
+}
+
+export async function deleteRadarView(id: string): Promise<RadarActionState> {
+  await requireRadarUser();
+  if (!UUID.test(id)) return fail("That view is not available.");
+  const supabase = await createClient();
+  const removed = await supabase.from("radar_saved_views").delete().eq("id", id);
+  if (removed.error) return fail(messageFromError(removed.error, "Could not delete the view."));
+  revalidatePath("/sales/radar");
+  return { ok: true, message: "Deleted." };
+}
+
+export async function bulkUpdateOpportunities(input: { ids: string[]; action: "owner" | "team" | "outreach" | "archive" | "reject"; value: string }): Promise<RadarActionState> {
+  const gate = await editor();
+  if (gate.denied) return fail(gate.denied);
+  const ids = input.ids.filter((id) => UUID.test(id)).slice(0, 100);
+  if (!ids.length) return fail("Select an opportunity.");
+  const supabase = await createClient();
+  const result = await supabase.rpc("radar_bulk_update", { p_ids: ids, p_action: input.action, p_value: input.value });
+  if (result.error) return fail(messageFromError(result.error, "Could not update the opportunities."));
+  const payload = result.data as { updated?: number; skipped?: number } | null;
+  const updated = payload?.updated ?? ids.length;
+  const skipped = payload?.skipped ?? 0;
+  revalidatePath("/sales/radar");
+  return { ok: true, message: skipped ? `${updated} updated. ${skipped} skipped.` : `${updated} updated.` };
+}
+
 export async function saveRadarSettings(_state: RadarActionState, formData: FormData): Promise<RadarActionState> {
   const profile = await requireRadarUser();
   const supabase = await createClient();

@@ -15,7 +15,7 @@ export function ProposalButton({ quoteId }: { quoteId: string | null }) {
       {state && !state.ok ? <Banner tone="error">{state.message}</Banner> : null}
       {state?.downloadUrl ? (
         <p className="text-sm">
-          <a className="font-semibold underline decoration-primary" href={state.downloadUrl}>Download the proposal</a>
+          <a className="hover-link font-semibold underline decoration-primary" href={state.downloadUrl}>Download the proposal</a>
           <span className="text-grey"> · the link lasts 10 minutes</span>
         </p>
       ) : null}

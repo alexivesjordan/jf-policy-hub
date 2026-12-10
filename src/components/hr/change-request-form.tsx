@@ -11,7 +11,7 @@ export function ChangeRequestForm() {
     <form action={action} className="mt-4 grid gap-3 sm:grid-cols-[12rem_1fr_auto]">
       <label className="text-sm font-semibold">
         Detail
-        <select name="field" aria-label="Detail" className="mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3">
+        <select name="field" aria-label="Detail" className="hover-card mt-1 h-11 w-full rounded-2xl border border-line bg-field px-3">
           <option value="phone">Phone</option>
           <option value="personal_email">Personal email</option>
           <option value="home_address">Home address</option>

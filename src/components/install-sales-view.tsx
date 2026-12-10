@@ -68,7 +68,7 @@ export function InstallSalesView({
         {cancel ? <div className="mt-4">{cancel}</div> : null}
         {proposalUrl ? (
           <p className="mt-4 text-sm">
-            <a className="font-semibold underline decoration-primary" href={proposalUrl}>Download the proposal</a>
+            <a className="hover-link font-semibold underline decoration-primary" href={proposalUrl}>Download the proposal</a>
           </p>
         ) : null}
       </section>
