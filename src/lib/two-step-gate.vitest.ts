@@ -21,6 +21,8 @@ describe("two-step gate", () => {
       "/auth/confirm",
       "/api/access/media/sign",
       "/api/policies/1",
+      "/track/example-token",
+      "/api/track/media/example-token/photo",
       "/api/sales/radar/ingest",
       "/api/orbit/inbound-email",
       "/two-step-preview",

@@ -5,6 +5,10 @@ import { CRON_PATHS, isPublicPath, isTwoStepExemptPath, shouldDenyTwoStepRequest
 
 export { CRON_PATHS };
 
+function isCustomerTrack(path: string) {
+  return path === "/track" || path.startsWith("/track/") || path === "/api/track" || path.startsWith("/api/track/");
+}
+
 function continueRequest(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-pathname", request.nextUrl.pathname);
@@ -74,7 +78,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (user && !path.startsWith("/guest") && path !== "/settings/account/security") {
+  if (user && !isCustomerTrack(path) && !path.startsWith("/guest") && path !== "/settings/account/security") {
     const { data: guest } = await supabase.rpc("guest_home_only");
     if (guest === true) {
       const redirect = NextResponse.redirect(new URL("/guest", request.url));

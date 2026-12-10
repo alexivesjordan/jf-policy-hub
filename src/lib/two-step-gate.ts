@@ -10,6 +10,8 @@ export const PUBLIC_PREFIXES = [
   "/api/access/media",
   "/api/amendments",
   "/api/policies",
+  "/track",
+  "/api/track",
 ];
 
 /** Cron calls this with no session. The route itself rejects a missing Bearer CRON_SECRET. */
