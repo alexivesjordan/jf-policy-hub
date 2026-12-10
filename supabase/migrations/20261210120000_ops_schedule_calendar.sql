@@ -1,6 +1,6 @@
--- Calendar read for the operations schedule.
--- Adds clock times, a stable event key, weekend rows, and a 45-day range.
--- Does not insert, update, or delete bookings.
+-- Calendar read on top of service van bookings.
+-- Keeps svc.visit_vans on the schedule, and adds clock times, one event key
+-- per visit, weekend rows, and a 45-day range. Does not change bookings.
 
 create or replace function public.ops_schedule(p_from date, p_to date)
 returns jsonb
@@ -116,6 +116,32 @@ begin
       ))
       from svc.visit_assignees a
       join svc.visits v on v.id = a.visit_id
+      join svc.sites s on s.id = v.site_id
+      where v.visit_on between p_from and p_to
+    ), '[]'::jsonb);
+  end if;
+
+  if to_regclass('svc.visit_vans') is not null then
+    v_events := v_events || coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'rowKind', 'van',
+        'rowId', link.van_id,
+        'day', v.visit_on,
+        'kind', 'service',
+        'label', trim(both ' ' from concat(
+          'Service',
+          case when v.window_start is not null then ' ' || to_char(v.window_start, 'HH24:MI') else '' end,
+          ' · ',
+          s.customer_name
+        )),
+        'href', '/service/visits/' || v.id,
+        'startsAt', to_char(v.window_start, 'HH24:MI'),
+        'endsAt', to_char(v.window_end, 'HH24:MI'),
+        'durationMinutes', v.duration_minutes,
+        'eventKey', 'visit:' || v.id
+      ))
+      from svc.visit_vans link
+      join svc.visits v on v.id = link.visit_id
       join svc.sites s on s.id = v.site_id
       where v.visit_on between p_from and p_to
     ), '[]'::jsonb);

@@ -10,6 +10,7 @@ declare
   v_service uuid := gen_random_uuid();
   v_a uuid;
   v_b uuid;
+  v_van uuid;
   v_visit uuid;
   v_ok integer := 0;
   v_fail integer := 0;
@@ -42,6 +43,8 @@ begin
   values ('installer', 'Casey North', v_eng_a, 'active') returning id into v_a;
   insert into ops.resources (resource_type, name, profile_id, status)
   values ('installer', 'Drew South', v_eng_b, 'active') returning id into v_b;
+  insert into ops.vans (registration, make_model, active)
+  values ('BV70 CAL', 'VW Crafter', true) returning id into v_van;
 
   perform set_config('request.jwt.claim.sub', v_service::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_service, 'role', 'authenticated')::text, true);
@@ -59,6 +62,7 @@ begin
     'windowEnd', '12:30',
     'durationMinutes', 90,
     'assigneeIds', jsonb_build_array(v_a, v_b),
+    'vanIds', jsonb_build_array(v_van),
     'lines', jsonb_build_array(jsonb_build_object('kind', 'work', 'description', 'Belt'))
   ));
 
@@ -72,7 +76,13 @@ begin
   select count(*) into v_rows
   from jsonb_array_elements(v_sched->'events') as item
   where item->>'eventKey' = 'visit:' || v_visit::text;
-  if v_rows = 2 then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' shared rows ' || v_rows || ';'; end if;
+  if v_rows = 3
+     and exists (
+       select 1 from jsonb_array_elements(v_sched->'events') as item
+       where item->>'eventKey' = 'visit:' || v_visit::text
+         and item->>'rowKind' = 'van' and item->>'rowId' = v_van::text and item->>'kind' = 'service'
+     )
+  then v_ok := v_ok + 1; else v_fail := v_fail + 1; v_notes := v_notes || ' shared rows ' || v_rows || ';'; end if;
   if (
     select count(distinct item->>'startsAt' || '|' || coalesce(item->>'endsAt', '') || '|' || coalesce(item->>'href', ''))
     from jsonb_array_elements(v_sched->'events') as item

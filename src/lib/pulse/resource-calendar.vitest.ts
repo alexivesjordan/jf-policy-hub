@@ -22,7 +22,7 @@ import {
   zonedMinutes,
   type ResourceCalendarEvent,
 } from "@/lib/pulse/resource-calendar";
-import { DEMO_CHRISTIAN, DEMO_LEWIS, buildDemoSchedule } from "@/lib/pulse/schedule-demo";
+import { DEMO_CHRISTIAN, DEMO_CRAFTER, DEMO_LEWIS, buildDemoSchedule } from "@/lib/pulse/schedule-demo";
 
 const lewis = DEMO_LEWIS;
 const christian = DEMO_CHRISTIAN;
@@ -176,7 +176,10 @@ describe("resource calendar", () => {
       eventKey: event.eventKey,
     })));
     const training = thursday.find((event) => event.label.includes("Training Station"));
-    expect(training?.resourceIds).toEqual([lewis, christian]);
+    expect(training?.resourceIds).toEqual([lewis, christian, DEMO_CRAFTER]);
+    const vanOnly = applyResourceFilter([training!], new Set([DEMO_CRAFTER]));
+    expect(vanOnly).toHaveLength(1);
+    expect(vanOnly[0]?.resourceIds).toEqual([DEMO_CRAFTER]);
     expect(eventChipLabel(training!)).toBe("11:00 Service · Training Station");
   });
 

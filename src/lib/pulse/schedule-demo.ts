@@ -40,9 +40,10 @@ function service(
   duration: number,
   customer: string,
   visitId: string,
+  rowKind: "engineer" | "van" = "engineer",
 ): DemoEvent {
   return {
-    rowKind: "engineer",
+    rowKind,
     rowId: resourceId,
     day,
     kind: "service",
@@ -85,6 +86,7 @@ function scripted(): DemoEvent[] {
     },
     service("2026-12-08", DEMO_LEWIS, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"),
     service("2026-12-08", DEMO_CHRISTIAN, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"),
+    service("2026-12-08", DEMO_CRAFTER, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", "van"),
     service("2026-12-08", DEMO_PETER, "08:30", "10:00", 90, "Quay Leisure", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4"),
     {
       rowKind: "engineer",
@@ -128,6 +130,7 @@ function scripted(): DemoEvent[] {
     service("2026-12-10", DEMO_PETER, "09:00", "10:30", 90, "Peterborough Gym", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8"),
     service("2026-12-10", DEMO_LEWIS, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9"),
     service("2026-12-10", DEMO_CHRISTIAN, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9"),
+    service("2026-12-10", DEMO_CRAFTER, "11:00", "12:30", 90, "Training Station", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9", "van"),
     service("2026-12-10", DEMO_BEN, "11:30", "13:00", 90, "Coachcube", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10"),
     service("2026-12-10", DEMO_LEWIS, "13:00", "14:30", 90, "Gymequipment.co.uk", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11"),
     service("2026-12-10", DEMO_CHRISTIAN, "13:00", "14:30", 90, "Gymequipment.co.uk", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11"),

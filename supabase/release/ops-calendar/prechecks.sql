@@ -8,6 +8,9 @@ begin
   if to_regclass('svc.visits') is null or to_regclass('svc.visit_assignees') is null then
     raise exception 'PRECHECK FAILED: service visits are missing.';
   end if;
+  if to_regclass('svc.visit_vans') is null then
+    raise exception 'PRECHECK FAILED: service vans are missing. Apply 20261210090745_service_visit_vehicles.sql first.';
+  end if;
   if (
     select count(*)
     from pg_attribute

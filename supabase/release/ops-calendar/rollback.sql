@@ -1,5 +1,6 @@
 -- Rolls back 20261210120000_ops_schedule_calendar.sql.
--- Restores the weekday-only ops_schedule body. Bookings are not deleted.
+-- Restores public.ops_schedule from 20261210090745_service_visit_vehicles.sql.
+-- Service van rows stay. Bookings are not deleted.
 
 create or replace function public.ops_schedule(p_from date, p_to date)
 returns jsonb
@@ -111,6 +112,29 @@ begin
       ))
       from svc.visit_assignees a
       join svc.visits v on v.id = a.visit_id
+      join svc.sites s on s.id = v.site_id
+      where v.visit_on between p_from and p_to
+        and extract(isodow from v.visit_on) < 6
+    ), '[]'::jsonb);
+  end if;
+
+  if to_regclass('svc.visit_vans') is not null then
+    v_events := v_events || coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'rowKind', 'van',
+        'rowId', link.van_id,
+        'day', v.visit_on,
+        'kind', 'service',
+        'label', trim(both ' ' from concat(
+          'Service',
+          case when v.window_start is not null then ' ' || to_char(v.window_start, 'HH24:MI') else '' end,
+          ' · ',
+          s.customer_name
+        )),
+        'href', '/service/visits/' || v.id
+      ))
+      from svc.visit_vans link
+      join svc.visits v on v.id = link.visit_id
       join svc.sites s on s.id = v.site_id
       where v.visit_on between p_from and p_to
         and extract(isodow from v.visit_on) < 6
