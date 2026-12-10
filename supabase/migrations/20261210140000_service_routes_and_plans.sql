@@ -151,7 +151,8 @@ $$;
 
 revoke all on function svc.plan_cadence(text) from public, anon, authenticated;
 
--- Keeps the overlap warning from 20261128510000 and can attach one active plan.
+-- Starts from the van-aware save in 20261210090745 (svc.apply_visit_vans)
+-- and attaches one active plan. Does not replace public.ops_schedule.
 create or replace function public.service_visit_save(p_id uuid, p_payload jsonb)
 returns uuid
 language plpgsql
@@ -170,6 +171,7 @@ begin
     raise exception 'app: You cannot change service visits.';
   end if;
   v_id := public.service_visit_save_body(p_id, p_payload);
+  perform svc.apply_visit_vans(v_id, p_payload);
   if nullif(btrim(coalesce(p_payload->>'maintenancePlanId', '')), '') is not null then
     begin
       v_plan := (p_payload->>'maintenancePlanId')::uuid;

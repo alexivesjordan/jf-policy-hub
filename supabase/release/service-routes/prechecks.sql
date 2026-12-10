@@ -1,4 +1,4 @@
--- Read only. Run before 20261128800000_service_routes_and_plans.sql.
+-- Read only. Run before 20261210140000_service_routes_and_plans.sql.
 -- Expected: this block finishes with no exception.
 -- Expected rows: none (the checks raise on failure).
 -- svc.visits exists, svc.maintenance_plans does not, svc.visits.maintenance_plan_id does not,
