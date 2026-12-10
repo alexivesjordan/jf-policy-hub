@@ -116,18 +116,25 @@ begin
      and v_event->>'label' = 'Service 09:30 · Harbour Gym'
      and v_event->>'href' = '/service/visits/' || v_visit::text
      and v_event->>'rowKind' = 'engineer'
+     and v_event->>'startsAt' = '09:30'
+     and v_event->>'endsAt' = '11:00'
+     and v_event->>'durationMinutes' = '90'
+     and v_event->>'eventKey' = 'visit:' || v_visit::text
   then
     v_ok := v_ok + 1;
   else
     v_fail := v_fail + 1; v_notes := v_notes || ' office event ' || coalesce(v_event::text, 'null') || ';';
   end if;
-  if not exists (
+  if exists (
     select 1 from jsonb_array_elements(v_sched->'events') as item
     where item->>'href' = '/service/visits/' || v_weekend::text
+      and item->>'day' = '2026-12-12'
+      and item->>'startsAt' = '10:00'
+      and item->>'endsAt' = '11:00'
   ) then
     v_ok := v_ok + 1;
   else
-    v_fail := v_fail + 1; v_notes := v_notes || ' weekend shown;';
+    v_fail := v_fail + 1; v_notes := v_notes || ' weekend missing;';
   end if;
 
   reset role;
