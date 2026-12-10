@@ -59,7 +59,7 @@ describe("template expansion", () => {
   });
 
   it("matches the seeded template labels", () => {
-    const sql = readFileSync("supabase/migrations/20261129200000_hr_joiners_leavers.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261210130000_hr_joiners_leavers.sql", "utf8");
     for (const item of [...ONBOARDING_TEMPLATE, ...OFFBOARDING_TEMPLATE]) {
       expect(sql).toContain(item.label);
     }

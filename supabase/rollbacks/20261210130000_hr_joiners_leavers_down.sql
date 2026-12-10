@@ -1,6 +1,7 @@
 -- Reverse HR Pulse Phase 2a joiners and leavers.
 -- DESTRUCTIVE: copies checklist rows into backup tables, then drops the checklist tables
 -- and hr.employees.engineer_resource_id. Employee rows stay. The engineer link is removed.
+-- When the migration was applied from this file, it also removes version 20261210130000.
 -- New file only. Do not apply to production.
 
 drop table if exists hr.checklist_rollback_backup_items;
@@ -59,3 +60,6 @@ select
   (select count(*) from hr.checklist_rollback_backup_templates) as backed_up_templates,
   (select count(*) from hr.checklist_rollback_backup_checklists) as backed_up_checklists,
   (select count(*) from hr.checklist_rollback_backup_items) as backed_up_items;
+
+delete from supabase_migrations.schema_migrations
+where version = '20261210130000';

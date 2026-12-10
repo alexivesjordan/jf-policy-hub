@@ -25,7 +25,7 @@ export type TemplateItem = {
   fieldOnly?: boolean;
 };
 
-/** Kept in step with the seed in 20261129200000_hr_joiners_leavers.sql. */
+/** Kept in step with the seed in 20261210130000_hr_joiners_leavers.sql. */
 export const ONBOARDING_TEMPLATE: TemplateItem[] = [
   { label: "Contract issued", owner: "hr", offsetDays: 0, linkKind: "none" },
   { label: "Right to work checked", owner: "hr", offsetDays: 0, linkKind: "none" },

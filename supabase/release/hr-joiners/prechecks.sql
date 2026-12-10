@@ -1,4 +1,4 @@
--- Read only. Run before 20261129200000_hr_joiners_leavers.sql.
+-- Read only. Run before 20261210130000_hr_joiners_leavers.sql.
 -- Expected: employees, director check, workspace admin check, and ops.resources are present.
 -- Expected: checklist tables are absent, and hr.employees has no engineer_resource_id yet.
 -- New file only. Do not apply to production.
