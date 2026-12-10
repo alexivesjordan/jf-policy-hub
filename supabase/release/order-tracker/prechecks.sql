@@ -1,4 +1,4 @@
--- Read only. Run before 20261128900000_order_tracker.sql. Not for production.
+-- Read only. Run before 20261210130100_order_tracker.sql. Not for production.
 -- Expected result: installs, files, workspace_can, and qc_private are true, and trackers_absent is true.
 
 select
