@@ -61,10 +61,11 @@ export function ServiceBoardView({
   );
   const rows = useMemo(
     () => [
-      { id: null as string | null, name: "Unassigned" },
-      ...board.people.map((person) => ({ id: person.id, name: person.name })),
+      { id: null as string | null, name: "Unassigned", movable: true },
+      ...board.people.map((person) => ({ id: person.id, name: person.name, movable: true })),
+      ...board.vehicles.map((van) => ({ id: van.id, name: van.name, movable: false })),
     ],
-    [board.people],
+    [board.people, board.vehicles],
   );
   const byCell = useMemo(() => {
     const grouped = new Map<string, ServiceStop[]>();
@@ -147,7 +148,7 @@ export function ServiceBoardView({
             resourceId={row.id}
             stops={byCell.get(cellId(row.id, days[0]?.iso ?? board.from)) ?? []}
             conflicts={board.conflicts.filter((item) => item.resourceId === row.id && item.day === (days[0]?.iso ?? board.from))}
-            canEdit={board.canEdit && dragReady}
+            canEdit={board.canEdit && dragReady && row.movable}
           />
         ))}
       </div>
@@ -175,7 +176,7 @@ export function ServiceBoardView({
                       resourceId={row.id}
                       stops={byCell.get(cellId(row.id, day.iso)) ?? []}
                       conflicts={board.conflicts.filter((item) => item.resourceId === row.id && item.day === day.iso)}
-                      canEdit={board.canEdit && dragReady}
+                      canEdit={board.canEdit && dragReady && row.movable}
                       compact
                     />
                   </td>

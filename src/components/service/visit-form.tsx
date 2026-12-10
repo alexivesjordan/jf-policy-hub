@@ -14,11 +14,13 @@ const emptyLine = (kind: VisitLine["kind"]): VisitLine => ({ kind, sku: "", seri
 export function VisitForm({
   visit,
   people,
+  vans = [],
   canEdit,
   preset,
 }: {
   visit: ServiceVisit | null;
   people: ServicePerson[];
+  vans?: ServicePerson[];
   canEdit: boolean;
   preset?: { day?: string; personId?: string };
 }) {
@@ -42,6 +44,11 @@ export function VisitForm({
   const [assigneeIds, setAssigneeIds] = useState<string[]>(
     visit?.assignees.map((person) => person.id) ?? (preset?.personId ? [preset.personId] : []),
   );
+  const [vanIds, setVanIds] = useState<string[]>(visit?.vehicles.map((van) => van.id) ?? []);
+  const vehicleChoices = [...vans];
+  for (const van of visit?.vehicles ?? []) {
+    if (!vehicleChoices.some((choice) => choice.id === van.id)) vehicleChoices.push(van);
+  }
   const [lines, setLines] = useState<VisitLine[]>(visit?.lines.length ? visit.lines : [emptyLine("work")]);
   const [assets, setAssets] = useState<VisitAsset[]>(visit?.assets.length ? visit.assets : [{ make: "", model: "", serial: "" }]);
   const [pending, setPending] = useState(false);
@@ -53,7 +60,7 @@ export function VisitForm({
     return {
       customerName, addressLine1, addressLine2, city, postcode, contactName, contactPhone, contactEmail,
       visitType, notes, cin7OrderNumber, hubspotTicket, visitOn, windowStart, windowEnd, durationMinutes,
-      assigneeIds, lines, assets,
+      assigneeIds, vanIds, lines, assets,
     };
   }
 
@@ -216,6 +223,28 @@ export function VisitForm({
                   }}
                 />
                 <span>{person.name}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold">Vehicles</legend>
+        {vehicleChoices.length === 0 ? <p className="text-sm text-grey">No vehicles</p> : null}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {vehicleChoices.map((van) => (
+            <li key={van.id}>
+              <label className="flex min-h-11 items-center gap-2 rounded-2xl border border-line px-3">
+                <input
+                  type="checkbox"
+                  checked={vanIds.includes(van.id)}
+                  disabled={!canEdit}
+                  onChange={(event) => {
+                    setOverlap(null);
+                    setVanIds((current) => event.target.checked ? [...current, van.id] : current.filter((id) => id !== van.id));
+                  }}
+                />
+                <span>{van.name}</span>
               </label>
             </li>
           ))}
