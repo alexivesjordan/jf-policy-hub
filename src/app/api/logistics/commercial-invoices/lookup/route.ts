@@ -1,46 +1,33 @@
 import { z } from "zod";
 import { requireLogisticsApi } from "@/features/logistics/commercial-invoice/access";
-import { clientError } from "@/features/logistics/commercial-invoice/errors";
+import { clientError, stillAQuoteMessage } from "@/features/logistics/commercial-invoice/errors";
+import { readSalesSkippingProducts, withLocalCustoms } from "@/features/logistics/commercial-invoice/load-sales";
 import { buyerTaxFromHistory, customsFromRpc, ordersFromCin7 } from "@/features/logistics/commercial-invoice/prepare";
 import { orderNotFoundMessage, parseOrderNumberInputs, type OrderNumberInput } from "@/features/logistics/commercial-invoice/rules";
-import { cin7IsConnected, getCin7Client } from "@/lib/cin7/client";
+import { connectedCin7Get } from "@/lib/cin7/client";
 import type { Cin7Quote } from "@/lib/cin7/types";
 import { createClient } from "@/lib/supabase/server";
 
 const requestSchema = z.object({ orderNumbers: z.string().min(1).max(500) }).strict();
 
-async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-  const out = new Array<R>(items.length);
-  let cursor = 0;
-  async function worker() {
-    for (;;) {
-      const index = cursor;
-      cursor += 1;
-      if (index >= items.length) return;
-      out[index] = await fn(items[index]!);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
-  return out;
-}
-
 export async function POST(request: Request) {
   const gate = await requireLogisticsApi();
   if (gate.error) return Response.json({ error: gate.error }, { status: gate.status });
-  if (!cin7IsConnected()) return Response.json({ error: "Cin7 is not available." }, { status: 503 });
+  const get = connectedCin7Get({ maxWaitMs: 2_000 });
+  if (!get) return Response.json({ error: "Cin7 is not available." }, { status: 503 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Enter valid order numbers." }, { status: 400 });
   let inputs: OrderNumberInput[];
   try { inputs = parseOrderNumberInputs(parsed.data.orderNumbers); }
   catch (error) { return Response.json({ error: clientError(error, "Enter valid order numbers.") }, { status: 400 }); }
 
-  const client = getCin7Client();
   let quotes: Cin7Quote[];
   try {
-    quotes = await mapLimited(inputs, 3, async (entry) => {
-      const sale = await client.getQuote(entry.orderNumber);
+    const sales = await readSalesSkippingProducts(inputs.map((entry) => entry.orderNumber), get);
+    quotes = sales.map((sale, index) => {
+      const entry = inputs[index]!;
       if (!sale) throw new Error(orderNotFoundMessage(entry.typed, entry.orderNumber));
-      if (sale.usedQuoteLines) throw new Error(entry.orderNumber + " has no order lines.");
+      if (sale.quoteOnly || sale.usedQuoteLines) throw new Error(stillAQuoteMessage(entry.orderNumber));
       if (!sale.currency) throw new Error(entry.orderNumber + " has no currency.");
       if (!sale.buyerAddress) throw new Error(entry.orderNumber + " has no buyer address.");
       if (!sale.destinationCountry) throw new Error(entry.orderNumber + " has no destination country in Cin7.");
@@ -54,9 +41,17 @@ export async function POST(request: Request) {
   const skus = quotes.flatMap((sale) => sale.lines.map((line) => line.sku).filter((sku): sku is string => Boolean(sku)));
   const supabase = await createClient();
   const customs = await supabase.rpc("logistics_product_customs", { p_skus: skus });
+  if (customs.error) return Response.json({ error: "Could not load product customs." }, { status: 422 });
+  try {
+    quotes = await withLocalCustoms(quotes, customsFromRpc(customs.data), get);
+  } catch (error) {
+    const message = clientError(error, "Cin7 lookup failed.");
+    return Response.json({ error: message }, { status: 422 });
+  }
   // Issued history is not subtracted. A regeneration, and a second look at an
   // order that already has an invoice, must show the Cin7 ordered quantity.
-  const orders = ordersFromCin7(quotes, customsFromRpc(customs.data), []);
+  const customsRows = customsFromRpc(customs.data);
+  const orders = ordersFromCin7(quotes, customsRows, []);
   const customerName = orders[0]?.buyer.name ?? "";
   if (customerName) {
     const history = await supabase.schema("logistics").from("commercial_invoices")

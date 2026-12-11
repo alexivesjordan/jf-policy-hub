@@ -81,6 +81,48 @@ describe("Cin7 transport", () => {
     assert.deepEqual(waits, [0]);
   });
 
+  it("fails a long 429 wait instead of holding the request", async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const fetchImpl: Cin7Fetch = async () => {
+      calls += 1;
+      return response(429, { Exception: "slow down" }, { "retry-after": "60" });
+    };
+    await assert.rejects(
+      () => cin7Get({
+        accountId: account,
+        applicationKey: secret,
+        path: "product",
+        query: { ID: "product-1" },
+        fetchImpl,
+        throttle: { take: async () => undefined },
+        sleep: async (ms) => {
+          waits.push(ms);
+        },
+      }),
+      /Cin7 rate limit/,
+    );
+    assert.equal(calls, 1);
+    assert.deepEqual(waits, []);
+  });
+
+  it("does not sleep out a full minute when the caller asked to fail fast", async () => {
+    let clock = 0;
+    const waits: number[] = [];
+    const throttle = createCin7Throttle({
+      limit: 1,
+      windowMs: 60_000,
+      now: () => clock,
+      sleep: async (ms) => {
+        waits.push(ms);
+        clock += ms;
+      },
+    });
+    await throttle.take();
+    await assert.rejects(() => throttle.take(2_000), /Cin7 rate limit/);
+    assert.deepEqual(waits, []);
+  });
+
   it("waits once the minute window is full", async () => {
     let clock = 0;
     const waits: number[] = [];

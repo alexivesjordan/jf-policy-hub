@@ -6,7 +6,16 @@ import {
 } from "./rules";
 import type { Cin7Quote } from "@/lib/cin7/types";
 
-export type CustomsRow = { sku: string; hsCode: string | null; origin: string | null; netWeightKg: number | null };
+export type CustomsRow = {
+  sku: string;
+  hsCode: string | null;
+  origin: string | null;
+  netWeightKg: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  dimensionUnit?: string | null;
+};
 
 function asNumber(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -45,6 +54,10 @@ export function customsFromRpc(data: unknown): CustomsRow[] {
       hsCode: typeof item.hsCode === "string" ? item.hsCode : null,
       origin: typeof item.origin === "string" ? item.origin : null,
       netWeightKg: asNumber(item.netWeightKg),
+      length: asNumber(item.length),
+      width: asNumber(item.width),
+      height: asNumber(item.height),
+      dimensionUnit: typeof item.dimensionUnit === "string" ? item.dimensionUnit : null,
     }];
   });
 }

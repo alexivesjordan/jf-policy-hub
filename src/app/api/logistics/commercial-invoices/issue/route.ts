@@ -1,5 +1,6 @@
 import { requireLogisticsApi } from "@/features/logistics/commercial-invoice/access";
-import { clientError } from "@/features/logistics/commercial-invoice/errors";
+import { clientError, stillAQuoteMessage } from "@/features/logistics/commercial-invoice/errors";
+import { readSalesSkippingProducts, withLocalCustoms } from "@/features/logistics/commercial-invoice/load-sales";
 import { renderCommercialInvoicePdf } from "@/features/logistics/commercial-invoice/pdf";
 import { applyLineEdits, applyOptionalDdp, applyShipment, customsFromRpc, draftFromOrders, ordersFromCin7, withShipmentPence, type LineEdit } from "@/features/logistics/commercial-invoice/prepare";
 import { issueBodySchema, schemaIssuePaths } from "@/features/logistics/commercial-invoice/shipment-input";
@@ -8,7 +9,7 @@ import { inspectPallets } from "@/features/logistics/commercial-invoice/pallets"
 import { parseOrderNumbers, validateCommercialInvoice, type InvoiceDraft } from "@/features/logistics/commercial-invoice/rules";
 import { matchCustomsStatement, prepareCustomsStatement, rulesFromRows } from "@/features/logistics/commercial-invoice/statements";
 import type { Profile } from "@/lib/types";
-import { cin7IsConnected, getCin7Client } from "@/lib/cin7/client";
+import { connectedCin7Get } from "@/lib/cin7/client";
 import type { Cin7Quote } from "@/lib/cin7/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -70,7 +71,8 @@ export async function POST(request: Request) {
     }
   }
 
-  if (!cin7IsConnected()) return Response.json({ error: "Cin7 is not available." }, { status: 503 });
+  const get = connectedCin7Get({ maxWaitMs: 2_000 });
+  if (!get) return Response.json({ error: "Cin7 is not available." }, { status: 503 });
   let numbers: string[];
   try {
     numbers = parseOrderNumbers(input.orderNumbers.join(" "));
@@ -78,34 +80,33 @@ export async function POST(request: Request) {
     return Response.json({ error: clientError(error, "Enter valid order numbers.") }, { status: 400 });
   }
   const edits = input.lines.map((line) => ({ ...line, orderNumber: line.orderNumber.trim().toUpperCase() }));
-  const client = getCin7Client();
-  const quotes: Array<Cin7Quote | undefined> = [];
-  let cursor = 0;
+  let quotes: Cin7Quote[];
   try {
-    async function worker() {
-      for (;;) {
-        const index = cursor;
-        cursor += 1;
-        const number = numbers[index];
-        if (!number) return;
-        const sale = await client.getQuote(number);
-        if (!sale) throw new Error("Could not load " + number);
-        if (sale.usedQuoteLines) throw new Error(number + " has no order lines.");
-        quotes[index] = sale;
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(3, numbers.length) }, () => worker()));
+    const sales = await readSalesSkippingProducts(numbers, get);
+    quotes = sales.map((sale, index) => {
+      const number = numbers[index]!;
+      if (!sale) throw new Error("Could not load " + number);
+      if (sale.quoteOnly || sale.usedQuoteLines) throw new Error(stillAQuoteMessage(number));
+      return sale;
+    });
   } catch (error) {
     return Response.json({ error: clientError(error, "Cin7 lookup failed.") }, { status: 422 });
   }
-  const loaded = quotes.filter((sale): sale is Cin7Quote => sale != null);
-  if (loaded.some((sale) => !sale.currency || !sale.buyerAddress || sale.lines.some((line) => line.lineNet == null))) {
+  if (quotes.some((sale) => !sale.currency || !sale.buyerAddress || sale.lines.some((line) => line.lineNet == null))) {
     return Response.json({ error: "Price reconciliation is incomplete." }, { status: 422 });
   }
   const supabase = await createClient();
-  const skus = loaded.flatMap((sale) => sale.lines.map((line) => line.sku).filter((sku): sku is string => Boolean(sku)));
+  const skus = quotes.flatMap((sale) => sale.lines.map((line) => line.sku).filter((sku): sku is string => Boolean(sku)));
   const customs = await supabase.rpc("logistics_product_customs", { p_skus: skus });
-  const orders = applyLineEdits(ordersFromCin7(loaded, customsFromRpc(customs.data), []), edits as LineEdit[]);
+  if (customs.error) return Response.json({ error: "Could not load product customs." }, { status: 422 });
+  const customsRows = customsFromRpc(customs.data);
+  let loaded: Cin7Quote[];
+  try {
+    loaded = await withLocalCustoms(quotes, customsRows, get);
+  } catch (error) {
+    return Response.json({ error: clientError(error, "Cin7 lookup failed.") }, { status: 422 });
+  }
+  const orders = applyLineEdits(ordersFromCin7(loaded, customsRows, []), edits as LineEdit[]);
   const rules = rulesFromRows((await supabase.schema("logistics").from("customs_statement_rules").select("incoterm, destination_country, carrier, statement_text, extra_line, priority, active").eq("active", true)).data);
   const checked = inspectPallets(input.shipment?.palletLines ?? [], "issue");
   if (checked.problems.length) return Response.json({ error: "A dimension row is invalid.", details: checked.problems }, { status: 422 });

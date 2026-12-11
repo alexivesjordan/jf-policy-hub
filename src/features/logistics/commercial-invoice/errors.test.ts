@@ -5,7 +5,7 @@ const fallback = "Cin7 lookup failed.";
 
 describe("commercial invoice lookup errors", () => {
   it.each([
-    "SO-00871 has no order lines.",
+    "SO-00871 is still a quote in Cin7. Authorise the order first.",
     "SO-00871 has no currency.",
     "SO-00871 has no buyer address.",
     "SO-00871 has no destination country in Cin7.",
