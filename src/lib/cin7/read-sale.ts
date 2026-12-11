@@ -388,6 +388,18 @@ export function customsFromProduct(product: Record<string, unknown>): Cin7Produc
   };
 }
 
+/** Catalogue fields the daily product sync stores for install and service quotes. */
+export function catalogueFromProduct(product: Record<string, unknown>) {
+  const rawWeight = amount(product.Weight);
+  return {
+    ...customsFromProduct(product),
+    category: text(product.Category),
+    uom: text(product.UOM),
+    tilesPerPack: tilesPerPackFromProduct(product),
+    weightIgnored: weightKg(product) == null && rawWeight != null && rawWeight > 0,
+  };
+}
+
 function lineWithProduct(line: Cin7QuoteLine, product: Record<string, unknown>): Cin7QuoteLine {
   return {
     ...line,
@@ -552,29 +564,45 @@ export type CachedProductCustoms = {
   width?: number | null;
   height?: number | null;
   dimensionUnit?: string | null;
+  /** Cin7 Category. Present only when the daily sync stored install attributes. */
+  category?: string | null;
+  /** Cin7 UOM. Present only when the daily sync stored install attributes. */
+  uom?: string | null;
+  /** Tiles in a pack. Present only when the daily sync stored install attributes. */
+  tilesPerPack?: number | null;
+  /** A positive weight was not in kilograms. */
+  weightIgnored?: boolean;
+  /**
+   * True when this row was written by the product sync after install attributes existed.
+   * An older customs row is not a cache hit: category, UOM, and tiles-per-pack are still missing.
+   */
+  attributesSynced?: boolean;
 };
 
 /** Copy a local customs row onto each matching line. A missing SKU is left for Cin7. */
 export function applyCachedCustoms(quote: Cin7Quote, rows: CachedProductCustoms[]): Cin7Quote {
   if (!rows.length) return quote;
   const bySku = new Map(rows.map((row) => [row.sku, row]));
-  return {
-    ...quote,
-    lines: quote.lines.map((line) => {
-      const row = line.sku ? bySku.get(line.sku) : undefined;
-      if (!row) return line;
-      return {
-        ...line,
-        hsCode: row.hsCode,
-        originCountry: row.origin,
-        unitWeightKg: row.netWeightKg,
-        length: row.length ?? null,
-        width: row.width ?? null,
-        height: row.height ?? null,
-        dimensionUnit: row.dimensionUnit ?? null,
-      };
-    }),
-  };
+  let weightIgnored = quote.weightIgnored === true;
+  const lines = quote.lines.map((line) => {
+    const row = line.sku ? bySku.get(line.sku) : undefined;
+    if (!row) return line;
+    if (row.weightIgnored) weightIgnored = true;
+    return {
+      ...line,
+      hsCode: row.hsCode,
+      originCountry: row.origin,
+      unitWeightKg: row.netWeightKg,
+      length: row.length ?? null,
+      width: row.width ?? null,
+      height: row.height ?? null,
+      dimensionUnit: row.dimensionUnit ?? null,
+      ...(row.category !== undefined ? { cin7Category: row.category } : {}),
+      ...(row.uom !== undefined ? { uom: row.uom } : {}),
+      ...(row.tilesPerPack !== undefined ? { tilesPerPack: row.tilesPerPack } : {}),
+    };
+  });
+  return weightIgnored ? { ...quote, lines, weightIgnored: true } : { ...quote, lines };
 }
 
 /**

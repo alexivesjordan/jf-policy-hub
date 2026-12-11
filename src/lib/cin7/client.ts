@@ -2,9 +2,11 @@ import "server-only";
 
 import { Cin7RequestBlocked } from "@/lib/cin7/allowlist";
 import { createFixtureCin7Client } from "@/lib/cin7/fixture-adapter";
-import { readCin7BookingDetails, readCin7Sale, readCin7ServicePrefill } from "@/lib/cin7/read-sale";
+import { quoteProductsFromRpc, readSaleWithProductCache } from "@/lib/cin7/quote-cache";
+import { readCin7BookingDetails, readCin7ServicePrefill } from "@/lib/cin7/read-sale";
 import { cin7Get } from "@/lib/cin7/transport";
 import type { Cin7ReadClient } from "@/lib/cin7/types";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function credentials() {
   const accountId = process.env.CIN7_ACCOUNT_ID?.trim() ?? "";
@@ -16,6 +18,17 @@ function credentials() {
 /** True only when both server env vars are set. The values are not returned. */
 export function cin7IsConnected() {
   return credentials() !== null;
+}
+
+/** Fail a full Cin7 minute instead of holding an install quote open. */
+const QUOTE_MAX_WAIT_MS = 2_000;
+
+async function cachedQuoteProducts(skus: string[]) {
+  const admin = createAdminClient();
+  if (!admin || skus.length === 0) return [];
+  const { data, error } = await admin.rpc("logistics_product_customs", { p_skus: skus });
+  if (error) return [];
+  return quoteProductsFromRpc(data);
 }
 
 /**
@@ -30,7 +43,11 @@ export function getCin7Client(): Cin7ReadClient {
       throw new Cin7RequestBlocked("Cin7 blocked listing every sale. Look up one order number.");
     },
     async getQuote(id: string) {
-      return readCin7Sale(id, (path, query) => cin7Get({ ...keys, path, query }));
+      return readSaleWithProductCache(
+        id,
+        (path, query) => cin7Get({ ...keys, path, query, maxWaitMs: QUOTE_MAX_WAIT_MS }),
+        cachedQuoteProducts,
+      );
     },
   };
 }
