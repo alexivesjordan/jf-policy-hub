@@ -1,5 +1,9 @@
 /** Database and transport failures stay off the client. Known app messages do not. */
-const LOOKUP_FAILURE = /^(?:[A-Za-z0-9-]{1,40} has no (?:order lines|currency|buyer address|destination country in Cin7)|More than one Cin7 sale has that order number)\.$/;
+const LOOKUP_FAILURE = /^(?:[A-Za-z0-9-]{1,40} (?:has no (?:currency|buyer address|destination country in Cin7)|is still a quote in Cin7\. Authorise the order first)|More than one Cin7 sale has that order number)\.$/;
+
+export function stillAQuoteMessage(orderNumber: string) {
+  return orderNumber + " is still a quote in Cin7. Authorise the order first.";
+}
 
 export function clientError(error: unknown, fallback: string) {
   const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "";

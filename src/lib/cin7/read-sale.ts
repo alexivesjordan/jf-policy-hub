@@ -7,6 +7,24 @@ import type { Cin7Quote, Cin7QuoteLine } from "@/lib/cin7/types";
 
 export type Cin7Getter = (path: "sale" | "saleList" | "product" | "customer", query: Record<string, string>) => Promise<unknown>;
 
+export type Cin7SaleReadOptions = {
+  /** Customer reads already started for this request, keyed by CustomerID. */
+  customers?: Map<string, Promise<Record<string, unknown> | null>>;
+  /** Skip GET /product. Customs then come from the local cache, with one fallback read per missing SKU. */
+  skipProducts?: boolean;
+};
+
+export type Cin7ProductCustoms = {
+  sku: string | null;
+  hsCode: string | null;
+  originCountry: string | null;
+  netWeightKg: number | null;
+  length: number | null;
+  width: number | null;
+  height: number | null;
+  dimensionUnit: string | null;
+};
+
 const ORDER_NUMBER = /^[A-Za-z0-9-]{1,40}$/;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -349,12 +367,73 @@ function customerOf(body: unknown) {
   return list(root.Addresses).length > 0 || text(root.ID) ? root : null;
 }
 
+function positiveAmount(value: unknown) {
+  const parsed = amount(value);
+  if (parsed == null || parsed <= 0) return null;
+  return parsed;
+}
+
+/** HS code, origin, kilogram weight, and product dimensions from one Cin7 product. */
+export function customsFromProduct(product: Record<string, unknown>): Cin7ProductCustoms {
+  const unit = text(product.DimensionsUnits);
+  return {
+    sku: text(product.SKU),
+    hsCode: productHsCode(product),
+    originCountry: productOrigin(product),
+    netWeightKg: weightKg(product),
+    length: positiveAmount(product.Length),
+    width: positiveAmount(product.Width),
+    height: positiveAmount(product.Height),
+    dimensionUnit: unit ? unit.slice(0, 16) : null,
+  };
+}
+
+function lineWithProduct(line: Cin7QuoteLine, product: Record<string, unknown>): Cin7QuoteLine {
+  return {
+    ...line,
+    sku: text(product.SKU) ?? line.sku,
+    cin7Category: text(product.Category),
+    unitWeightKg: weightKg(product),
+    hsCode: productHsCode(product),
+    originCountry: productOrigin(product),
+    length: amount(product.Length),
+    width: amount(product.Width),
+    height: amount(product.Height),
+    dimensionUnit: text(product.DimensionsUnits),
+    uom: text(product.UOM),
+    tilesPerPack: tilesPerPackFromProduct(product),
+  };
+}
+
+function isOpenQuote(sale: Record<string, unknown>, fromQuote: boolean, pricedQuoteLines: number) {
+  if (!fromQuote) return false;
+  if (pricedQuoteLines > 0) return true;
+  const status = (text(sale.Status) ?? "").toUpperCase();
+  const quoteStatus = (text(record(sale.Quote)?.Status) ?? "").toUpperCase();
+  return status === "ESTIMATING" || status === "ESTIMATED" || quoteStatus === "DRAFT";
+}
+
+async function loadCustomer(
+  customerId: string | null,
+  get: Cin7Getter,
+  cache?: Map<string, Promise<Record<string, unknown> | null>>,
+) {
+  if (!customerId) return null;
+  const read = () => Promise.resolve(get("customer", { ID: customerId, Limit: "1" })).then(customerOf);
+  if (!cache) return read();
+  const existing = cache.get(customerId);
+  if (existing) return existing;
+  const pending = read();
+  cache.set(customerId, pending);
+  return pending;
+}
+
 /**
  * Sale list, one sale, its products, and the delivery postcode.
  * The postcode is sale.ShippingAddress.Postcode. Phone, email, and street
  * lines are not copied onto the quote.
  */
-export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Promise<Cin7Quote | null> {
+export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter, options?: Cin7SaleReadOptions): Promise<Cin7Quote | null> {
   const lookup = orderNumberOrId.trim();
   if (!lookup) return null;
 
@@ -385,55 +464,47 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Pr
     { beforeTax: amount(document?.TotalBeforeTax), includingTax: amount(document?.Total) },
   );
   const products = new Map<string, Record<string, unknown>>();
-  const productJobs = priced.flatMap((line) => {
-    const productId = text(line.ProductID);
-    const sku = text(line.SKU);
-    const key = productId ?? sku;
-    if (!key || products.has(key)) return [];
-    products.set(key, {});
-    const query: Record<string, string> = { Limit: "1", IncludeDeprecated: "true" };
-    if (productId) query.ID = productId;
-    else if (sku) query.Sku = sku;
-    return [{ key, query }];
-  });
-  let productCursor = 0;
-  async function loadProduct() {
-    for (;;) {
-      const index = productCursor;
-      productCursor += 1;
-      const job = productJobs[index];
-      if (!job) return;
-      products.set(job.key, productsOf(await get("product", job.query))[0] ?? {});
+  if (!options?.skipProducts) {
+    const productJobs = priced.flatMap((line) => {
+      const productId = text(line.ProductID);
+      const sku = text(line.SKU);
+      const key = productId ?? sku;
+      if (!key || products.has(key)) return [];
+      products.set(key, {});
+      const query: Record<string, string> = { Limit: "1", IncludeDeprecated: "true" };
+      if (productId) query.ID = productId;
+      else if (sku) query.Sku = sku;
+      return [{ key, query }];
+    });
+    let productCursor = 0;
+    async function loadProduct() {
+      for (;;) {
+        const index = productCursor;
+        productCursor += 1;
+        const job = productJobs[index];
+        if (!job) return;
+        products.set(job.key, productsOf(await get("product", job.query))[0] ?? {});
+      }
     }
+    await Promise.all(Array.from({ length: Math.min(3, productJobs.length) }, () => loadProduct()));
   }
-  await Promise.all(Array.from({ length: Math.min(3, productJobs.length) }, () => loadProduct()));
 
   const customerId = text(sale.CustomerID) ?? text(listed?.CustomerID);
-  const customer = customerId ? customerOf(await get("customer", { ID: customerId, Limit: "1" })) : null;
+  const customer = await loadCustomer(customerId, get, options?.customers);
   const delivered = deliveryChoice(customer, sale);
   const quoteLines: Cin7QuoteLine[] = priced.map((line, index) => {
     const productId = text(line.ProductID);
     const sku = text(line.SKU);
     const product = products.get(productId ?? sku ?? "") ?? {};
-    return {
-      sku: text(product.SKU) ?? sku,
+    return lineWithProduct({
+      sku,
       lineId: text(line.ID),
       productName: text(line.Name) ?? text(product.Name) ?? sku ?? "Item",
       category: null,
-      cin7Category: text(product.Category),
       productId,
       qty: amount(line.Quantity) ?? 0,
       lineNet: money.lineNets[index] ?? null,
-      unitWeightKg: weightKg(product),
-      hsCode: productHsCode(product),
-      originCountry: productOrigin(product),
-      length: amount(product.Length),
-      width: amount(product.Width),
-      height: amount(product.Height),
-      dimensionUnit: text(product.DimensionsUnits),
-      uom: text(product.UOM),
-      tilesPerPack: tilesPerPackFromProduct(product),
-    };
+    }, product);
   });
 
   const number = text(record(sale.Order)?.SaleOrderNumber) ?? text(listed?.OrderNumber) ?? lookup;
@@ -461,6 +532,7 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Pr
     additionalCharges: money.charges,
     specialInstructions: text(sale.ShippingNotes) ?? "",
     usedQuoteLines: fromQuote && quoteLines.length > 0,
+    quoteOnly: isOpenQuote(sale, fromQuote, quoteLines.length),
     taxStripped: money.taxStripped,
     moneyFlags: money.flags,
     weightIgnored: priced.some((line) => {
@@ -469,6 +541,88 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter): Pr
       return product != null && weightKg(product) == null && raw != null && raw > 0;
     }),
   };
+}
+
+export type CachedProductCustoms = {
+  sku: string;
+  hsCode: string | null;
+  origin: string | null;
+  netWeightKg: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  dimensionUnit?: string | null;
+};
+
+/** Copy a local customs row onto each matching line. A missing SKU is left for Cin7. */
+export function applyCachedCustoms(quote: Cin7Quote, rows: CachedProductCustoms[]): Cin7Quote {
+  if (!rows.length) return quote;
+  const bySku = new Map(rows.map((row) => [row.sku, row]));
+  return {
+    ...quote,
+    lines: quote.lines.map((line) => {
+      const row = line.sku ? bySku.get(line.sku) : undefined;
+      if (!row) return line;
+      return {
+        ...line,
+        hsCode: row.hsCode,
+        originCountry: row.origin,
+        unitWeightKg: row.netWeightKg,
+        length: row.length ?? null,
+        width: row.width ?? null,
+        height: row.height ?? null,
+        dimensionUnit: row.dimensionUnit ?? null,
+      };
+    }),
+  };
+}
+
+/**
+ * One GET /product per product that has no local customs row.
+ * The same product on several orders is read once.
+ */
+export async function attachUncachedProducts(quotes: Cin7Quote[], cachedSkus: ReadonlySet<string>, get: Cin7Getter) {
+  const jobs: { key: string; query: Record<string, string> }[] = [];
+  const seen = new Set<string>();
+  for (const quote of quotes) {
+    for (const line of quote.lines) {
+      const sku = line.sku?.trim() || null;
+      if (sku && cachedSkus.has(sku)) continue;
+      const key = line.productId ?? sku;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const query: Record<string, string> = { Limit: "1", IncludeDeprecated: "true" };
+      if (line.productId) query.ID = line.productId;
+      else query.Sku = sku as string;
+      jobs.push({ key, query });
+    }
+  }
+  const products = new Map<string, Record<string, unknown>>();
+  let cursor = 0;
+  async function worker() {
+    for (;;) {
+      const index = cursor;
+      cursor += 1;
+      const job = jobs[index];
+      if (!job) return;
+      products.set(job.key, productsOf(await get("product", job.query))[0] ?? {});
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, () => worker()));
+  if (products.size === 0) return quotes;
+  return quotes.map((quote) => {
+    let weightIgnored = quote.weightIgnored === true;
+    const lines = quote.lines.map((line) => {
+      const sku = line.sku?.trim() || null;
+      if (sku && cachedSkus.has(sku)) return line;
+      const product = products.get(line.productId ?? sku ?? "");
+      if (!product) return line;
+      const raw = amount(product.Weight);
+      if (weightKg(product) == null && raw != null && raw > 0) weightIgnored = true;
+      return lineWithProduct(line, product);
+    });
+    return { ...quote, lines, weightIgnored };
+  });
 }
 
 /** Site address and contact for the install record. Not copied onto the priced quote. */

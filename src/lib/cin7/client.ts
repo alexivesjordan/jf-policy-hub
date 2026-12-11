@@ -43,10 +43,10 @@ export async function loadCin7ServicePrefill(orderNumber: string) {
 }
 
 /** Allowlisted GET for the landed-cost purchase reader. Null when Cin7 is not connected. */
-export function connectedCin7Get() {
+export function connectedCin7Get(options?: { maxWaitMs?: number }) {
   const keys = credentials();
   if (!keys) return null;
-  return (path: string, query: Record<string, string>) => cin7Get({ ...keys, path, query });
+  return (path: string, query: Record<string, string>) => cin7Get({ ...keys, path, query, maxWaitMs: options?.maxWaitMs });
 }
 
 /** Address and contact for the install record. Null when Cin7 is not connected. */

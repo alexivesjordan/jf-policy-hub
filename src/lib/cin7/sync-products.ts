@@ -1,5 +1,6 @@
 import "server-only";
 
+import { customsFromProduct } from "@/lib/cin7/read-sale";
 import { cin7Get } from "@/lib/cin7/transport";
 
 export type SkuSyncRow = {
@@ -10,8 +11,20 @@ export type SkuSyncRow = {
   cin7_uom: string | null;
 };
 
+export type ProductCustomsSyncRow = {
+  sku: string;
+  hs_code: string | null;
+  country_of_origin: string | null;
+  net_weight_kg: number | null;
+  length: number | null;
+  width: number | null;
+  height: number | null;
+  dimension_unit: string | null;
+};
+
 type SyncTarget = {
   upsert(rows: SkuSyncRow[]): Promise<void>;
+  upsertCustoms?(rows: ProductCustomsSyncRow[]): Promise<void>;
 };
 
 const PAGE_SIZE = 500;
@@ -28,6 +41,8 @@ function text(value: unknown) {
 /**
  * Page through every product, including deprecated. Does not log payloads.
  * About 4,580 products at 500 per page is 10 GET /product calls, inside the 60/min limit.
+ * Customs fields (HS code, origin, kilogram weight, dimensions) are written with the catalogue
+ * so a commercial invoice does not call Cin7 once per SKU.
  */
 export async function syncCin7Products(target: SyncTarget) {
   const accountId = process.env.CIN7_ACCOUNT_ID?.trim() ?? "";
@@ -54,11 +69,13 @@ export async function syncCin7Products(target: SyncTarget) {
     const reported = root?.Total;
     if (typeof reported === "number" && Number.isFinite(reported)) total = reported;
     const rows: SkuSyncRow[] = [];
+    const customs: ProductCustomsSyncRow[] = [];
     for (const item of list) {
       const product = record(item);
       if (!product) continue;
       const sku = text(product.SKU);
       if (!sku) continue;
+      const measured = customsFromProduct(product);
       rows.push({
         sku,
         product_name: text(product.Name) ?? sku,
@@ -66,10 +83,21 @@ export async function syncCin7Products(target: SyncTarget) {
         cin7_product_id: text(product.ID),
         cin7_uom: text(product.UOM),
       });
+      customs.push({
+        sku,
+        hs_code: measured.hsCode,
+        country_of_origin: measured.originCountry,
+        net_weight_kg: measured.netWeightKg,
+        length: measured.length,
+        width: measured.width,
+        height: measured.height,
+        dimension_unit: measured.dimensionUnit,
+      });
     }
     if (rows.length > 0) {
       for (let index = 0; index < rows.length; index += 200) {
         await target.upsert(rows.slice(index, index + 200));
+        if (target.upsertCustoms) await target.upsertCustoms(customs.slice(index, index + 200));
       }
     }
     products += rows.length;

@@ -8,9 +8,16 @@ const saleId = "11111111-1111-4111-8111-111111111111";
 const customerId = "22222222-2222-4222-8222-222222222222";
 const productId = "33333333-3333-4333-8333-333333333333";
 
-const fixture = vi.hoisted(() => ({ country: "Latvia", withAddress: true }));
+const fixture = vi.hoisted(() => ({
+  country: "Latvia",
+  withAddress: true,
+  quote: false,
+  customs: [] as unknown[],
+  calls: [] as string[],
+}));
 
 const latviaGet: Cin7Getter = async (path, query) => {
+  fixture.calls.push(path);
   if (path === "saleList") {
     const number = query.Search ?? "";
     return { SaleList: [{ SaleID: saleId, OrderNumber: number, CustomerID: customerId }] };
@@ -26,7 +33,15 @@ const latviaGet: Cin7Getter = async (path, query) => {
       Currency: "EUR",
       BillingAddress: address,
       ShippingAddress: address,
-      Order: {
+      Status: fixture.quote ? "ESTIMATING" : "ORDERED",
+      Quote: fixture.quote ? {
+        Status: "DRAFT",
+        Lines: [{ ID: "line-1", ProductID: productId, SKU: "JF-EX1", Name: "Gym bench", Quantity: 1, Price: 10, Tax: 0, Total: 10 }],
+        TotalBeforeTax: 10,
+        Tax: 0,
+        Total: 10,
+      } : undefined,
+      Order: fixture.quote ? { Lines: [] } : {
         SaleOrderNumber: "SO-00871",
         Lines: [{ ID: "line-1", ProductID: productId, SKU: "JF-EX1", Name: "Gym bench", Quantity: 1, Price: 10, Tax: 0, Total: 10 }],
         TotalBeforeTax: 10,
@@ -46,18 +61,12 @@ vi.mock("@/features/logistics/commercial-invoice/access", () => ({
 
 vi.mock("@/lib/cin7/client", () => ({
   cin7IsConnected: () => true,
-  getCin7Client: () => ({
-    listQuotes: async () => [],
-    getQuote: async (id: string) => {
-      const { readCin7Sale } = await import("@/lib/cin7/read-sale");
-      return readCin7Sale(id, latviaGet);
-    },
-  }),
+  connectedCin7Get: () => latviaGet,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    rpc: async () => ({ data: [] }),
+    rpc: async () => ({ data: fixture.customs, error: null }),
     schema: () => ({
       from: () => ({
         select: () => ({
@@ -86,6 +95,9 @@ describe("commercial invoice Cin7 lookup", () => {
   beforeEach(() => {
     fixture.country = "Latvia";
     fixture.withAddress = true;
+    fixture.quote = false;
+    fixture.customs = [];
+    fixture.calls = [];
   });
 
   it("returns 200 with destination country LV for 00871 and SO-00871", async () => {
@@ -108,6 +120,23 @@ describe("commercial invoice Cin7 lookup", () => {
     const response = await lookup("SO-00871");
     expect(response.status).toBe(422);
     expect(await response.json()).toEqual({ error: "SO-00871 has no buyer address." });
+  });
+
+  it("says when the sale is still a quote", async () => {
+    fixture.quote = true;
+    const response = await lookup("01435");
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: "SO-01435 is still a quote in Cin7. Authorise the order first." });
+    expect(fixture.calls.includes("product")).toBe(false);
+  });
+
+  it("does not call Cin7 for a SKU already in product customs", async () => {
+    fixture.customs = [{ sku: "JF-EX1", hsCode: "9506919000", origin: "ES", netWeightKg: 12, length: 80, width: 40, height: 30, dimensionUnit: "cm" }];
+    const response = await lookup("SO-00871");
+    expect(response.status).toBe(200);
+    const body = await response.json() as { orders: InvoiceOrder[] };
+    expect(body.orders[0]?.lines[0]).toMatchObject({ hsCode: "9506919000", originCountry: "ES", unitWeightKg: 12 });
+    expect(fixture.calls.includes("product")).toBe(false);
   });
 
   it("says when Cin7 has no destination country", async () => {

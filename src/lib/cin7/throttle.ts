@@ -12,7 +12,7 @@ export function createCin7Throttle(options?: {
   const stamps: number[] = [];
   let chain: Promise<void> = Promise.resolve();
 
-  async function take() {
+  async function take(maxWaitMs?: number) {
     const run = chain.then(async () => {
       for (;;) {
         const time = now();
@@ -21,7 +21,11 @@ export function createCin7Throttle(options?: {
           stamps.push(time);
           return;
         }
-        await sleep(stamps[0] + windowMs - time + 5);
+        const wait = stamps[0] + windowMs - time + 5;
+        if (maxWaitMs != null && wait > maxWaitMs) {
+          throw new Error("Cin7 rate limit. Try again in a minute.");
+        }
+        await sleep(wait);
       }
     });
     chain = run.then(

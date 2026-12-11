@@ -10,6 +10,9 @@ export type Cin7Fetch = (input: string, init: { method: "GET"; headers: Record<s
 
 const sharedThrottle = createCin7Throttle();
 
+/** A Retry-After longer than this fails the request instead of holding it open. */
+const MAX_429_WAIT_MS = 2_000;
+
 function statusMessage(status: number, path: string) {
   if (status === 401 || status === 403) return "Cin7 rejected the API credentials.";
   if (status === 404) return `Cin7 has no ${path} for that id.`;
@@ -27,7 +30,9 @@ export async function cin7Get(options: {
   path: string;
   query?: Record<string, string>;
   fetchImpl?: Cin7Fetch;
-  throttle?: { take(): Promise<void> };
+  throttle?: { take(maxWaitMs?: number): Promise<void> };
+  /** When set, a full Cin7 window fails instead of sleeping past this many milliseconds. */
+  maxWaitMs?: number;
   sleep?: (ms: number) => Promise<void>;
   baseUrl?: string;
 }): Promise<unknown> {
@@ -45,7 +50,7 @@ export async function cin7Get(options: {
   };
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
-    await throttle.take();
+    await throttle.take(options.maxWaitMs);
     const response = await fetchImpl(url.toString(), {
       method: "GET",
       headers,
@@ -53,9 +58,11 @@ export async function cin7Get(options: {
     });
     if (response.status === 429 && attempt < 3) {
       const retryAfter = Number(response.headers.get("retry-after"));
-      const wait = Number.isFinite(retryAfter) && retryAfter >= 0 ? Math.min(retryAfter * 1000, 60_000) : 1000 * 2 ** attempt;
-      await sleep(wait);
-      continue;
+      const wait = Number.isFinite(retryAfter) && retryAfter >= 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;
+      if (wait <= MAX_429_WAIT_MS) {
+        await sleep(wait);
+        continue;
+      }
     }
     if (!response.ok) throw new Error(statusMessage(response.status, checked.path));
     try {

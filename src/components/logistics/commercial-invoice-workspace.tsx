@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { commercialInvoiceFileName } from "@/features/logistics/commercial-invoice/filename";
+import { friendlyFetchError, LOOKUP_NETWORK_ERROR } from "@/features/logistics/commercial-invoice/lookup-error";
 import { dimensionCounts, inspectPallets, palletGrossKg } from "@/features/logistics/commercial-invoice/pallets";
 import { CUSTOMS_STATEMENTS } from "@/features/logistics/commercial-invoice/seller";
 import { applyBuyerVat, matchCustomsStatement, type StatementRule } from "@/features/logistics/commercial-invoice/statements";
@@ -105,7 +106,7 @@ export function CommercialInvoiceWorkspace({
     } catch (err) {
       if (seq !== lookupSeq.current) return;
       setDraft(null);
-      setError(err instanceof Error ? err.message : "Order lookup failed.");
+      setError(friendlyFetchError(err, "Order lookup failed.", LOOKUP_NETWORK_ERROR));
     } finally {
       if (seq === lookupSeq.current) setWorking(null);
     }
@@ -162,7 +163,7 @@ export function CommercialInvoiceWorkspace({
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The PDF could not be generated.");
+      setError(friendlyFetchError(err, "The PDF could not be generated.", "The preview could not be completed, please try again."));
     } finally {
       setWorking(null);
     }
@@ -205,7 +206,7 @@ export function CommercialInvoiceWorkspace({
         setError("Issued " + json.number + " but the PDF could not be downloaded.");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That invoice could not be saved.");
+      setError(friendlyFetchError(err, "That invoice could not be saved.", "The invoice could not be saved, please try again."));
     } finally {
       setWorking(null);
     }

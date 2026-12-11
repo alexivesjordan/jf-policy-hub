@@ -63,6 +63,8 @@ export type Cin7Quote = {
   lines: Cin7QuoteLine[];
   /** Order lines were empty, so quote lines were used. */
   usedQuoteLines?: boolean;
+  /** No authorised order lines. A commercial invoice has to wait for Cin7 to authorise the order. */
+  quoteOnly?: boolean;
   /** A positive weight was ignored because it was not in kilograms. */
   weightIgnored?: boolean;
   /** Additional charges from the same Order or Quote section as the lines. Ex VAT. */
