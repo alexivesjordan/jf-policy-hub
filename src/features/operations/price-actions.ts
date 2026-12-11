@@ -369,18 +369,29 @@ async function withLiveCategories(lines: ReviewLine[]) {
   if (!admin || !accountId || !applicationKey) return lines;
   const skus = lines.map((line) => line.sku).filter(Boolean);
   const { data } = skus.length ? await admin.rpc("orbit_sku_effort_for_pricing", { p_skus: skus }) : { data: [] };
-  const known = new Set((Array.isArray(data) ? data : []).map((row) => String((row as { sku?: string }).sku ?? "")));
+  const effortKnown = new Set((Array.isArray(data) ? data : []).map((row) => String((row as { sku?: string }).sku ?? "")));
+  const known = new Set(effortKnown);
+  for (const line of lines) {
+    if (line.sku && line.category) known.add(line.sku);
+  }
   const filled = await fillMissingSkuCategories(lines, known, (productId) =>
     cin7Get({
       accountId,
       applicationKey,
       path: "product",
       query: { ID: productId, Limit: "1", IncludeDeprecated: "true" },
+      maxWaitMs: 2_000,
     }),
   );
-  if (filled.found.length > 0) {
+  const remembered = lines.flatMap((line) => {
+    if (!line.sku || !line.category || effortKnown.has(line.sku)) return [];
+    if (filled.found.some((hit) => hit.sku === line.sku)) return [];
+    return [{ sku: line.sku, name: line.description || line.sku, category: line.category, productId: line.productId || null }];
+  });
+  const found = [...filled.found, ...remembered];
+  if (found.length > 0) {
     await admin.rpc("orbit_sync_sku_effort", {
-      p_rows: filled.found.map((hit) => ({
+      p_rows: found.map((hit) => ({
         sku: hit.sku,
         product_name: hit.name,
         cin7_category: hit.category,

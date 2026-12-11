@@ -1,6 +1,6 @@
 import "server-only";
 
-import { customsFromProduct } from "@/lib/cin7/read-sale";
+import { catalogueFromProduct } from "@/lib/cin7/read-sale";
 import { cin7Get } from "@/lib/cin7/transport";
 
 export type SkuSyncRow = {
@@ -20,6 +20,10 @@ export type ProductCustomsSyncRow = {
   width: number | null;
   height: number | null;
   dimension_unit: string | null;
+  category: string | null;
+  uom: string | null;
+  tiles_per_pack: number | null;
+  weight_ignored: boolean;
 };
 
 type SyncTarget = {
@@ -41,8 +45,8 @@ function text(value: unknown) {
 /**
  * Page through every product, including deprecated. Does not log payloads.
  * About 4,580 products at 500 per page is 10 GET /product calls, inside the 60/min limit.
- * Customs fields (HS code, origin, kilogram weight, dimensions) are written with the catalogue
- * so a commercial invoice does not call Cin7 once per SKU.
+ * Customs and install attributes (category, UOM, kilogram weight, dimensions, tiles per pack)
+ * are written with the catalogue so a quote does not call Cin7 once per SKU.
  */
 export async function syncCin7Products(target: SyncTarget) {
   const accountId = process.env.CIN7_ACCOUNT_ID?.trim() ?? "";
@@ -75,13 +79,13 @@ export async function syncCin7Products(target: SyncTarget) {
       if (!product) continue;
       const sku = text(product.SKU);
       if (!sku) continue;
-      const measured = customsFromProduct(product);
+      const measured = catalogueFromProduct(product);
       rows.push({
         sku,
         product_name: text(product.Name) ?? sku,
-        cin7_category: text(product.Category),
+        cin7_category: measured.category,
         cin7_product_id: text(product.ID),
-        cin7_uom: text(product.UOM),
+        cin7_uom: measured.uom,
       });
       customs.push({
         sku,
@@ -92,6 +96,10 @@ export async function syncCin7Products(target: SyncTarget) {
         width: measured.width,
         height: measured.height,
         dimension_unit: measured.dimensionUnit,
+        category: measured.category,
+        uom: measured.uom,
+        tiles_per_pack: measured.tilesPerPack,
+        weight_ignored: measured.weightIgnored,
       });
     }
     if (rows.length > 0) {
