@@ -56,6 +56,23 @@ export async function readOwnerSettings() {
   return data.pricing_settings;
 }
 
+export async function listInstallNotifyPeople() {
+  try {
+    const data = await rpc<unknown>("install_notify_people");
+    if (!Array.isArray(data)) return [];
+    return data.flatMap((row) => {
+      if (!row || typeof row !== "object") return [];
+      const item = row as { id?: unknown; name?: unknown; selected?: unknown };
+      const id = String(item.id ?? "");
+      const name = String(item.name ?? "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !name) return [];
+      return [{ id, name, selected: item.selected === true }];
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function readTerms() {
   return rpc<TermsVersion | null>("orbit_read_terms");
 }

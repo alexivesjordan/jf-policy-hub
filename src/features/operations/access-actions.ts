@@ -12,6 +12,8 @@ import { hashPulseToken } from "@/lib/pulse/token-hash";
 import { createTokenLink } from "@/lib/pulse/tokens";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { messageFromError } from "@/lib/errors";
+import { accessFormFromData } from "@/lib/installs/access-form-answers";
+import { notifyAccessCompleted } from "@/lib/installs/notify-install";
 import type { ActionState } from "@/lib/action-state";
 
 export async function createAccessLink(_state: ActionState, formData: FormData): Promise<ActionState & { path?: string }> {
@@ -50,6 +52,8 @@ export async function submitAccessForm(_state: ActionState, formData: FormData):
       return { ok: false, message: "Tick the terms box after you have read the charges." };
     }
     if (!install.submitted && !name) return { ok: false, message: "Add your name." };
+    const parsed = install.submitted ? null : accessFormFromData(formData);
+    if (parsed && !parsed.ok) return { ok: false, message: parsed.message };
     const files = [
       ...formData.getAll("photos"),
       ...formData.getAll("videos"),
@@ -66,12 +70,16 @@ export async function submitAccessForm(_state: ActionState, formData: FormData):
     const headerList = await headers();
     const saved = await admin.rpc("install_save_access", {
       p_token_hash: hash,
-      p_answers: install.submitted ? null : answersFrom(formData),
+      p_answers: parsed?.ok ? parsed.answers : null,
       p_media_ids: media,
       p_accepted_name: name,
       p_user_agent: headerList.get("user-agent"),
     });
     if (saved.error) return { ok: false, message: messageFromError(saved.error, "Could not save the form.") };
+    const receipt = saved.data as { firstSubmit?: boolean } | null;
+    if (receipt?.firstSubmit && parsed?.ok) {
+      await notifyAccessCompleted(install.install_id, parsed.answers, name);
+    }
     return { ok: true, message: "Access details received. You can use this link again to add photos or videos." };
   }
 
@@ -83,7 +91,9 @@ export async function submitAccessForm(_state: ActionState, formData: FormData):
   if (!name) return { ok: false, message: "Add your name." };
   const jobId = (preview.data as { job_id: string; terms: { id: string } | null }).job_id;
   const termsId = (preview.data as { terms: { id: string } | null }).terms?.id ?? null;
-  const answers = answersFrom(formData);
+  const parsed = accessFormFromData(formData);
+  if (!parsed.ok) return parsed;
+  const answers = parsed.answers;
 
   const media = mediaIdsFrom(formData);
   const files = formData.getAll("photos").filter((item): item is File => item instanceof File && item.size > 0);
@@ -207,29 +217,3 @@ async function storedObjectHead(admin: NonNullable<ReturnType<typeof createAdmin
   }
 }
 
-function answersFrom(formData: FormData) {
-  return {
-    groundFloor: formData.get("groundFloor") === "yes",
-    floorNumber: numberOrNull(formData.get("floorNumber")),
-    hasLift: formData.get("hasLift") === "yes",
-    levelStepFree: formData.get("levelStepFree") === "yes",
-    doubleDoorsOrClear: formData.get("doubleDoors") === "yes",
-    openingWidthMm: numberOrNull(formData.get("openingWidth")),
-    openingHeightMm: numberOrNull(formData.get("openingHeight")),
-    tailLiftAdjacent: formData.get("tailLift") === "yes",
-    dropZone: String(formData.get("dropZone") ?? "").trim() || null,
-    startAtEight: formData.get("startAtEight") === "yes",
-    roomClear: formData.get("roomClear") === "yes",
-    floorFinished: formData.get("floorFinished") === "yes",
-    townCentre: formData.get("townCentre") === "yes",
-    siteHoursStart: String(formData.get("hoursStart") ?? "08:00"),
-    siteHoursEnd: String(formData.get("hoursEnd") ?? "17:00"),
-  };
-}
-
-function numberOrNull(value: FormDataEntryValue | null) {
-  const text = String(value ?? "").trim();
-  if (!text) return null;
-  const parsed = Number(text);
-  return Number.isFinite(parsed) ? parsed : null;
-}

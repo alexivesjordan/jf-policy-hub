@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AccessAnswerSummary } from "@/components/access-summary";
 import { MediaGallery } from "@/components/access-form";
 import { Banner, Button, Field, Input } from "@/components/pulse/ui";
 import { copyInstallAccessLink, resendInstallAccess, setInstallContactEmail } from "@/features/sales/install-actions";
-import { accessChip, orderedAnswers } from "@/lib/installs/access-ui";
+import { accessChip } from "@/lib/installs/access-ui";
 
 export function InstallAccessPanel({ install }: { install: Record<string, unknown> }) {
   const access = install.access && typeof install.access === "object" ? install.access as {
@@ -30,7 +31,7 @@ export function InstallAccessPanel({ install }: { install: Record<string, unknow
       {notEmailed ? <p className="text-sm">Access form not emailed</p> : null}
       {needsEmail && !closedInstall(install.status) ? <EmailPrompt installId={String(install.id ?? "")} /> : null}
       <LinkActions installId={String(install.id ?? "")} allowResend={!closedInstall(install.status)} />
-      <Answers answers={access?.answers ?? null} />
+      <AccessAnswerSummary answers={access?.answers ?? null} />
       <MediaGallery media={access?.media ?? []} />
     </section>
   );
@@ -125,17 +126,3 @@ function LinkActions({ installId, allowResend }: { installId: string; allowResen
   );
 }
 
-function Answers({ answers }: { answers: Record<string, unknown> | null }) {
-  const rows = orderedAnswers(answers);
-  if (rows.length === 0) return null;
-  return (
-    <dl className="space-y-2 text-sm">
-      {rows.map((row) => (
-        <div key={row.key} className="flex justify-between gap-3">
-          <dt className="text-grey">{row.label}</dt>
-          <dd className="text-right font-semibold">{row.text}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}

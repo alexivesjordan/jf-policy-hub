@@ -38,7 +38,12 @@ describe("non-production email", () => {
 
   it("redirects a preview send and does not use the customer address as the recipient", async () => {
     let delivered = "";
-    const harness = io({ RESEND_API_KEY: "re_test", VERCEL_ENV: "preview", EMAIL_REDIRECT_TO: "qa@jordanfitness.com" });
+    const harness = io({
+      RESEND_API_KEY: "re_test",
+      VERCEL_ENV: "preview",
+      EMAIL_REDIRECT_TO: "qa@jordanfitness.com",
+      EMAIL_ALLOWLIST: "qa@jordanfitness.com",
+    });
     harness.fetch = async (_url, init) => {
       delivered = String(init?.body ?? "");
       return new Response(JSON.stringify({ id: "email_1" }), { status: 200 });
@@ -54,5 +59,45 @@ describe("non-production email", () => {
     expect(result.status).toBe("redirected");
     expect(delivered).toContain("qa@jordanfitness.com");
     expect(delivered).not.toContain("customer@example.com");
+  });
+
+  it("does not call Resend outside production when the redirect is not allowlisted", async () => {
+    let calls = 0;
+    const harness = io({
+      RESEND_API_KEY: "re_test",
+      VERCEL_ENV: "preview",
+      EMAIL_REDIRECT_TO: "not-allowlisted@example.com",
+    });
+    harness.fetch = async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ id: "should-not-send" }), { status: 200 });
+    };
+    const result = await sendPulseEmail({
+      to: "customer@example.com",
+      subject: "Your install for Harbour Gym is now booked!",
+      template: "install_booked_sales",
+      text: "Hello",
+      html: "<p>Hello</p>",
+    }, harness);
+    expect(result.status).toBe("logged");
+    expect(calls).toBe(0);
+  });
+
+  it("sends to the real recipient in production without an allowlist", async () => {
+    let delivered = "";
+    const harness = io({ RESEND_API_KEY: "re_live", VERCEL_ENV: "production" });
+    harness.fetch = async (_url, init) => {
+      delivered = String(init?.body ?? "");
+      return new Response(JSON.stringify({ id: "email_prod" }), { status: 200 });
+    };
+    const result = await sendPulseEmail({
+      to: "rep@example.com",
+      subject: "Your install for Harbour Gym is now booked!",
+      template: "install_booked_sales",
+      text: "Hello",
+      html: "<p>Hello</p>",
+    }, harness);
+    expect(result.status).toBe("sent");
+    expect(delivered).toContain("rep@example.com");
   });
 });

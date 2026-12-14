@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { AccessAnswerSummary } from "@/components/access-summary";
 import { Banner, Button, Field, Input } from "@/components/pulse/ui";
 import { CHARGES_HEADING, TermsAcceptBox } from "@/components/terms-accept";
 import { submitAccessForm } from "@/features/operations/access-actions";
-import { basisText, orderedAnswers } from "@/lib/installs/access-ui";
+import { ACCESS_COPY, accessFormFromData } from "@/lib/installs/access-form-answers";
+import { basisText } from "@/lib/installs/access-ui";
 
 type Line = { label?: string; rate?: number; unit?: string; basis?: string; mileage?: number };
 type SavedMedia = { id: string; url?: string | null; mime?: string | null; kind?: string | null };
@@ -20,15 +22,18 @@ export function AccessForm({
   lines,
   submitted = false,
   saved = null,
+  initialStart = "yes",
 }: {
   token: string;
   versionLabel: string;
   lines: Line[];
   submitted?: boolean;
   saved?: Saved | null;
+  initialStart?: "yes" | "no";
 }) {
   const [state, action, pending] = useActionState(submitAccessForm, null);
   const [sent, setSent] = useState<Saved | null>(saved);
+  const [startAtEight, setStartAtEight] = useState<"yes" | "no">(initialStart);
   const done = submitted || state?.ok;
 
   if (done) {
@@ -47,13 +52,11 @@ export function AccessForm({
       className="space-y-5"
       onSubmit={(event) => {
         const data = new FormData(event.currentTarget);
+        const parsed = accessFormFromData(data);
+        if (!parsed.ok) return;
         setSent({
           acceptedName: String(data.get("acceptedName") ?? ""),
-          answers: {
-            groundFloor: data.get("groundFloor"),
-            floorNumber: data.get("floorNumber"),
-            dropZone: data.get("dropZone"),
-          },
+          answers: parsed.answers,
           media: [],
         });
       }}
@@ -66,21 +69,21 @@ export function AccessForm({
       <YesNo name="hasLift" label="Is there a lift?" />
       <YesNo name="levelStepFree" label="Is the route level and step-free?" defaultYes />
       <YesNo name="doubleDoors" label="Are all doors double doors, or at least 1,400 mm by 1,950 mm clear?" defaultYes />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Smallest opening width mm">
-          <Input name="openingWidth" inputMode="numeric" />
-        </Field>
-        <Field label="Height mm">
-          <Input name="openingHeight" inputMode="numeric" />
-        </Field>
-      </div>
+      <Field label={ACCESS_COPY.openingWidth}>
+        <Input name="openingWidth" inputMode="numeric" />
+      </Field>
       <YesNo name="tailLift" label="Can a tail-lift lorry unload next to the entrance?" defaultYes />
       <Field label="Where is the drop zone?">
         <Input name="dropZone" />
       </Field>
-      <YesNo name="startAtEight" label="Can the crew start at 08:00, with the room clear and the floor finished?" defaultYes />
-      <YesNo name="roomClear" label="Will the room be clear?" defaultYes />
-      <YesNo name="floorFinished" label="Will the floor be finished?" defaultYes />
+      <YesNo name="startAtEight" label={ACCESS_COPY.startAtEight} value={startAtEight} onValue={setStartAtEight} />
+      {startAtEight === "no" ? (
+        <Field label={ACCESS_COPY.earliestStart}>
+          <Input name="earliestStart" type="time" required />
+        </Field>
+      ) : null}
+      <YesNo name="roomClear" label={ACCESS_COPY.roomClear} defaultYes />
+      <YesNo name="floorFinished" label={ACCESS_COPY.floorFinished} defaultYes />
       <YesNo name="townCentre" label="Is the site in a town or city centre?" />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Site hours start">
@@ -199,21 +202,10 @@ function AddMedia({ token }: { token: string }) {
 }
 
 function SentSummary({ saved }: { saved: Saved | null }) {
-  const rows = orderedAnswers(saved?.answers);
   return (
     <section className="space-y-3 rounded-3xl border border-line bg-card p-4">
       <h2 className="font-display text-2xl">What you sent</h2>
-      {saved?.acceptedName ? <p className="text-sm">{saved.acceptedName}</p> : null}
-      {rows.length > 0 ? (
-        <dl className="space-y-2 text-sm">
-          {rows.map((row) => (
-            <div key={row.key} className="flex justify-between gap-3">
-              <dt className="text-grey">{row.label}</dt>
-              <dd className="text-right font-semibold">{row.text}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      <AccessAnswerSummary name={saved?.acceptedName} answers={saved?.answers} />
       <MediaGallery media={saved?.media ?? []} />
     </section>
   );
@@ -286,16 +278,46 @@ async function sha256(file: File) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function YesNo({ name, label, defaultYes = false }: { name: string; label: string; defaultYes?: boolean }) {
+function YesNo({
+  name,
+  label,
+  defaultYes = false,
+  value,
+  onValue,
+}: {
+  name: string;
+  label: string;
+  defaultYes?: boolean;
+  value?: "yes" | "no";
+  onValue?: (value: "yes" | "no") => void;
+}) {
+  const yes = value ? value === "yes" : defaultYes;
+  const no = value ? value === "no" : !defaultYes;
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold text-ink">{label}</legend>
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <label className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line">
-          <input type="radio" name={name} value="yes" defaultChecked={defaultYes} className="accent-[#ce0037]" /> Yes
+        <label className="hover-chip flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line has-[:checked]:border-primary has-[:checked]:bg-selected">
+          <input
+            type="radio"
+            name={name}
+            value="yes"
+            checked={onValue ? yes : undefined}
+            defaultChecked={onValue ? undefined : yes}
+            onChange={onValue ? () => onValue("yes") : undefined}
+            className="accent-[#ce0037]"
+          /> Yes
         </label>
-        <label className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line">
-          <input type="radio" name={name} value="no" defaultChecked={!defaultYes} className="accent-[#ce0037]" /> No
+        <label className="hover-chip flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line has-[:checked]:border-primary has-[:checked]:bg-selected">
+          <input
+            type="radio"
+            name={name}
+            value="no"
+            checked={onValue ? no : undefined}
+            defaultChecked={onValue ? undefined : no}
+            onChange={onValue ? () => onValue("no") : undefined}
+            className="accent-[#ce0037]"
+          /> No
         </label>
       </div>
     </fieldset>
