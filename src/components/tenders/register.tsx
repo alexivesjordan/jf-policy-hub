@@ -88,7 +88,7 @@ export function TenderRegister({
         <label className="min-w-0 lg:w-56">
           <span className="sr-only">Assigned to</span>
           <select
-            className="h-11 w-full rounded-2xl border border-line bg-field px-3 text-sm"
+            className="hover-card h-11 w-full rounded-2xl border border-line bg-field px-3 text-sm"
             aria-label="Assigned to"
             value={filters.assignee === userId ? "me" : filters.assignee}
             onChange={(event) => push({ assignee: event.target.value === "me" ? userId : event.target.value })}
@@ -168,9 +168,9 @@ export function TenderRegister({
         {rows.length === 0 ? <li className="rounded-2xl border border-line bg-card"><Empty /></li> : null}
       </ul>
       <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Pages">
-        <Link className={cn("hover-chip inline-flex h-11 items-center rounded-full border border-line px-4 font-semibold", page <= 1 && "pointer-events-none opacity-40")} href={hrefFor(filters, userId, page - 1)} aria-disabled={page <= 1}>Previous</Link>
+        <Link className={cn("hover-chip inline-flex h-11 items-center rounded-full border border-line px-4 font-semibold", page <= 1 && "opacity-40")} href={hrefFor(filters, userId, page - 1)} aria-disabled={page <= 1} onClick={(event) => { if (page <= 1) event.preventDefault(); }}>Previous</Link>
         <span className="font-mono">{page} / {pages}</span>
-        <Link className={cn("hover-chip inline-flex h-11 items-center rounded-full border border-line px-4 font-semibold", page >= pages && "pointer-events-none opacity-40")} href={hrefFor(filters, userId, page + 1)} aria-disabled={page >= pages}>Next</Link>
+        <Link className={cn("hover-chip inline-flex h-11 items-center rounded-full border border-line px-4 font-semibold", page >= pages && "opacity-40")} href={hrefFor(filters, userId, page + 1)} aria-disabled={page >= pages} onClick={(event) => { if (page >= pages) event.preventDefault(); }}>Next</Link>
       </nav>
       {canEdit ? <TenderForm tender={null} owners={owners} buyers={buyers} open={createOpen} onOpenChange={setCreateOpen} /> : null}
       <FilterSheet key={`${filters.stages.join(",")}-${filters.due}-${filters.source}`} open={filtersOpen} onOpenChange={setFiltersOpen} filters={filters} onApply={push} />
@@ -244,7 +244,7 @@ function FilterSheet({
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">Stage</legend>
             {STAGES.map((stage) => (
-              <label key={stage} className="flex min-h-11 items-center gap-2 text-sm">
+              <label key={stage} className="hover-surface flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm">
                 <input
                   type="checkbox"
                   checked={stages.includes(stage)}
@@ -254,13 +254,13 @@ function FilterSheet({
               </label>
             ))}
           </fieldset>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <label className="hover-surface flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold">
             <input type="checkbox" checked={due} onChange={(event) => setDue(event.target.checked)} />
             Due soon
           </label>
           <label className="block space-y-1.5 text-sm font-semibold">
             Source
-            <select className="h-11 w-full rounded-2xl border border-line bg-field px-3 font-normal" value={source} onChange={(event) => setSource(event.target.value as TenderFilters["source"])}>
+            <select className="hover-card h-11 w-full rounded-2xl border border-line bg-field px-3 font-normal" value={source} onChange={(event) => setSource(event.target.value as TenderFilters["source"])}>
               <option value="">Any</option>
               <option value="manual">{SOURCE_LABEL.manual}</option>
               <option value="radar">{SOURCE_LABEL.radar}</option>

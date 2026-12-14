@@ -98,7 +98,7 @@ export function TenderDetail({
           <ul className="divide-y divide-line">
             {library.map((item) => (
               <li key={item.id}>
-                <label className="flex min-h-11 items-center gap-3 text-sm">
+                <label className="hover-surface flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm">
                   <input type="checkbox" name="item" value={item.id} defaultChecked={linkedIds.includes(item.id)} disabled={!canEdit || busy} />
                   <span className="text-muted-foreground">{groupLabel(item.group)}</span>
                   <span className="font-semibold">{item.title}</span>

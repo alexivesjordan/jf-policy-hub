@@ -28,7 +28,7 @@ export function NotificationBell({ items }: { items: BellItem[] }) {
   return (
     <Popover>
       <PopoverTrigger
-        className="relative inline-flex size-11 items-center justify-center rounded-full border border-line text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="hover-chip relative inline-flex size-11 items-center justify-center rounded-full border border-line bg-paper text-sm font-semibold text-ink outline-none"
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
       >
         <Bell className="size-4" aria-hidden="true" />

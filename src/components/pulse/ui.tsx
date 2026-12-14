@@ -8,10 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const variantClass = {
-  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 disabled:hover:bg-primary",
   secondary: "hover-chip border-border bg-card text-foreground",
   ghost: "hover-surface text-foreground",
-  danger: "border border-destructive bg-transparent text-foreground hover:bg-destructive/10",
+  danger: "border border-destructive bg-transparent text-foreground hover:bg-destructive/10 disabled:hover:bg-transparent",
 } as const;
 
 const shadcnVariant = {
@@ -23,7 +23,7 @@ const shadcnVariant = {
 
 function buttonClass(variant: keyof typeof variantClass) {
   return cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60",
+    "interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-semibold outline-none disabled:pointer-events-auto disabled:opacity-60",
     variantClass[variant],
   );
 }

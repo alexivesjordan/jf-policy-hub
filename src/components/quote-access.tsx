@@ -11,6 +11,7 @@ import {
 import { accessEmailText } from "@/lib/installs/access-email-clipboard";
 import { kitForAccess } from "@/lib/installs/access-kit";
 import type { AccessPriceLine } from "@/lib/installs/access-price";
+import { choiceOffClass, choiceOnClass } from "@/lib/hover-classes";
 
 export type AccessDraft = {
   groundFloor: "" | "yes" | "no";
@@ -242,7 +243,7 @@ function CopyAccessEmail({
         type="button"
         title="Copy access email to clipboard"
         aria-label="Copy access email to clipboard"
-        className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-card text-foreground"
+        className="hover-chip inline-flex size-9 items-center justify-center rounded-full border border-line bg-card text-foreground"
         onClick={() => void copy()}
       >
         <Clipboard className="size-4" aria-hidden="true" />
@@ -252,8 +253,8 @@ function CopyAccessEmail({
 }
 
 const controlClass = "h-11 w-full rounded-2xl border border-line bg-field px-3 text-base text-ink";
-const choiceOn = "min-h-9 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground";
-const choiceOff = "min-h-9 rounded-full px-3 text-sm font-semibold text-foreground";
+const choiceOn = `${choiceOnClass} min-h-9 rounded-full px-3 text-sm font-semibold`;
+const choiceOff = `${choiceOffClass} min-h-9 rounded-full px-3 text-sm font-semibold`;
 
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
