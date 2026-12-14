@@ -293,35 +293,58 @@ select {
 }
 
 @utility interactive {
-  @apply cursor-pointer transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50;
+  @apply cursor-pointer transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed;
 }
 
 @utility hover-surface {
-  @apply interactive hover:bg-hover;
-}
-
-@utility hover-row {
-  @apply interactive hover:bg-hover aria-selected:bg-selected data-[state=selected]:bg-selected;
-}
-
-@utility hover-card {
-  @apply interactive hover:border-hover-line hover:shadow-md;
-}
-
-@utility hover-chip {
-  @apply interactive hover:bg-hover-strong hover:border-hover-line;
-}
-
-@utility hover-tab {
   @apply interactive;
-  &:not([data-active]):not([aria-selected="true"]):hover {
-    color: var(--ink);
+  &:not(:disabled):not([aria-disabled="true"]):hover {
     background-color: var(--hover);
   }
 }
 
+@utility hover-row {
+  @apply interactive aria-selected:bg-selected data-[state=selected]:bg-selected;
+  &:not(:disabled):not([aria-disabled="true"]):hover {
+    background-color: var(--hover);
+  }
+}
+
+@utility hover-card {
+  @apply interactive;
+  &:not(:disabled):not([aria-disabled="true"]):hover {
+    @apply border-hover-line shadow-md;
+  }
+}
+
+@utility hover-chip {
+  @apply interactive;
+  &:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):hover {
+    background-color: var(--hover-strong);
+    border-color: var(--hover-line);
+  }
+  &:not(:disabled):not([aria-disabled="true"])[aria-pressed="true"]:hover {
+    background-color: var(--hover-strong);
+  }
+}
+
+@utility hover-tab {
+  @apply interactive;
+  &:not(:disabled):not([aria-disabled="true"]):not([data-active]):not([aria-selected="true"]):not([aria-current="page"]):not([aria-pressed="true"]):hover {
+    color: var(--ink);
+    background-color: var(--hover);
+  }
+  &:not(:disabled):not([aria-disabled="true"]):is([data-active], [aria-selected="true"], [aria-current="page"], [aria-pressed="true"]):hover {
+    background-color: color-mix(in oklab, var(--primary) 88%, black);
+  }
+}
+
 @utility hover-link {
-  @apply interactive hover:text-primary hover:decoration-2;
+  @apply interactive;
+  &:not(:disabled):not([aria-disabled="true"]):hover {
+    color: var(--primary);
+    text-decoration-thickness: 2px;
+  }
 }
 
 @layer base {

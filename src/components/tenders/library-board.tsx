@@ -53,7 +53,7 @@ export function LibraryBoard({
       <div className="flex justify-end">
         {/* File download, not a page navigation. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/sales/tenders/pack" className="hover-chip inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+        <a href="/sales/tenders/pack" className="interactive inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
           <Download className="size-4" aria-hidden="true" />
           Export Tender Pack
         </a>
@@ -74,7 +74,7 @@ export function LibraryBoard({
                 const shown = displayLibraryStatus(item.status, item.expiryDate, today);
                 const policy = matchPolicy(item.policyMatch, policies);
                 return (
-                  <li key={item.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <li key={item.id} className="hover-row flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 space-y-1">
                       <p className="font-semibold">{item.title}</p>
                       <p className="text-sm text-muted-foreground">

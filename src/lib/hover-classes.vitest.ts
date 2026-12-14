@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { classHasHover, suggestedHover } from "@/lib/hover-classes";
+import { choiceOffClass, choiceOnClass, classHasHover, suggestedHover } from "@/lib/hover-classes";
 
 describe("hover class guard", () => {
   it("accepts a utility or an existing hover variant", () => {
     expect(classHasHover("hover-row border-b")).toBe(true);
     expect(classHasHover("font-semibold hover:underline")).toBe(true);
     expect(classHasHover("font-semibold text-ink")).toBe(false);
+  });
+
+  it("keeps a selected choice on the tab hover and an idle choice on the same utility", () => {
+    expect(classHasHover(choiceOnClass)).toBe(true);
+    expect(classHasHover(choiceOffClass)).toBe(true);
+    expect(choiceOnClass).toContain("bg-primary");
+    expect(choiceOffClass).not.toContain("bg-primary");
   });
 
   it("picks a utility from the element shape", () => {

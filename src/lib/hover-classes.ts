@@ -27,6 +27,10 @@ export function classHasHover(className: string) {
   return HOVER_UTILITIES.some((name) => tokens.includes(name));
 }
 
+/** Segmented options. Selected stays primary and darkens slightly. Unselected picks up the tab hover. */
+export const choiceOnClass = "hover-tab bg-primary text-primary-foreground";
+export const choiceOffClass = "hover-tab text-foreground";
+
 export function suggestedHover(tag: string, className: string) {
   if (/underline/.test(className) && !/rounded-full/.test(className)) return "hover-link";
   if (/rounded-full/.test(className)) return "hover-chip";
