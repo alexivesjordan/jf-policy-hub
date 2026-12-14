@@ -61,6 +61,25 @@ export async function archiveOpportunity(id: string, restore: boolean): Promise<
   return { ok: true, message: restore ? "Restored." : "Archived." };
 }
 
+export async function setScreenOverride(id: string, choice: "restored" | "rejected"): Promise<RadarActionState> {
+  const gate = await editor();
+  if (gate.denied) return fail(gate.denied);
+  if (!UUID.test(id)) return fail("That opportunity is not available.");
+  if (choice !== "restored" && choice !== "rejected") return fail("That screening choice is not available.");
+  const supabase = await createClient();
+  const saved = await supabase
+    .from("radar_opportunities")
+    .update({
+      screen_override: choice,
+      screen_override_at: new Date().toISOString(),
+      screen_override_by: gate.profile.id,
+    })
+    .eq("id", id);
+  if (saved.error) return fail(messageFromError(saved.error, "Could not update the screening."));
+  refresh(id);
+  return { ok: true, message: choice === "restored" ? "Restored." : "Rejected." };
+}
+
 export async function rejectOpportunity(id: string, reason: string): Promise<RadarActionState> {
   const gate = await editor();
   if (gate.denied) return fail(gate.denied);

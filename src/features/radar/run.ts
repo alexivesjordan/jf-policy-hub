@@ -7,6 +7,7 @@ import { fetchPlanitNotices, planitChangedFrom, planitResumeFrom, planitSlices }
 import { lookupPostcode } from "@/features/radar/region";
 import { noticeKey } from "@/features/radar/dedupe";
 import { planNoticeWrites, type NoticeWrite } from "@/features/radar/plan";
+import { screenNewWrites } from "@/features/radar/screen";
 import { recomputeStoredOpportunities } from "@/features/radar/recompute";
 import { formatUkDate } from "@/features/radar/present";
 import { deadlineDay, dueReminders, londonDay, reminderCopy } from "@/features/radar/reminders";
@@ -77,6 +78,28 @@ async function saveWrites(admin: SupabaseClient, writes: NoticeWrite[]) {
     const { error } = await admin.from("radar_opportunities").upsert(slice, { onConflict: "source,notice_id" });
     if (error) throw new Error("Could not store notices.");
   }
+}
+
+type ScreenTally = { screened: number; rejected: number; warning: string | null };
+
+async function saveScreened(admin: SupabaseClient, writes: NoticeWrite[], known: Set<string>, tally: ScreenTally) {
+  let next = writes;
+  try {
+    const screened = await screenNewWrites({ writes, existingKeys: known });
+    next = screened.writes;
+    tally.screened += screened.screened;
+    tally.rejected += screened.rejected;
+    if (screened.warning && !tally.warning) {
+      tally.warning = screened.warning;
+      console.warn(screened.warning);
+    }
+  } catch {
+    if (!tally.warning) {
+      tally.warning = "Radar screening failed and was skipped.";
+      console.warn(tally.warning);
+    }
+  }
+  await saveWrites(admin, next);
 }
 
 async function readSource(source: "find-a-tender" | "contracts-finder", from: string, fetchImpl: typeof fetch): Promise<{ result: SourceResult; notices: ReturnType<typeof parseReleases>["notices"] }> {
@@ -257,6 +280,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   const now = input.now ?? new Date();
   const window = ingestWindow(now, input.lookbackDays ?? 2);
   const fetchImpl = input.fetchImpl ?? fetch;
+  const screening: ScreenTally = { screened: 0, rejected: 0, warning: null };
   const config = await loadSettings(admin);
   const started = now.toISOString();
   const empty = (): SourceResult => ({ ok: false, pages: 0, read: 0, truncated: false, error: "The feed failed." });
@@ -299,7 +323,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
           await enrichRegions(batch.notices, fetchImpl);
           const sliceKnown = await existingKeys(admin, batch.notices);
           const slicePlan = planNoticeWrites({ notices: batch.notices, existingKeys: sliceKnown, config });
-          await saveWrites(admin, slicePlan.writes);
+          await saveScreened(admin, slicePlan.writes, sliceKnown, screening);
           planitInserted += slicePlan.inserted;
           planitUpdated += slicePlan.updated;
           planitSkipped += slicePlan.skipped;
@@ -350,7 +374,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   }
   const known = await existingKeys(admin, collected);
   const plan = planNoticeWrites({ notices: collected, existingKeys: known, config });
-  await saveWrites(admin, plan.writes);
+  await saveScreened(admin, plan.writes, known, screening);
   const reminders = await sendReminders(admin, londonDay(now));
   try {
     await recomputeStoredOpportunities(admin, config, 40);
@@ -387,5 +411,6 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     updated: plan.updated + planitUpdated,
     skipped: plan.skipped + planitSkipped,
     reminders,
+    screening,
   };
 }

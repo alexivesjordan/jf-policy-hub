@@ -47,6 +47,13 @@ export type NoticeWrite = {
   signal_date: string | null;
   score_factors: unknown;
   score_version: typeof SCORE_VERSION;
+  screen_status?: "relevant" | "rejected";
+  screen_relevant?: boolean;
+  screen_fit_score?: number;
+  screen_category?: string;
+  screen_reason?: string;
+  screen_model?: string;
+  screened_at?: string;
 };
 
 export function noticeStaysOpen(tags: string[]) {

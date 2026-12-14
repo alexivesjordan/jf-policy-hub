@@ -242,6 +242,7 @@ export function OpportunityList({
                     <span className="block truncate font-semibold">{identity.name}</span>
                     <span className="line-clamp-2 break-words" title={headline}>{headline}</span>
                     <span className="block truncate text-xs text-grey">{where || "—"}</span>
+                    {screenLine(row, query) ? <span className="mt-1 line-clamp-1 text-xs text-grey" title={screenLine(row, query)}>{screenLine(row, query)}</span> : null}
                   </Link>
                 </td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3 font-mono">{row.score ?? "—"}<span className="mt-1 block h-1.5 w-full max-w-10 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ink" style={{ width: `${Math.max(0, Math.min(100, Number(row.score ?? 0)))}%` }} /></span></td>
@@ -272,6 +273,7 @@ export function OpportunityList({
               <span className="font-semibold">{identity.name}</span>
               <span className="mt-1 line-clamp-2 block text-sm" title={headline}>{headline}</span>
               <span className="mt-2 block font-mono text-sm">{row.score ?? "—"} · {label(STATUSES, row.project_status) || "—"}</span>
+              {screenLine(row, query) ? <span className="mt-1 line-clamp-1 text-sm text-grey" title={screenLine(row, query)}>{screenLine(row, query)}</span> : null}
             </Link>
           </li>
           );
@@ -371,13 +373,22 @@ function dateLabel(value: string | null) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
+function screenLine(row: ListRow, query: ListQuery) {
+  if (query.screen === "rejected") {
+    const yours = row.screen_override === "rejected" ? "Rejected by you" : "";
+    return [yours, row.screen_reason?.trim() ?? ""].filter(Boolean).join(" · ");
+  }
+  if ((row.screen_status ?? "not_screened") === "not_screened") return "Not screened";
+  return "";
+}
+
 function overdue(value: string | null) {
   if (!value) return false;
   return value.slice(0, 10) < new Date().toISOString().slice(0, 10);
 }
 
 function viewToQuery(id: string, current: ListQuery): ListQuery {
-  const next: ListQuery = { ...current, page: 1, kind: [], projectStatus: [], priority: [], scoreMin: null, scoreMax: null, outreach: [], owner: [], contacts: "", region: [], discovered: "", discoveredFrom: "", discoveredTo: "", source: [], pipeline: "open", immediate: false };
+  const next: ListQuery = { ...current, page: 1, kind: [], projectStatus: [], priority: [], scoreMin: null, scoreMax: null, outreach: [], owner: [], contacts: "", region: [], discovered: "", discoveredFrom: "", discoveredTo: "", source: [], pipeline: "open", immediate: false, screen: "" };
   if (id === "hot") next.priority = ["hot"];
   if (id === "immediate") next.immediate = true;
   if (id === "uncontacted") next.outreach = ["not_contacted"];
@@ -386,12 +397,13 @@ function viewToQuery(id: string, current: ListQuery): ListQuery {
   if (id === "no-contacts") next.contacts = "none";
   if (id === "converted") next.pipeline = "converted";
   if (id === "rejected") next.pipeline = "rejected";
+  if (id === "ai-rejected") next.screen = "rejected";
   if (id === "archived") next.pipeline = "archived";
   return next;
 }
 
 function clearedFilters(query: ListQuery): ListQuery {
-  return { ...query, kind: [], projectStatus: [], priority: [], scoreMin: null, scoreMax: null, outreach: [], owner: [], contacts: "", region: [], discovered: "", discoveredFrom: "", discoveredTo: "", source: [], pipeline: "open", immediate: false };
+  return { ...query, kind: [], projectStatus: [], priority: [], scoreMin: null, scoreMax: null, outreach: [], owner: [], contacts: "", region: [], discovered: "", discoveredFrom: "", discoveredTo: "", source: [], pipeline: "open", immediate: false, screen: "" };
 }
 
 function filterChips(query: ListQuery, owners: { id: string; name: string }[]) {
@@ -408,6 +420,7 @@ function filterChips(query: ListQuery, owners: { id: string; name: string }[]) {
   if (query.contacts) chips.push({ label: query.contacts === "has" ? "Has contacts" : "No contacts", clear: { ...query, contacts: "", page: 1 } });
   if (query.immediate) chips.push({ label: "Timing ≤ 90 days", clear: { ...query, immediate: false, page: 1 } });
   if (query.pipeline !== "open") chips.push({ label: query.pipeline, clear: { ...query, pipeline: "open", page: 1 } });
+  if (query.screen === "rejected") chips.push({ label: "AI rejected", clear: { ...query, screen: "", page: 1 } });
   return chips;
 }
 
@@ -426,6 +439,7 @@ function FilterFields({ query, owners, onChange }: { query: ListQuery; owners: {
       <CheckGroup title="Region" options={REGIONS.map((region) => [region, region] as const)} selected={query.region} onChange={(region) => onChange({ ...query, region })} />
       <CheckGroup title="Source" options={SOURCES} selected={query.source} onChange={(source) => onChange({ ...query, source })} />
       <CheckGroup title="Pipeline" options={[["open", "Open"], ["converted", "Converted"], ["rejected", "Rejected"], ["archived", "Archived"]]} selected={[query.pipeline]} onChange={(values) => onChange({ ...query, pipeline: (values.at(-1) as ListQuery["pipeline"]) || "open" })} />
+      <CheckGroup title="Screening" options={[["rejected", "AI rejected"]]} selected={query.screen ? [query.screen] : []} onChange={(values) => onChange({ ...query, screen: values.includes("rejected") ? "rejected" : "" })} />
     </div>
   );
 }

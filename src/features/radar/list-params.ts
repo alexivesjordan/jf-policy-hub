@@ -1,3 +1,5 @@
+import { screenHidden } from "@/features/radar/screen-state";
+
 export const LIST_SORTS = [
   "company_name",
   "score",
@@ -25,6 +27,7 @@ export const LIST_VIEWS = [
   { id: "no-contacts", label: "Without contacts" },
   { id: "converted", label: "Converted" },
   { id: "rejected", label: "Rejected" },
+  { id: "ai-rejected", label: "AI rejected" },
   { id: "archived", label: "Archived" },
 ] as const;
 
@@ -49,6 +52,7 @@ export type ListQuery = {
   source: string[];
   pipeline: "open" | "converted" | "rejected" | "archived";
   immediate: boolean;
+  screen: "" | "rejected";
 };
 
 const TEXT_FIRST_ASC = new Set<ListSort>(["company_name"]);
@@ -75,6 +79,7 @@ export function defaultListQuery(size = 20): ListQuery {
     source: [],
     pipeline: "open",
     immediate: false,
+    screen: "",
   };
 }
 
@@ -122,6 +127,7 @@ export function parseListQuery(
     source: list(params.source),
     pipeline: pipeline === "converted" || pipeline === "rejected" || pipeline === "archived" || pipeline === "open" ? pipeline : "open",
     immediate: one(params.immediate) === "1",
+    screen: one(params.screen) === "rejected" ? "rejected" : "",
   };
 }
 
@@ -150,6 +156,7 @@ export function activeFilterCount(query: ListQuery) {
     query.source.length,
     query.pipeline === "open" ? 0 : 1,
     query.immediate ? 1 : 0,
+    query.screen === "rejected" ? 1 : 0,
   ].reduce((sum, item) => sum + item, 0);
 }
 
@@ -175,6 +182,7 @@ export function toSearchParams(query: ListQuery) {
   if (query.source.length) params.set("source", query.source.join(","));
   if (query.pipeline !== "open") params.set("pipeline", query.pipeline);
   if (query.immediate) params.set("immediate", "1");
+  if (query.screen === "rejected") params.set("screen", "rejected");
   return params;
 }
 
@@ -211,6 +219,11 @@ export type ListRow = {
   lpa: string | null;
   site_address?: string | null;
   applicant?: string | null;
+  screen_status?: string | null;
+  screen_reason?: string | null;
+  screen_category?: string | null;
+  screen_fit_score?: number | null;
+  screen_override?: string | null;
 };
 
 function compareValue(left: unknown, right: unknown, dir: SortDir) {
@@ -241,6 +254,10 @@ export function applyListQuery(rows: ListRow[], query: ListQuery, today = new Da
 }
 
 function matches(row: ListRow, query: ListQuery, needle: string, today: Date) {
+  const hidden = screenHidden(row);
+  if (query.screen === "rejected") {
+    if (!hidden) return false;
+  } else if (query.pipeline === "open" && hidden) return false;
   if (query.pipeline === "open" && (row.archived_at || row.status === "dismissed" || row.status === "pushed_to_hubspot")) return false;
   if (query.pipeline === "converted" && row.status !== "pushed_to_hubspot") return false;
   if (query.pipeline === "rejected" && row.status !== "dismissed") return false;
@@ -300,6 +317,7 @@ export function viewQuery(id: string, current: ListQuery): ListQuery {
   if (id === "no-contacts") next.contacts = "none";
   if (id === "converted") next.pipeline = "converted";
   if (id === "rejected") next.pipeline = "rejected";
+  if (id === "ai-rejected") next.screen = "rejected";
   if (id === "archived") next.pipeline = "archived";
   return next;
 }

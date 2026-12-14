@@ -33,6 +33,7 @@ const query: ListQuery = {
   source: [],
   pipeline: "open",
   immediate: false,
+  screen: "",
 };
 
 function row(): ListRow {
