@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getOfficeContext } from "@/features/operations/queries";
+import { canAdminOperations } from "@/lib/access";
 import { requireOperationsUser } from "@/lib/auth";
 import { messageFromError } from "@/lib/errors";
 import { canOverrideRequirements } from "@/lib/pulse/requirements";
@@ -86,6 +87,21 @@ export async function savePricing(_state: ActionState, formData: FormData): Prom
     return { ok: true, message: "Saved a new pricing version. The previous version is unchanged." };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Could not save pricing." };
+  }
+}
+
+const PROFILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function saveInstallNotifyRecipients(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await requireOperationsUser();
+  if (!canAdminOperations(profile)) return { ok: false, message: "You cannot edit install notifications." };
+  const ids = [...new Set(formData.getAll("profileId").map((value) => String(value)).filter((id) => PROFILE_ID.test(id)))];
+  try {
+    await callRpc("install_set_notify_recipients", { p_ids: ids });
+    revalidatePath("/operations/settings");
+    return { ok: true, message: "Saved." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Could not save install notifications." };
   }
 }
 

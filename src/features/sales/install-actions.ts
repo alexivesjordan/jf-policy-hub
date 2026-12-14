@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { messageFromError } from "@/lib/errors";
 import { canCancelInstall, canManageInstall, closedInstallMessage } from "@/lib/installs/access-auth";
 import { issueInstallAccess } from "@/lib/installs/issue-access";
+import { notifyInstallBooked } from "@/lib/installs/notify-install";
 import { kitFollowUpFrom, type KitFollowUp } from "@/lib/installs/kit-follow-up";
 import { dropWeekendStarts } from "@/lib/pulse/install-booking";
 import { createClient } from "@/lib/supabase/server";
@@ -114,6 +115,11 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
     } catch (error) {
       console.error("Access link was not sent", error);
       message = "Install booked. The access form was not emailed.";
+    }
+    try {
+      await notifyInstallBooked(install.id);
+    } catch {
+      console.error("Install booked notification failed");
     }
   }
   return {

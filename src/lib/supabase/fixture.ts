@@ -1016,6 +1016,13 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "orbit_list_notifications") return [];
   if (fn === "orbit_list_tasks") return [];
   if (fn === "orbit_list_gate_overrides") return [];
+  if (fn === "install_notify_people") {
+    return [
+      { id: "11111111-1111-4111-8111-111111111111", name: "Alex Ives", selected: true },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Simon Darlow", selected: true },
+    ];
+  }
+  if (fn === "install_set_notify_recipients") return true;
   if (fn === "orbit_read_settings") {
     return {
       settings: null,

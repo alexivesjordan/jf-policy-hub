@@ -7,6 +7,7 @@ import {
   createGateOverride,
   createPulseTask,
   saveCategoryEffort,
+  saveInstallNotifyRecipients,
   savePricing,
   saveTerms,
 } from "@/features/operations/actions";
@@ -161,6 +162,26 @@ export function PricingForm({
       ) : null}
     </form>
     </LockedFields>
+  );
+}
+
+export function NotifyRecipientsForm({ people }: { people: { id: string; name: string; selected: boolean }[] }) {
+  const [state, action, pending] = useActionState(saveInstallNotifyRecipients, null);
+  return (
+    <form action={action} className="space-y-4">
+      <ul className="space-y-1">
+        {people.map((person) => (
+          <li key={person.id}>
+            <label className="hover-row flex min-h-11 items-center gap-3 rounded-xl px-3">
+              <input type="checkbox" name="profileId" value={person.id} defaultChecked={person.selected} className="accent-[#ce0037]" />
+              <span className="font-sans text-sm font-semibold">{person.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <Button type="submit" disabled={pending}>{pending ? "Saving..." : "Save"}</Button>
+      {state ? <Banner tone={state.ok ? "success" : "error"}>{state.message}</Banner> : null}
+    </form>
   );
 }
 

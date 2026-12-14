@@ -35,6 +35,16 @@ function outsideProduction(env: Record<string, string | undefined>) {
   return env.VERCEL_ENV !== "production";
 }
 
+/** Outside production a redirect is sent only when that address is listed. Production is unchanged. */
+function allowlistedRedirect(env: Record<string, string | undefined>, redirect: string) {
+  if (!redirect) return false;
+  const allowed = (env.EMAIL_ALLOWLIST ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(redirect.toLowerCase());
+}
+
 /** Sends through Resend, or only writes the log when the key or a preview override says so. */
 export async function sendPulseEmail(
   input: PulseEmail,
@@ -56,12 +66,14 @@ export async function sendPulseEmail(
     return { status: "logged" as const, providerId: null };
   }
 
-  if (outsideProduction(io.env) && !redirect) {
+  if (outsideProduction(io.env) && !allowlistedRedirect(io.env, redirect)) {
     await io.record({
       ...base,
       providerId: null,
       status: "logged",
-      detail: "EMAIL_REDIRECT_TO is required outside production",
+      detail: redirect
+        ? "Outside production, EMAIL_REDIRECT_TO must be on EMAIL_ALLOWLIST"
+        : "EMAIL_REDIRECT_TO is required outside production",
     });
     return { status: "logged" as const, providerId: null };
   }

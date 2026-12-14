@@ -1,3 +1,5 @@
+import { ACCESS_COPY, presentAccessAnswers } from "@/lib/installs/access-form-answers";
+
 export const ACCESS_CHIPS = ["Not sent", "Sent", "Submitted"] as const;
 export type AccessChip = (typeof ACCESS_CHIPS)[number];
 
@@ -78,9 +80,10 @@ const ANSWER_FIELDS: { keys: string[]; label: string }[] = [
   { keys: ["openingHeightMm", "openingHeight"], label: "Opening height mm" },
   { keys: ["tailLiftAdjacent", "tailLift"], label: "Tail-lift" },
   { keys: ["dropZone"], label: "Drop zone" },
-  { keys: ["startAtEight"], label: "Start at 08:00" },
-  { keys: ["roomClear"], label: "Room clear" },
-  { keys: ["floorFinished"], label: "Floor finished" },
+  { keys: ["startAtEight"], label: ACCESS_COPY.startAtEight },
+  { keys: ["earliestStart"], label: ACCESS_COPY.earliestStart },
+  { keys: ["roomClear"], label: ACCESS_COPY.roomClear },
+  { keys: ["floorFinished"], label: ACCESS_COPY.floorFinished },
   { keys: ["townCentre"], label: "Town centre" },
   { keys: ["siteHoursStart", "hoursStart"], label: "Hours start" },
   { keys: ["siteHoursEnd", "hoursEnd"], label: "Hours end" },
@@ -98,9 +101,20 @@ export function answerText(value: unknown) {
   return text ? text : null;
 }
 
-/** Form order, with empty answers left out. */
+const ANSWER_GROUPS: { title: string; keys: string[] }[] = [
+  { title: "Room", keys: ["groundFloor", "floorNumber", "hasLift"] },
+  {
+    title: "Route",
+    keys: ["levelStepFree", "doubleDoorsOrClear", "doubleDoors", "openingWidthMm", "openingWidth", "openingHeightMm", "openingHeight"],
+  },
+  { title: "Delivery", keys: ["tailLiftAdjacent", "tailLift", "dropZone"] },
+  { title: "Arrival", keys: ["startAtEight", "earliestStart", "roomClear", "floorFinished"] },
+  { title: "Site", keys: ["townCentre", "siteHoursStart", "hoursStart", "siteHoursEnd", "hoursEnd"] },
+];
+
+/** Form order, with empty answers left out. Older combined answers are mapped first. */
 export function orderedAnswers(answers: Record<string, unknown> | null | undefined) {
-  const source = answers ?? {};
+  const source = presentAccessAnswers(answers);
   const used = new Set<string>();
   const rows: { key: string; label: string; text: string }[] = [];
   for (const field of ANSWER_FIELDS) {
@@ -116,6 +130,20 @@ export function orderedAnswers(answers: Record<string, unknown> | null | undefin
     rows.push({ key, label: key, text });
   }
   return rows;
+}
+
+/** Confirmation groups. Answers that do not match a group still appear. */
+export function groupedAnswers(answers: Record<string, unknown> | null | undefined) {
+  const rows = orderedAnswers(answers);
+  const used = new Set<string>();
+  const groups = ANSWER_GROUPS.map((group) => {
+    const picked = rows.filter((row) => group.keys.includes(row.key));
+    for (const row of picked) used.add(row.key);
+    return { title: group.title, rows: picked };
+  }).filter((group) => group.rows.length > 0);
+  const rest = rows.filter((row) => !used.has(row.key));
+  if (rest.length > 0) groups.push({ title: "Other", rows: rest });
+  return groups;
 }
 
 /** Weekends are never working days, so a span only paints Monday to Friday. */

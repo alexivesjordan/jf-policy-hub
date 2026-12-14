@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { CategoryDefaultEditor, CategoryGapEditor, SkuEffortEditor, SyncProductsButton } from "@/components/effort-table";
-import { PricingForm, TermsForm } from "@/components/operations-forms";
+import { NotifyRecipientsForm, PricingForm, TermsForm } from "@/components/operations-forms";
 import { Card } from "@/components/pulse/ui";
 import { PageHeader } from "@/components/pulse/page-header";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/pulse/states";
-import { getOfficeContext, listCategoriesWithoutDefault, listCin7CategoryDefaults, listSkuEffort, readOwnerSettings, readTerms } from "@/features/operations/queries";
+import { getOfficeContext, listCategoriesWithoutDefault, listCin7CategoryDefaults, listInstallNotifyPeople, listSkuEffort, readOwnerSettings, readTerms } from "@/features/operations/queries";
 import { canAdminOperations } from "@/lib/access";
 import { requireOperationsUser } from "@/lib/auth";
 
@@ -74,12 +74,13 @@ async function SettingsBody({
     );
   }
 
-  const [pricing, terms, categories, gaps, effort] = await Promise.all([
+  const [pricing, terms, categories, gaps, effort, notifyPeople] = await Promise.all([
     readOwnerSettings(),
     readTerms(),
     listCin7CategoryDefaults().catch(() => []),
     listCategoriesWithoutDefault().catch(() => []),
     listSkuEffort({ search, category, status, needsAssembly: needs, offset: page * 50 }).catch(() => null),
+    listInstallNotifyPeople(),
   ]);
   const lines = terms?.charges_grid.lines ?? [];
   const schedule = terms?.cancellation_schedule.rows ?? [];
@@ -129,6 +130,15 @@ async function SettingsBody({
           </p>
         ) : null}
       </Card>
+
+      {notifyPeople ? (
+        <Card>
+          <h2 className="font-display text-2xl">Install notifications</h2>
+          <div className="mt-4">
+            <NotifyRecipientsForm people={notifyPeople} />
+          </div>
+        </Card>
+      ) : null}
 
       <Card>
         <h2 className="font-display text-2xl">Cin7 category defaults</h2>
