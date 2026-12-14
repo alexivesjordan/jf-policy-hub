@@ -41,6 +41,9 @@ security definer
 set search_path = ops, public
 as $$
 begin
+  if ops.is_field_engineer() then
+    raise exception 'app: You cannot edit install notifications.';
+  end if;
   if not public.workspace_is_admin() then
     raise exception 'app: You cannot edit install notifications.';
   end if;
@@ -75,6 +78,9 @@ declare
   v_requested uuid[];
   v_ids uuid[];
 begin
+  if ops.is_field_engineer() then
+    raise exception 'app: You cannot edit install notifications.';
+  end if;
   if not public.workspace_is_admin() then
     raise exception 'app: You cannot edit install notifications.';
   end if;
