@@ -11,6 +11,7 @@ import { screenNewWrites } from "@/features/radar/screen";
 import { recomputeStoredOpportunities } from "@/features/radar/recompute";
 import { formatUkDate } from "@/features/radar/present";
 import { deadlineDay, dueReminders, londonDay, reminderCopy } from "@/features/radar/reminders";
+import { sendTenderReminders } from "@/features/tenders/dispatch";
 import type { RadarScoringConfig, RadarSource, ReminderKind } from "@/features/radar/types";
 
 type SourceResult = {
@@ -376,6 +377,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
   const plan = planNoticeWrites({ notices: collected, existingKeys: known, config });
   await saveScreened(admin, plan.writes, known, screening);
   const reminders = await sendReminders(admin, londonDay(now));
+  const tenderReminders = await sendTenderReminders(admin, londonDay(now));
   try {
     await recomputeStoredOpportunities(admin, config, 40);
   } catch {
@@ -411,6 +413,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     updated: plan.updated + planitUpdated,
     skipped: plan.skipped + planitSkipped,
     reminders,
+    tenderReminders,
     screening,
   };
 }

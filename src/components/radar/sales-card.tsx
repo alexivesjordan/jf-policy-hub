@@ -1,7 +1,10 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { reviewOpportunity, type RadarActionState } from "@/features/radar/actions";
+import { trackInTenders } from "@/features/tenders/actions";
 import { archiveOpportunity, rejectOpportunity, saveOpportunitySales } from "@/features/radar/detail-actions";
 import { OUTREACH_OPTIONS, PIPELINE_OPTIONS, optionLabel } from "@/features/radar/labels";
 import type { OpportunityDetail } from "@/features/radar/detail";
@@ -12,12 +15,16 @@ export function SalesCard({
   canEdit,
   owners,
   hubspotConnected,
+  trackedId = null,
 }: {
   item: OpportunityDetail;
   canEdit: boolean;
   owners: { id: string; name: string }[];
   hubspotConnected: boolean;
+  trackedId?: string | null;
 }) {
+  const router = useRouter();
+  const [tracked, setTracked] = useState(trackedId);
   const [state, save, pending] = useActionState(saveOpportunitySales, null as RadarActionState);
   const [pushState, push, pushPending] = useActionState(reviewOpportunity, null as RadarActionState);
   const [note, setNote] = useState<string | null>(null);
@@ -38,6 +45,27 @@ export function SalesCard({
         <h2 className="text-sm font-semibold">Sales</h2>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{optionLabel(PIPELINE_OPTIONS, item.status)}</p>
       </div>
+      {item.kind === "tender" ? (
+        tracked ? (
+          <Link href={`/sales/tenders/${tracked}`} className="hover-link inline-flex min-h-11 items-center text-sm font-semibold underline">Tracked</Link>
+        ) : canEdit ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={locked}
+            onClick={() => run(async () => {
+              const result = await trackInTenders(item.id);
+              if (result?.ok && result.id) {
+                setTracked(result.id);
+                router.refresh();
+              }
+              return result;
+            })}
+          >
+            Track in Tenders
+          </Button>
+        ) : null
+      ) : null}
       {item.dismissReason ? <p className="text-sm text-muted-foreground">{item.dismissReason}</p> : null}
       {state?.message ? <Banner tone={state.ok ? "success" : "error"}>{state.message}</Banner> : null}
       {pushState?.message ? <Banner tone={pushState.ok ? "success" : "error"}>{pushState.message}</Banner> : null}

@@ -116,6 +116,7 @@ export const pulseModules: PulseModule[] = [
       { href: "/sales/installs", label: "Installs" },
       { href: "/sales/orders", label: "Order tracking" },
       { href: "/sales/radar", label: "Radar" },
+      { href: "/sales/tenders", label: "Tenders" },
       {
         href: "/sales/quote",
         label: "Quotes",

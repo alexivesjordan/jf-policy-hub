@@ -59,7 +59,7 @@ async function FieldShell({ children }: { children: ReactNode }) {
     notifications = [
       ...people.map((item) => ({
         id: item.id,
-        source: item.kind === "radar" ? "sales" as const : "people" as const,
+        source: item.kind === "radar" || item.kind === "tender" ? "sales" as const : "people" as const,
         title: item.title,
         body: item.body,
         href: destinationForVisitLink(audience, item.link),

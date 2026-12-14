@@ -75,6 +75,7 @@ export function OpportunityList({
   canEdit,
   viewCounts,
   savedViews,
+  tracked = {},
 }: {
   query: ListQuery;
   rows: ListRow[];
@@ -85,6 +86,7 @@ export function OpportunityList({
   canEdit: boolean;
   viewCounts: Record<string, number>;
   savedViews: { id: string; name: string; query: string }[];
+  tracked?: Record<string, string>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -244,6 +246,9 @@ export function OpportunityList({
                     <span className="block truncate text-xs text-grey">{where || "—"}</span>
                     {screenLine(row, query) ? <span className="mt-1 line-clamp-1 text-xs text-grey" title={screenLine(row, query)}>{screenLine(row, query)}</span> : null}
                   </Link>
+                  {row.kind === "tender" && tracked[row.id] ? (
+                    <Link href={`/sales/tenders/${tracked[row.id]}`} className="hover-link mt-1 inline-flex text-xs font-semibold underline">Tracked</Link>
+                  ) : null}
                 </td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3 font-mono">{row.score ?? "—"}<span className="mt-1 block h-1.5 w-full max-w-10 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ink" style={{ width: `${Math.max(0, Math.min(100, Number(row.score ?? 0)))}%` }} /></span></td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-1.5 py-3"><Priority value={row.priority} /></td>
@@ -275,6 +280,9 @@ export function OpportunityList({
               <span className="mt-2 block font-mono text-sm">{row.score ?? "—"} · {label(STATUSES, row.project_status) || "—"}</span>
               {screenLine(row, query) ? <span className="mt-1 line-clamp-1 text-sm text-grey" title={screenLine(row, query)}>{screenLine(row, query)}</span> : null}
             </Link>
+            {row.kind === "tender" && tracked[row.id] ? (
+              <Link href={`/sales/tenders/${tracked[row.id]}`} className="hover-link mt-2 inline-flex text-sm font-semibold underline">Tracked</Link>
+            ) : null}
           </li>
           );
         })}

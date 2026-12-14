@@ -36,12 +36,14 @@ export function OpportunityDetailView({
   canEdit,
   owners,
   hubspotConnected,
+  trackedId = null,
 }: {
   item: OpportunityDetail;
   tab: string;
   canEdit: boolean;
   owners: { id: string; name: string }[];
   hubspotConnected: boolean;
+  trackedId?: string | null;
 }) {
   const current = TABS.some((item) => item[0] === tab) ? tab : "overview";
   const identity = opportunityIdentity({
@@ -101,7 +103,7 @@ export function OpportunityDetailView({
           {current === "overview" ? <Overview item={item} /> : null}
         </div>
         <aside className="min-w-0 space-y-4">
-          <SalesCard item={item} canEdit={canEdit} owners={owners} hubspotConnected={hubspotConnected} />
+          <SalesCard item={item} canEdit={canEdit} owners={owners} hubspotConnected={hubspotConnected} trackedId={trackedId} />
           <DetailRail item={item} canEdit={canEdit} owners={owners} />
         </aside>
       </div>
