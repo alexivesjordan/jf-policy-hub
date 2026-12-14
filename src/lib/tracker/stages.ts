@@ -42,7 +42,16 @@ const CARRIERS: Record<string, string> = {
 
 const DEAD = new Set(["", "DRAFT", "VOIDED", "VOID", "ESTIMATING", "ESTIMATED"]);
 const PREPARED = new Set(["ORDERED", "BACKORDERED", "COMPLETED", "INVOICING", "INVOICED", "CLOSED"]);
-const LIVE_INSTALL = new Set(["booked", "scheduled", "in_progress", "completed"]);
+const LIVE_INSTALL = new Set([
+  "booked",
+  "scheduled",
+  "form_sent",
+  "form_done",
+  "qc",
+  "in_progress",
+  "awaiting_feedback",
+  "completed",
+]);
 
 /** A 15 minute cache. Age equal to the limit is ready to refresh. */
 export function snapshotIsFresh(snapshotAt: string | null | undefined, now = Date.now()) {
@@ -150,7 +159,7 @@ export function trackerStages(snapshot: TrackerSnapshot, visiblePhotoCount: numb
     checked: visiblePhotoCount > 0,
     dispatched: isDispatched(snapshot),
     install_booked: Boolean(install && LIVE_INSTALL.has(install.status)),
-    installed: install?.status === "completed",
+    installed: install?.status === "completed" || install?.status === "awaiting_feedback",
   };
   if (flags.installed) flags.install_booked = true;
   if (flags.dispatched || flags.checked || flags.preparing || flags.install_booked) flags.confirmed = true;

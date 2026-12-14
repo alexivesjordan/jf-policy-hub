@@ -1,3 +1,4 @@
+import { isLongInstall } from "@/lib/installs/status";
 import { isWeekend, workingDaysFrom } from "@/lib/pulse/booking-range";
 
 export type StartBlock = "Weekend" | "Spans a weekend";
@@ -21,6 +22,7 @@ function isoWeekKey(iso: string) {
  */
 export function installStartBlock(start: string, installDays: number, local: boolean): StartBlock | null {
   if (isWeekend(start)) return "Weekend";
+  if (isLongInstall(installDays)) return null;
   const days = workingDaysFrom(start, installDays, false);
   if (days[0] !== start || days.length < Math.max(1, Math.floor(installDays))) return "Weekend";
   if (!local && days.some((day) => isoWeekKey(day) !== isoWeekKey(start))) return "Spans a weekend";

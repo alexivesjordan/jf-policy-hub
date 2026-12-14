@@ -181,4 +181,5 @@ export type PulseTask = {
   created_by: string | null;
   created_at: string;
   completed_at: string | null;
+  was_late?: boolean;
 };

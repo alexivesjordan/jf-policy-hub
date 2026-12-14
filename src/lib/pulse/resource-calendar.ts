@@ -41,6 +41,7 @@ export type ResourceCalendarEvent = {
   endsAt?: string | null;
   durationMinutes?: number | null;
   eventKey?: string | null;
+  allDay?: boolean;
 };
 
 export type CalendarInterval = {
@@ -72,6 +73,8 @@ export type AllDayBar = {
   startIndex: number;
   span: number;
   lane: number;
+  column: number;
+  columns: number;
 };
 
 export type StoredSelection = {
@@ -138,8 +141,8 @@ export function groupEvents(events: ResourceCalendarEvent[]): CalendarInterval[]
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
     const eventKey = eventIdentity(event);
     const id = `${eventKey}|${day}`;
-    const start = inferredStart(event);
-    const end = resolveEnd(start, event.endsAt, event.durationMinutes);
+    const start = event.allDay ? null : inferredStart(event);
+    const end = event.allDay ? null : resolveEnd(start, event.endsAt, event.durationMinutes);
     const existing = map.get(id);
     if (!existing) {
       map.set(id, {
@@ -156,9 +159,13 @@ export function groupEvents(events: ResourceCalendarEvent[]): CalendarInterval[]
       continue;
     }
     if (event.resourceId && !existing.resourceIds.includes(event.resourceId)) existing.resourceIds.push(event.resourceId);
-    if (existing.start == null && start != null) {
+    if (!event.allDay && existing.start == null && start != null) {
       existing.start = start;
       existing.end = end;
+    }
+    if (event.allDay) {
+      existing.start = null;
+      existing.end = null;
     }
     if (!existing.href && event.href) existing.href = event.href;
   }
@@ -353,7 +360,7 @@ export function placeAllDay(events: CalendarInterval[], days: string[]): AllDayB
     list.push(event);
     byKey.set(event.eventKey, list);
   }
-  const bars: Omit<AllDayBar, "lane">[] = [];
+  const bars: Omit<AllDayBar, "lane" | "column" | "columns">[] = [];
   for (const [eventKey, list] of byKey) {
     const indexes = [...new Set(list.map((event) => days.indexOf(event.day)).filter((index) => index >= 0))].sort((a, b) => a - b);
     if (indexes.length === 0) continue;
@@ -388,21 +395,71 @@ export function placeAllDay(events: CalendarInterval[], days: string[]): AllDayB
     flush(previous);
   }
 
-  const laneEnds: number[] = [];
+  const slots: { end: number; resourceIds: string[] }[] = [];
   const placed: AllDayBar[] = [];
   const sorted = bars.sort((a, b) => a.startIndex - b.startIndex || b.span - a.span || a.label.localeCompare(b.label, "en-GB"));
   for (const bar of sorted) {
     const endIndex = bar.startIndex + bar.span - 1;
-    let lane = laneEnds.findIndex((end) => end < bar.startIndex);
+    const free = slots.findIndex((slot) => slot.end < bar.startIndex);
+    let lane = free;
     if (lane === -1) {
-      lane = laneEnds.length;
-      laneEnds.push(endIndex);
-    } else {
-      laneEnds[lane] = endIndex;
+      lane = slots.findIndex((slot) => slot.resourceIds.some((id) => bar.resourceIds.includes(id)));
     }
-    placed.push({ ...bar, lane });
+    if (lane === -1) {
+      lane = slots.length;
+      slots.push({ end: endIndex, resourceIds: [...bar.resourceIds] });
+    } else if (free !== -1) {
+      slots[lane] = { end: endIndex, resourceIds: [...bar.resourceIds] };
+    } else {
+      slots[lane].end = Math.max(slots[lane].end, endIndex);
+      slots[lane].resourceIds = [...new Set([...slots[lane].resourceIds, ...bar.resourceIds])];
+    }
+    placed.push({ ...bar, lane, column: 0, columns: 1 });
+  }
+  for (const lane of new Set(placed.map((bar) => bar.lane))) {
+    assignAllDayColumns(placed.filter((bar) => bar.lane === lane));
   }
   return placed;
+}
+
+function assignAllDayColumns(bars: AllDayBar[]) {
+  const sorted = [...bars].sort((a, b) => a.startIndex - b.startIndex || b.span - a.span || a.id.localeCompare(b.id));
+  const clusters: AllDayBar[][] = [];
+  let current: AllDayBar[] = [];
+  let clusterEnd = -1;
+  for (const bar of sorted) {
+    const end = bar.startIndex + bar.span - 1;
+    if (current.length === 0 || bar.startIndex <= clusterEnd) {
+      current.push(bar);
+      clusterEnd = Math.max(clusterEnd, end);
+    } else {
+      clusters.push(current);
+      current = [bar];
+      clusterEnd = end;
+    }
+  }
+  if (current.length > 0) clusters.push(current);
+  for (const cluster of clusters) {
+    const columnEnds: number[] = [];
+    const assignments: { id: string; column: number }[] = [];
+    for (const bar of cluster) {
+      const end = bar.startIndex + bar.span - 1;
+      let column = columnEnds.findIndex((value) => value < bar.startIndex);
+      if (column === -1) {
+        column = columnEnds.length;
+        columnEnds.push(end);
+      } else {
+        columnEnds[column] = end;
+      }
+      assignments.push({ id: bar.id, column });
+    }
+    for (const assignment of assignments) {
+      const bar = bars.find((item) => item.id === assignment.id);
+      if (!bar) continue;
+      bar.column = assignment.column;
+      bar.columns = columnEnds.length;
+    }
+  }
 }
 
 export function monthChipWindow(count: number, limit = MONTH_VISIBLE_CHIPS) {

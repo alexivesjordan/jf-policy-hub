@@ -51,6 +51,7 @@ export default async function TasksPage({
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">{task.title}</p>
                 <Badge tone={task.status === "done" ? "neutral" : "active"}>{task.status.replaceAll("_", " ")}</Badge>
+                {task.was_late ? <Badge>Late</Badge> : null}
                 <Badge>{task.kind}</Badge>
               </div>
               {task.body ? <p className="mt-2 text-sm text-ink/80">{task.body}</p> : null}

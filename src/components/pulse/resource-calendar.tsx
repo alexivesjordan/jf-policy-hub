@@ -331,7 +331,17 @@ function WeekView({
               <div key={day} className={cn("border-l border-line", day === today && "bg-selected")} style={{ gridColumn: index + 2, gridRow: `1 / span ${lanes}` }} />
             ))}
             {bars.map((bar) => (
-              <div key={bar.id} className="z-10 mx-0.5 my-0.5 min-w-0" style={{ gridColumn: `${bar.startIndex + 2} / span ${bar.span}`, gridRow: bar.lane + 1 }}>
+              <div
+                key={bar.id}
+                className="z-10 my-0.5 min-w-0"
+                style={{
+                  gridColumn: `${bar.startIndex + 2} / span ${bar.span}`,
+                  gridRow: bar.lane + 1,
+                  width: `calc(${100 / bar.columns}% - 4px)`,
+                  marginLeft: `calc(${bar.column} * (100% / ${bar.columns}) + 2px)`,
+                  justifySelf: "start",
+                }}
+              >
                 <BookingBlock event={{ ...bar, start: null, end: null }} names={names} colours={colours} compact />
               </div>
             ))}

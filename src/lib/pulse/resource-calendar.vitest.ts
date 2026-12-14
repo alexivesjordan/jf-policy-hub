@@ -140,6 +140,30 @@ describe("resource calendar", () => {
     const spanned = bars.find((bar) => bar.eventKey === "install:1");
     expect(spanned).toMatchObject({ startIndex: 0, span: 3, resourceIds: [lewis, christian] });
     expect(new Set(bars.map((bar) => bar.lane)).size).toBe(2);
+    expect(bars.every((bar) => bar.columns === 1)).toBe(true);
+  });
+
+  it("puts two all-day installs for the same resource side by side", () => {
+    const days = ["2026-12-07", "2026-12-08"];
+    const bar = (key: string, day: string) => ({
+      id: `${key}|${day}`,
+      eventKey: key,
+      day,
+      kind: "job",
+      label: key,
+      href: `/operations/installs/${key}`,
+      resourceIds: [lewis],
+      start: null,
+      end: null,
+    });
+    const bars = placeAllDay([
+      bar("install:1", "2026-12-07"),
+      bar("install:1", "2026-12-08"),
+      bar("install:2", "2026-12-07"),
+      bar("install:2", "2026-12-08"),
+    ], days);
+    expect(new Set(bars.map((item) => item.lane)).size).toBe(1);
+    expect(bars.map((item) => item.columns)).toEqual([2, 2]);
   });
 
   it("opens the rest of a busy day from the month cell", () => {

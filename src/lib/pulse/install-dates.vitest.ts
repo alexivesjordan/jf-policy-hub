@@ -12,7 +12,8 @@ describe("install start dates", () => {
     expect(installStartBlock("2026-12-17", 3, false)).toBe("Spans a weekend");
     expect(installStartBlock("2026-12-17", 2, false)).toBeNull();
     expect(installStartBlock("2026-12-14", 5, false)).toBeNull();
-    expect(installStartBlock("2026-12-14", 6, false)).toBe("Spans a weekend");
+    expect(installStartBlock("2026-12-14", 6, false)).toBeNull();
+    expect(installStartBlock("2026-12-18", 4, false)).toBeNull();
     expect(installStartBlock("2026-12-18", 1, false)).toBeNull();
   });
 

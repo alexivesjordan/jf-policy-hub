@@ -70,6 +70,7 @@ async function Schedule({
           endsAt: event.endsAt,
           durationMinutes: event.durationMinutes,
           eventKey: event.eventKey,
+          allDay: !event.startsAt,
         }))}
       />
       {schedule.engineers.length > 0 ? (

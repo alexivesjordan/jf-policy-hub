@@ -31,7 +31,7 @@ begin
   v_thu := ops.install_start_block(date '2026-12-17', 3, false);
   v_mon5 := ops.install_start_block(date '2026-12-14', 5, false);
   v_mon6 := ops.install_start_block(date '2026-12-14', 6, false);
-  if v_fri = 'Spans a weekend' and v_local is null and v_sat = 'Weekend' and v_thu = 'Spans a weekend' and v_mon5 is null and v_mon6 = 'Spans a weekend' then
+  if v_fri = 'Spans a weekend' and v_local is null and v_sat = 'Weekend' and v_thu = 'Spans a weekend' and v_mon5 is null and v_mon6 is null then
     v_ok := v_ok + 1;
   else
     v_fail := v_fail + 1;

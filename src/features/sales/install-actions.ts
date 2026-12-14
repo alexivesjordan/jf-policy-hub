@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { messageFromError } from "@/lib/errors";
 import { canCancelInstall, canManageInstall, closedInstallMessage } from "@/lib/installs/access-auth";
 import { issueInstallAccess } from "@/lib/installs/issue-access";
-import { notifyInstallBooked } from "@/lib/installs/notify-install";
+import { notifyInstallBooked, notifyInstallRequested } from "@/lib/installs/notify-install";
 import { kitFollowUpFrom, type KitFollowUp } from "@/lib/installs/kit-follow-up";
 import { dropWeekendStarts } from "@/lib/pulse/install-booking";
 import { createClient } from "@/lib/supabase/server";
@@ -104,11 +104,18 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
     const dates = message.includes("no longer free") ? await freshDates(quoteId, from, to) : [];
     return { ok: false, message, dates };
   }
-  const install = (booked.data ?? null) as { id?: string; contactEmail?: string | null; endOn?: string | null } | null;
+  const install = (booked.data ?? null) as { id?: string; contactEmail?: string | null; endOn?: string | null; status?: string | null } | null;
   const remembered = await supabase.rpc("install_remember_booked_segment", { p_quote: quoteId });
   if (remembered.error) console.error("Customer segment was not saved", remembered.error);
-  let message = "Install booked.";
-  if (install?.id) {
+  const requested = install?.status === "requested";
+  let message = requested ? "Dates requested." : "Install booked.";
+  if (install?.id && requested) {
+    try {
+      await notifyInstallRequested(install.id);
+    } catch {
+      console.error("Install request notification failed");
+    }
+  } else if (install?.id) {
     try {
       const access = await issueInstallAccess({ id: install.id, contactEmail: install.contactEmail, endOn: String(install.endOn ?? "").slice(0, 10) || null });
       if (!access.sent) message = "Install booked. The access form was not emailed.";
@@ -319,7 +326,145 @@ export async function setInstallStatus(installId: string, status: string): Promi
   await requireOperationsUser();
   if (!ID.test(installId)) return { ok: false, message: "That install was not found." };
   const supabase = await createClient();
+  const before = await supabase.rpc("install_read", { p_id: installId });
+  const previous = (before.data ?? null) as { status?: string } | null;
   const updated = await supabase.rpc("install_set_status", { p_id: installId, p_status: status });
   if (updated.error) return { ok: false, message: messageFromError(updated.error, "Could not update that install.") };
+  const install = (updated.data ?? null) as { id?: string; contactEmail?: string | null; endOn?: string | null; status?: string } | null;
+  if (previous?.status === "requested" && install?.status === "form_sent" && install.id) {
+    try {
+      await issueInstallAccess({ id: install.id, contactEmail: install.contactEmail, endOn: String(install.endOn ?? "").slice(0, 10) || null });
+    } catch (error) {
+      console.error("Access link was not sent", error);
+    }
+    try {
+      await notifyInstallBooked(install.id);
+    } catch {
+      console.error("Install booked notification failed");
+    }
+  }
+  revalidatePath("/operations/installs");
+  revalidatePath(`/operations/installs/${installId}`);
+  revalidatePath("/operations/schedule");
+  revalidatePath("/operations/tasks");
   return { ok: true, message: "Install updated.", install: (updated.data ?? null) as Record<string, unknown> | null };
+}
+
+export async function listInstallClashes(installId: string): Promise<string[]> {
+  await requireOperationsUser();
+  if (!ID.test(installId)) return [];
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("install_booking_clashes", { p_id: installId });
+  if (loaded.error || !Array.isArray(loaded.data)) return [];
+  return loaded.data.map((item) => String(item)).filter(Boolean);
+}
+
+export async function listInstallChoices() {
+  await requireOperationsUser();
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("install_resource_choices");
+  const data = loaded.data as { installers?: { id?: string; name?: string }[]; vans?: { id?: string; name?: string }[] } | null;
+  const map = (rows: { id?: string; name?: string }[] | undefined) =>
+    (rows ?? []).flatMap((row) => (row.id ? [{ id: String(row.id), name: String(row.name ?? "Resource") }] : []));
+  return { installers: map(data?.installers), vans: map(data?.vans) };
+}
+
+export async function saveInstallResources(installId: string, resourceIds: string[]): Promise<InstallActionResult> {
+  await requireOperationsUser();
+  if (!ID.test(installId)) return { ok: false, message: "That install was not found." };
+  const ids = resourceIds.filter((id) => ID.test(id));
+  const supabase = await createClient();
+  const saved = await supabase.rpc("install_set_resources", { p_id: installId, p_ids: ids });
+  if (saved.error) return { ok: false, message: messageFromError(saved.error, "Could not save the crew.") };
+  const clashes = await listInstallClashes(installId);
+  revalidatePath(`/operations/installs/${installId}`);
+  revalidatePath("/operations/schedule");
+  revalidatePath("/operations/installs");
+  return { ok: true, message: clashes.length > 0 ? clashes.join(" ") : "Saved.", install: (saved.data ?? null) as Record<string, unknown> | null };
+}
+
+export type InstallWorkTask = {
+  id: string;
+  kind: string;
+  title: string;
+  status: string;
+  dueAt: string | null;
+  completedAt: string | null;
+  wasLate: boolean;
+  orderNeeded: boolean;
+  items: { key: string; label: string; done: boolean }[];
+  assignees: { id: string; name: string }[];
+};
+
+export async function listInstallWork(installId: string): Promise<InstallWorkTask[]> {
+  const profile = await getCurrentProfile();
+  if (!profile?.access_granted || !profile.is_active) return [];
+  if (!ID.test(installId)) return [];
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("install_work_board", { p_id: installId });
+  if (loaded.error || !Array.isArray(loaded.data)) return [];
+  return loaded.data.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const id = String(row.id ?? "");
+    if (!id) return [];
+    const items = Array.isArray(row.items)
+      ? row.items.flatMap((entry) => {
+          if (!entry || typeof entry !== "object") return [];
+          const task = entry as { key?: string; label?: string; done?: boolean };
+          if (!task.key) return [];
+          return [{ key: String(task.key), label: String(task.label ?? task.key), done: task.done === true }];
+        })
+      : [];
+    const assignees = Array.isArray(row.assignees)
+      ? row.assignees.flatMap((entry) => {
+          if (!entry || typeof entry !== "object") return [];
+          const person = entry as { id?: string; name?: string };
+          if (!person.id) return [];
+          return [{ id: String(person.id), name: String(person.name ?? "Assignee") }];
+        })
+      : [];
+    return [{
+      id,
+      kind: String(row.kind ?? ""),
+      title: String(row.title ?? ""),
+      status: String(row.status ?? "open"),
+      dueAt: row.dueAt ? String(row.dueAt) : null,
+      completedAt: row.completedAt ? String(row.completedAt) : null,
+      wasLate: row.wasLate === true,
+      orderNeeded: row.orderNeeded === true,
+      items,
+      assignees,
+    }];
+  });
+}
+
+export async function saveInstallWork(installId: string, taskId: string, done: boolean, items: { key: string; done: boolean }[], orderNeeded: boolean): Promise<InstallActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/login");
+  if (!profile.access_granted) redirect("/no-access");
+  if (!profile.is_active) redirect("/account-inactive");
+  if (!ID.test(installId) || !ID.test(taskId)) return { ok: false, message: "That task was not found." };
+  const supabase = await createClient();
+  const saved = await supabase.rpc("install_work_save", {
+    p_task: taskId,
+    p_done: done,
+    p_items: items,
+    p_order_needed: orderNeeded,
+  });
+  if (saved.error) return { ok: false, message: messageFromError(saved.error, "Could not save that task.") };
+  revalidatePath(`/operations/installs/${installId}`);
+  revalidatePath(`/field/${installId}`);
+  revalidatePath("/operations/tasks");
+  revalidatePath("/field/tasks");
+  return { ok: true, message: "Saved." };
+}
+
+export async function listOpsInstalls(): Promise<InstallActionResult> {
+  await requireOperationsUser();
+  const supabase = await createClient();
+  const listed = await supabase.rpc("install_ops_list");
+  if (listed.error) return { ok: false, message: messageFromError(listed.error, "Could not read installs."), installs: [] };
+  const rows = Array.isArray(listed.data) ? (listed.data as Record<string, unknown>[]) : [];
+  return { ok: true, message: "", installs: rows };
 }

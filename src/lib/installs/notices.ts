@@ -14,7 +14,7 @@ export type NoticeAudience = {
   ops?: NoticePerson[] | null;
 };
 
-export type InstallNoticeKind = "booked" | "access_completed";
+export type InstallNoticeKind = "booked" | "access_completed" | "requested";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -33,6 +33,18 @@ export function noticesFor(input: {
   const sales = person(input.audience.sales);
   const ops = uniquePeople(input.audience.ops);
   const emails: PulseEmail[] = [];
+
+  if (input.kind === "requested") {
+    const heading = `Install requested for ${customer}`;
+    const facts = [
+      when ? { label: when.includes(" to ") ? "Dates" : "Date", value: when } : null,
+      site ? { label: "Site", value: site } : null,
+    ].filter((fact): fact is { label: string; value: string } => fact != null);
+    for (const recipient of ops) {
+      emails.push(letter({ installId: input.installId, to: recipient.email, name: recipient.name, audience: "ops", origin: input.origin, installIdPath: input.installId, heading, facts, template: "install_requested_ops" }));
+    }
+    return emails;
+  }
 
   if (input.kind === "booked") {
     const heading = `Your install for ${customer} is now booked!`;

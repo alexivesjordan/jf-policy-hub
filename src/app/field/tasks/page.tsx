@@ -45,7 +45,7 @@ async function Tasks() {
             <li key={task.id} className="rounded-3xl border border-line bg-card px-4 py-3">
               <p className="font-semibold">{task.title}</p>
               {task.body ? <p className="mt-1 whitespace-pre-line text-sm text-grey">{task.body}</p> : null}
-              <p className="mt-2 text-xs text-grey">{task.status.replaceAll("_", " ")}{task.due_at ? ` · due ${formatDate(task.due_at)}` : ""} · {formatTimestamp(task.created_at)}</p>
+              <p className="mt-2 text-xs text-grey">{task.status.replaceAll("_", " ")}{task.was_late ? " · Late" : ""}{task.due_at ? ` · due ${formatDate(task.due_at)}` : ""} · {formatTimestamp(task.created_at)}</p>
               {task.entity_table === "installs" && task.entity_id ? (
                 <Link href={`/field/${task.entity_id}`} className="hover-link mt-2 inline-flex min-h-12 items-center font-semibold underline decoration-red">Open the job</Link>
               ) : null}

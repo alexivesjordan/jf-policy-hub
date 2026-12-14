@@ -8,6 +8,7 @@ import { Button, Field, Input } from "@/components/pulse/ui";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { bookInstall, listInstallStartDates } from "@/features/sales/install-actions";
 import { bookingEmailReady } from "@/lib/installs/booking-email";
+import { isLongInstall, REQUESTED_NOTICE } from "@/lib/installs/status";
 import { isWeekend } from "@/lib/pulse/booking-range";
 import { installStartBlock } from "@/lib/pulse/install-dates";
 import type { WarrantyChoice } from "@/lib/pulse/install-booking";
@@ -71,8 +72,9 @@ export function BookInstallDialog({
   const [option, setOption] = useState<WarrantyChoice>("none");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [booked, setBooked] = useState<{ id: string; startOn: string; endOn: string; note: string } | null>(null);
+  const [booked, setBooked] = useState<{ id: string; startOn: string; endOn: string; note: string; requested: boolean } | null>(null);
   const days = Math.max(1, installDays);
+  const longInstall = isLongInstall(days);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,6 +110,7 @@ export function BookInstallDialog({
       startOn: String(row.startOn ?? iso(start)),
       endOn: String(row.endOn ?? iso(start)),
       note: result.message,
+      requested: String(row.status ?? "") === "requested" || longInstall,
     });
   }
 
@@ -116,19 +119,21 @@ export function BookInstallDialog({
       <DialogTrigger render={<Button type="button" />}>Book install</DialogTrigger>
       <DialogContent className="max-h-[min(92vh,52rem)] overflow-y-auto sm:max-w-md md:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Book install</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{longInstall ? "Request install" : "Book install"}</DialogTitle>
         </DialogHeader>
         {booked ? (
           <div className="space-y-3 text-center">
-            <p className="font-semibold">Booked for {ukDate(booked.startOn)} – {ukDate(booked.endOn)}</p>
-            {booked.note && booked.note !== "Install booked." ? <p className="text-sm">{booked.note}</p> : null}
+            <p className="font-sans font-semibold">{booked.requested ? "Requested" : "Booked"} for {ukDate(booked.startOn)} – {ukDate(booked.endOn)}</p>
+            {booked.requested ? <p className="font-sans text-sm font-semibold">{REQUESTED_NOTICE}</p> : null}
+            {booked.note && booked.note !== "Install booked." && booked.note !== "Dates requested." ? <p className="text-sm">{booked.note}</p> : null}
             {booked.id ? <Link className="hover-link font-semibold underline decoration-primary" href={`/sales/installs/${booked.id}`}>Open the install</Link> : null}
           </div>
         ) : (
           <div className="space-y-6">
-            <p className="text-center text-sm font-semibold">Install length: {days} {days === 1 ? "day" : "days"}</p>
+            <p className="text-center font-sans text-sm font-semibold">Install length: {days} {days === 1 ? "day" : "days"}</p>
+            {longInstall ? <p className="text-center font-sans text-sm font-semibold">{REQUESTED_NOTICE}</p> : null}
             {message ? <p className="text-center text-sm">{message}</p> : null}
-            {loaded && dates.length === 0 ? <p className="text-center text-sm text-grey">No start dates are free in the next six weeks.</p> : null}
+            {loaded && dates.length === 0 ? <p className="text-center text-sm text-grey">{longInstall ? "No weekdays in the next six weeks." : "No start dates are free in the next six weeks."}</p> : null}
             <div className="flex justify-center">
               <Calendar
                 mode="single"
@@ -143,9 +148,10 @@ export function BookInstallDialog({
                 defaultMonth={dates[0] ? new Date(`${dates[0]}T12:00:00`) : undefined}
                 disabled={(date) => {
                   const day = iso(date);
-                  return Boolean(installStartBlock(day, days, localSite)) || !dates.includes(day);
+                  if (installStartBlock(day, days, localSite)) return true;
+                  return !dates.includes(day);
                 }}
-                dayTitles={(date) => dateTitle(iso(date), dates, days, localSite, loaded)}
+                dayTitles={(date) => dateTitle(iso(date), dates, days, localSite, loaded, longInstall)}
                 className="mx-auto [--cell-size:2.75rem]"
               />
             </div>
@@ -175,7 +181,7 @@ export function BookInstallDialog({
         )}
         {booked ? null : (
           <DialogFooter>
-            <Button type="button" disabled={!start || saving || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm()}>Confirm booking</Button>
+            <Button type="button" disabled={!start || saving || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm()}>{longInstall ? "Request dates" : "Confirm booking"}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -183,10 +189,10 @@ export function BookInstallDialog({
   );
 }
 
-function dateTitle(day: string, free: string[], installDays: number, local: boolean, loaded: boolean) {
+function dateTitle(day: string, free: string[], installDays: number, local: boolean, loaded: boolean, longInstall: boolean) {
   const blocked = installStartBlock(day, installDays, local);
   if (blocked) return blocked;
-  if (loaded && !free.includes(day) && !isWeekend(day)) return "Crew unavailable";
+  if (!longInstall && loaded && !free.includes(day) && !isWeekend(day)) return "Crew unavailable";
   return undefined;
 }
 

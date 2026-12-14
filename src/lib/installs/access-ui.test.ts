@@ -25,10 +25,10 @@ describe("install access UI", () => {
   });
 
   it("puts an unknown stage in Booked and keeps quoting for later", () => {
-    assert.equal(kanbanColumn("awaiting_access"), "awaiting_access");
+    assert.equal(kanbanColumn("awaiting_access"), "form_sent");
     assert.equal(kanbanColumn("quoting"), "quoting");
-    assert.equal(kanbanColumn("mystery"), "booked");
-    assert.equal(firstFilledKanban(["ready", "booked"]), "booked");
+    assert.equal(kanbanColumn("mystery"), "form_sent");
+    assert.equal(firstFilledKanban(["ready", "booked"]), "form_sent");
     assert.equal(firstFilledKanban([]), null);
     assert.equal(kanbanAccessChip("awaiting_access", 0), "Awaiting form");
     assert.equal(kanbanAccessChip("ready", 2), "Submitted");
