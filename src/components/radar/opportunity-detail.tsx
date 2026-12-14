@@ -75,6 +75,7 @@ export function OpportunityDetailView({
         </div>
         <ScoreRing score={item.score} />
       </div>
+      {item.preMarket ? <p className="inline-flex rounded-full border border-line px-3 py-1 text-xs font-semibold">Pre-market</p> : null}
       {lost ? <p className="inline-flex rounded-full bg-red px-3 py-1 text-xs font-semibold text-white">Lost site</p> : null}
       {item.archivedAt ? <p className="text-sm font-semibold">Archived {shortDate(item.archivedAt)}</p> : null}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

@@ -224,6 +224,7 @@ export type ListRow = {
   screen_category?: string | null;
   screen_fit_score?: number | null;
   screen_override?: string | null;
+  pre_market?: boolean | null;
 };
 
 function compareValue(left: unknown, right: unknown, dir: SortDir) {

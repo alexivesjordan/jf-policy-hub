@@ -54,17 +54,35 @@ export function keywordHits(text: string, keywords: string[]) {
   return hits;
 }
 
+export function significantCpv(digits: string) {
+  if (digits.length < 2) return "";
+  const stripped = digits.replace(/0+$/, "");
+  return stripped.length >= 2 ? stripped : digits.slice(0, 2);
+}
+
+export function cpvStandsAlone(code: string) {
+  return significantCpv(code.replace(/\D/g, "")) !== "454531";
+}
+
 export function matchingCpv(codes: string[], configured: string[]) {
+  let conditional: string | null = null;
   for (const code of codes) {
-    const left = code.replace(/\D/g, "");
+    const leftDigits = code.replace(/\D/g, "");
+    const left = significantCpv(leftDigits);
     if (left.length < 2) continue;
     for (const wanted of configured) {
-      const right = wanted.replace(/\D/g, "");
+      const rightDigits = wanted.replace(/\D/g, "");
+      const right = significantCpv(rightDigits);
       if (right.length < 2) continue;
-      if (left.startsWith(right) || right.startsWith(left)) return right;
+      if (!left.startsWith(right) && !right.startsWith(left)) continue;
+      if (!cpvStandsAlone(leftDigits) || !cpvStandsAlone(rightDigits)) {
+        conditional ??= rightDigits;
+        continue;
+      }
+      return rightDigits;
     }
   }
-  return null;
+  return conditional;
 }
 
 export function matchingBand(amount: number | null, bands: ValueBand[]) {
@@ -230,12 +248,13 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
   const text = `${input.title}\n${input.description}\n${input.buyer}`.slice(0, 20_000);
   const hits = keywordHits(text, config.keywords);
   const cpv = matchingCpv(input.cpvCodes, config.cpvCodes);
+  const cpvAlone = cpv != null && cpvStandsAlone(cpv);
   const excludedWord = keywordHits(text, config.exclusions);
-  const equipment = productTerm(text) || Boolean(cpv);
+  const equipment = productTerm(text) || cpvAlone;
   const knockedOut = excludedWord.length > 0 && !equipment;
   const hardExclude = exclusionReason(text);
   const lost = lostSiteReason(text);
-  const relevant = !hardExclude && !knockedOut && (hits.length > 0 || Boolean(cpv));
+  const relevant = !hardExclude && !knockedOut && (hits.length > 0 || cpvAlone);
   const band = relevant ? matchingBand(input.valueAmount, config.valueBands) : null;
   const reasons: string[] = [];
   if (lost) reasons.push(`Lost site: ${lost}`);
@@ -243,7 +262,7 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
   else if (knockedOut) reasons.push(`Excluded: ${excludedWord[0]}`);
   else {
     for (const hit of hits.slice(0, 6)) reasons.push(`Keyword: ${hit}`);
-    if (cpv) reasons.push(`CPV ${cpv}`);
+    if (cpv && (cpvAlone || hits.length > 0)) reasons.push(`CPV ${cpv}`);
     if (band) reasons.push(`Value in ${band.label}`);
   }
   const now = input.now ?? new Date();

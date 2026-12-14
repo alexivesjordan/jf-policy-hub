@@ -241,6 +241,7 @@ export function OpportunityList({
                 ) : null}
                 <td className="w-[34%] max-w-0 overflow-hidden px-1.5 py-3">
                   <Link href={`/sales/radar/${row.id}`} className="hover-surface block min-w-0 rounded-xl px-1 py-1">
+                    {row.pre_market ? <span className="mb-1 inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-semibold">Pre-market</span> : null}
                     <span className="block truncate font-semibold">{identity.name}</span>
                     <span className="line-clamp-2 break-words" title={headline}>{headline}</span>
                     <span className="block truncate text-xs text-grey">{where || "—"}</span>
@@ -275,6 +276,7 @@ export function OpportunityList({
           return (
           <li key={row.id}>
             <Link href={`/sales/radar/${row.id}`} className="hover-card block rounded-3xl border border-line bg-card p-4">
+              {row.pre_market ? <span className="mb-1 inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-semibold">Pre-market</span> : null}
               <span className="font-semibold">{identity.name}</span>
               <span className="mt-1 line-clamp-2 block text-sm" title={headline}>{headline}</span>
               <span className="mt-2 block font-mono text-sm">{row.score ?? "—"} · {label(STATUSES, row.project_status) || "—"}</span>

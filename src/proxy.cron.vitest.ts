@@ -31,6 +31,10 @@ function cronPaths() {
   return vercel.crons.map((cron) => cron.path);
 }
 
+function cronPathname(path: string) {
+  return new URL(path, "https://pulse.example").pathname;
+}
+
 function noSession() {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-test-key";
@@ -60,7 +64,7 @@ describe("vercel cron paths stay allowlisted", () => {
   it("allowlists every vercel.json cron path so a sessionless call is not sent to login", async () => {
     const paths = cronPaths();
     expect(paths.length).toBeGreaterThan(0);
-    expect(CRON_PATHS).toEqual(expect.arrayContaining(paths));
+    expect(CRON_PATHS).toEqual(expect.arrayContaining([...new Set(paths.map(cronPathname))]));
 
     noSession();
     for (const path of paths) {

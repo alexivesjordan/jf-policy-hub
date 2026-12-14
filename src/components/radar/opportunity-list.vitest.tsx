@@ -100,4 +100,22 @@ describe("opportunity list columns", () => {
       expect(html).toContain(heading);
     }
   });
+
+  it("shows a short pre-market badge", () => {
+    const html = renderToStaticMarkup(
+      <OpportunityList
+        query={query}
+        rows={[{ ...row(), pre_market: true }]}
+        total={1}
+        page={1}
+        pages={1}
+        owners={[]}
+        canEdit={false}
+        viewCounts={{}}
+        savedViews={[]}
+      />,
+    );
+    expect(html).toContain("Pre-market");
+    expect(html).toContain("hover-surface");
+  });
 });
