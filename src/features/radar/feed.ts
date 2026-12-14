@@ -104,7 +104,7 @@ function nextLink(source: TenderSource, root: unknown) {
   }
 }
 
-const defaultSleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function fetchReleasePages(
   source: TenderSource,

@@ -248,7 +248,7 @@ export function scoreOpportunity(input: ScoreInput, config: RadarScoringConfig):
   const text = `${input.title}\n${input.description}\n${input.buyer}`.slice(0, 20_000);
   const hits = keywordHits(text, config.keywords);
   const cpv = matchingCpv(input.cpvCodes, config.cpvCodes);
-  const cpvAlone = Boolean(cpv) && cpvStandsAlone(cpv);
+  const cpvAlone = cpv != null && cpvStandsAlone(cpv);
   const excludedWord = keywordHits(text, config.exclusions);
   const equipment = productTerm(text) || cpvAlone;
   const knockedOut = excludedWord.length > 0 && !equipment;
