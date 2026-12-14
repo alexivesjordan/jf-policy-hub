@@ -1034,6 +1034,10 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         sled_base_minutes: 180,
         sled_base_length_m: 10,
         sled_extra_minutes_per_m: 6,
+        access_floor_uplift: 40,
+        access_step_uplift: 8,
+        access_long_carry_threshold_m: 25,
+        access_long_carry_uplift: 75,
         change_reason: null,
         created_at: "2026-10-01T00:00:00Z",
       },
@@ -1099,6 +1103,10 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       sled_base_minutes: 180,
       sled_base_length_m: 10,
       sled_extra_minutes_per_m: 6,
+      access_floor_uplift: 40,
+      access_step_uplift: 8,
+      access_long_carry_threshold_m: 25,
+      access_long_carry_uplift: 75,
     };
   }
   if (fn === "orbit_sku_effort_for_pricing") return [];

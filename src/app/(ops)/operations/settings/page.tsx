@@ -113,6 +113,10 @@ async function SettingsBody({
               sledBaseMinutes={pricing.sled_base_minutes == null ? 180 : Number(pricing.sled_base_minutes)}
               sledBaseLengthM={pricing.sled_base_length_m == null ? 10 : Number(pricing.sled_base_length_m)}
               sledExtraMinutesPerMetre={pricing.sled_extra_minutes_per_m == null ? 6 : Number(pricing.sled_extra_minutes_per_m)}
+              accessFloorUplift={pricing.access_floor_uplift == null ? 40 : Number(pricing.access_floor_uplift)}
+              accessStepUplift={pricing.access_step_uplift == null ? 8 : Number(pricing.access_step_uplift)}
+              accessLongCarryThresholdM={pricing.access_long_carry_threshold_m == null ? 25 : Number(pricing.access_long_carry_threshold_m)}
+              accessLongCarryUplift={pricing.access_long_carry_uplift == null ? 75 : Number(pricing.access_long_carry_uplift)}
             />
           ) : (
             <EmptyState title="Pricing settings are not configured" description="Ask the owner to apply the pricing migration, then reload this page." />

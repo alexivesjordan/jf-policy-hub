@@ -1,3 +1,6 @@
+import type { AccessAnswers } from "@/lib/installs/access-answers";
+import type { AccessPriceLine } from "@/lib/installs/access-price";
+
 const SEGMENTS = ["independent", "franchisee", "trade", "big_corporate"] as const;
 
 export type SalesSegment = (typeof SEGMENTS)[number];
@@ -18,17 +21,22 @@ export function canLoadQuote(orderNumber: string, segment: string, hasQuotePdf =
   return hasQuotePdf || orderNumber.trim().length > 0;
 }
 
+export const ACCESS_QUOTE_REASON = "Answer access questions to quote";
+
 /** Both quote buttons use the same gate. A PDF stands in for a typed order number. */
 export function quoteButtons(input: {
   orderNumber: string;
   segment: string;
   hasPdf: boolean;
+  accessReady: boolean;
   pending: "jordan" | "subcontractor" | null;
 }) {
-  const enabled = input.pending == null && canLoadQuote(input.orderNumber, input.segment, input.hasPdf);
+  const ready = input.pending == null && canLoadQuote(input.orderNumber, input.segment, input.hasPdf);
+  const enabled = ready && input.accessReady;
   return {
     jordan: { enabled, label: input.pending === "jordan" ? "Calculating…" : "Jordan quote" },
     subcontractor: { enabled, label: input.pending === "subcontractor" ? "Drafting" : "Subcontractor quote" },
+    reason: ready && !input.accessReady ? ACCESS_QUOTE_REASON : null,
   };
 }
 
@@ -86,6 +94,10 @@ export function salesOrderActionResult(input: {
   hasUnpricedBuildLines?: boolean;
   /** Sales-safe reasons the price is provisional. No product names. */
   provisionalNotes?: string[];
+  access?: AccessAnswers;
+  kit?: string[];
+  /** Internal cost lines. Omitted for a rep who cannot see the breakdown. */
+  accessLines?: AccessPriceLine[];
   service?: {
     id: string | null;
     quoteNumber: string;
@@ -136,5 +148,8 @@ export function salesOrderActionResult(input: {
           provisionalNotes: (input.provisionalNotes ?? []).filter((note) => note.trim()),
           service,
         },
+    ...(input.access ? { access: input.access } : {}),
+    ...(input.kit ? { kit: input.kit } : {}),
+    ...(input.accessLines ? { accessLines: input.accessLines } : {}),
   };
 }

@@ -65,6 +65,8 @@ export type QuoteBreakdown = {
   siteContingency: number;
   siteCost: number;
   hqCost: number;
+  /** Access uplifts already included in siteCost. */
+  accessLines?: { label: string; amount: number }[];
   singleShift: StayOption;
   commute: StayOption;
   stayOvernight: StayOption;

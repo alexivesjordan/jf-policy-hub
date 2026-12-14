@@ -7,6 +7,9 @@ import { QuoteSettingsButton } from "@/components/quote-settings-button";
 import { PageHeader } from "@/components/pulse/page-header";
 import { listCin7CategoryDefaults, readOwnerSettings } from "@/features/operations/queries";
 import type { PricingSettings } from "@/features/operations/types";
+import { loadSavedAccess } from "@/features/operations/price-actions";
+import { readLongCarryThresholdM } from "@/features/sales/quote-access";
+import { ACCESS_PRICE_PLACEHOLDERS } from "@/lib/installs/access-price";
 import { canEditQuoteSettings, requireSalesUser } from "@/lib/auth";
 import { cin7IsConnected } from "@/lib/cin7/client";
 import { Suspense } from "react";
@@ -31,6 +34,10 @@ const SEEDED_PRICING: PricingSettings = {
   sled_base_minutes: 180,
   sled_base_length_m: 10,
   sled_extra_minutes_per_m: 6,
+  access_floor_uplift: ACCESS_PRICE_PLACEHOLDERS.floorUplift,
+  access_step_uplift: ACCESS_PRICE_PLACEHOLDERS.stepUplift,
+  access_long_carry_threshold_m: ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM,
+  access_long_carry_uplift: ACCESS_PRICE_PLACEHOLDERS.longCarryUplift,
   change_reason: null,
   created_at: "",
 };
@@ -53,13 +60,15 @@ async function QuoteBody({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  await requireSalesUser();
+  const profile = await requireSalesUser();
   const order = oneParam((await searchParams).order)?.trim() ?? "";
-  const [canEdit, pricing, categories, recent] = await Promise.all([
+  const [canEdit, pricing, categories, recent, savedAccess, longCarryThresholdM] = await Promise.all([
     canEditQuoteSettings(),
     readOwnerSettings().catch(() => null),
     listCin7CategoryDefaults().catch(() => []),
     loadRecentQuotes(),
+    order ? loadSavedAccess(order) : Promise.resolve(null),
+    readLongCarryThresholdM(),
   ]);
   const rates = pricing ?? SEEDED_PRICING;
 
@@ -90,6 +99,10 @@ async function QuoteBody({
                 sledBaseMinutes={rates.sled_base_minutes == null ? 180 : Number(rates.sled_base_minutes)}
                 sledBaseLengthM={rates.sled_base_length_m == null ? 10 : Number(rates.sled_base_length_m)}
                 sledExtraMinutesPerMetre={rates.sled_extra_minutes_per_m == null ? 6 : Number(rates.sled_extra_minutes_per_m)}
+                accessFloorUplift={rates.access_floor_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.floorUplift : Number(rates.access_floor_uplift)}
+                accessStepUplift={rates.access_step_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.stepUplift : Number(rates.access_step_uplift)}
+                accessLongCarryThresholdM={rates.access_long_carry_threshold_m == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM : Number(rates.access_long_carry_threshold_m)}
+                accessLongCarryUplift={rates.access_long_carry_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryUplift : Number(rates.access_long_carry_uplift)}
               />
             </section>
             <section className="space-y-3">
@@ -105,7 +118,15 @@ async function QuoteBody({
         }
       />
       <RecentQuotes rows={recent.rows} error={recent.error} />
-      <PriceQuoteForm cin7Connected={cin7IsConnected()} initialOrder={order} />
+      <PriceQuoteForm
+        cin7Connected={cin7IsConnected()}
+        initialOrder={order}
+        initialAccess={savedAccess?.answers ?? null}
+        initialCustomerName={savedAccess?.customerName ?? ""}
+        initialInstallDate={savedAccess?.installDate ?? ""}
+        repName={profile.full_name?.trim() || ""}
+        longCarryThresholdM={longCarryThresholdM}
+      />
     </div>
   );
 }

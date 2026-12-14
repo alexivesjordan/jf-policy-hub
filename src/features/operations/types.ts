@@ -91,6 +91,11 @@ export type PricingSettings = {
   sled_base_minutes?: number | null;
   sled_base_length_m?: number | null;
   sled_extra_minutes_per_m?: number | null;
+  /** PLACEHOLDER access uplifts. Alex tunes these. */
+  access_floor_uplift?: number | null;
+  access_step_uplift?: number | null;
+  access_long_carry_threshold_m?: number | null;
+  access_long_carry_uplift?: number | null;
   change_reason: string | null;
   created_at: string;
 };

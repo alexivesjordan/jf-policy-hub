@@ -13,8 +13,10 @@ import { SubcontractorQuote } from "@/components/subcontractor-quote";
 import { ProposalButton, ServiceQuoteResult } from "@/components/service-quote-result";
 import { Banner, Button, Field, Input, Select } from "@/components/pulse/ui";
 import { Checkbox } from "@/components/ui/checkbox";
-import { priceSalesOrder } from "@/features/operations/price-actions";
+import { loadSavedAccess, priceSalesOrder } from "@/features/operations/price-actions";
+import { completeAccessAnswers, type AccessAnswers } from "@/lib/installs/access-answers";
 import { quoteButtons, quoteFailureText } from "@/lib/pulse/quote-segment";
+import { QuoteAccessFields, SavedAccess, draftFromAccess, type AccessDraft } from "@/components/quote-access";
 
 const SEGMENTS = [
   ["independent", "Independent"],
@@ -23,10 +25,29 @@ const SEGMENTS = [
   ["big_corporate", "Big corporate"],
 ] as const;
 
-export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Connected: boolean; initialOrder?: string }) {
+export function PriceQuoteForm({
+  cin7Connected,
+  initialOrder = "",
+  initialAccess = null,
+  initialCustomerName = "",
+  initialInstallDate = "",
+  repName = "",
+  longCarryThresholdM,
+}: {
+  cin7Connected: boolean;
+  initialOrder?: string;
+  initialAccess?: AccessAnswers | null;
+  initialCustomerName?: string;
+  initialInstallDate?: string;
+  repName?: string;
+  longCarryThresholdM: number;
+}) {
   const [sold, sellOrder, selling] = useActionState(priceSalesOrder, null);
   const [orderNumber, setOrderNumber] = useState(initialOrder);
   const [segment, setSegment] = useState("");
+  const [access, setAccess] = useState<AccessDraft>(draftFromAccess(initialAccess));
+  const [knownCustomer, setKnownCustomer] = useState(initialCustomerName);
+  const [knownInstallDate, setKnownInstallDate] = useState(initialInstallDate);
   const [includeService, setIncludeService] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [sitePostcode, setSitePostcode] = useState("");
@@ -34,10 +55,13 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
   const [pendingMode, setPendingMode] = useState<"jordan" | "subcontractor" | null>(null);
   const [failureHidden, setFailureHidden] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const filledFor = useRef(initialOrder.trim());
+  const accessReady = completeAccessAnswers(access) != null;
   const buttons = quoteButtons({
     orderNumber,
     segment,
     hasPdf: pdfFile != null,
+    accessReady,
     pending: selling ? pendingMode ?? "jordan" : null,
   });
 
@@ -91,6 +115,16 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
               setOrderNumber(event.target.value);
               setFailureHidden(true);
             }}
+            onBlur={(event) => {
+              const order = event.target.value.trim();
+              if (!order || order === filledFor.current) return;
+              filledFor.current = order;
+              void loadSavedAccess(order).then((saved) => {
+                setAccess(draftFromAccess(saved?.answers));
+                setKnownCustomer(saved?.customerName ?? "");
+                setKnownInstallDate(saved?.installDate ?? "");
+              });
+            }}
             placeholder={cin7Connected ? "SO-00490" : "FIXTURE-Q-1001"}
           />
         </Field>
@@ -111,13 +145,23 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
           </Select>
         </Field>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <QuoteAccessFields
+          draft={access}
+          onChange={setAccess}
+          repName={repName}
+          customerName={sold?.quote?.customerName || knownCustomer}
+          installDate={knownInstallDate}
+          longCarryThresholdM={longCarryThresholdM}
+          showKit={!sold?.ok}
+        />
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" name="mode" value="jordan" disabled={!buttons.jordan.enabled}>
             {buttons.jordan.label}
           </Button>
           <Button type="submit" name="mode" value="subcontractor" variant="secondary" disabled={!buttons.subcontractor.enabled}>
             {buttons.subcontractor.label}
           </Button>
+          {buttons.reason ? <p className="text-sm text-grey">{buttons.reason}</p> : null}
         </div>
         <input type="hidden" name="alsoService" value={includeService ? "yes" : ""} />
         <Field label="Or upload the quote PDF">
@@ -150,6 +194,7 @@ export function PriceQuoteForm({ cin7Connected, initialOrder = "" }: { cin7Conne
         </div>
       ) : null}
       {failure ? <Banner tone="error">{failure}</Banner> : null}
+      {sold?.ok && sold.access ? <SavedAccess answers={sold.access} kit={sold.kit ?? []} lines={sold.accessLines} /> : null}
       {sold?.subcontractor ? <SubcontractorQuote offer={sold.subcontractor} /> : null}
       {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} /> : null}
       {!sold?.subcontractor && includeService && quote?.service ? (
