@@ -63,4 +63,14 @@ describe("radar list query", () => {
     expect(query.sort).toBe("score");
     expect(result.rows.map((item) => item.id)).toEqual(["00000000-0000-4000-8000-000000000001"]);
   });
+
+  it("hides an AI rejection until the AI rejected filter is on", () => {
+    const kept = row({ id: "kept", screen_status: "relevant" });
+    const hidden = row({ id: "hidden", screen_status: "rejected", screen_reason: "Garage gym.", score: 70 });
+    const restored = row({ id: "restored", screen_status: "rejected", screen_override: "restored", score: 40 });
+    const open = applyListQuery([kept, hidden, restored], parseListQuery({}, null));
+    expect(open.rows.map((item) => item.id)).toEqual(["kept", "restored"]);
+    const rejected = applyListQuery([kept, hidden, restored], parseListQuery({ screen: "rejected" }, null));
+    expect(rejected.rows.map((item) => item.id)).toEqual(["hidden"]);
+  });
 });

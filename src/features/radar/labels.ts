@@ -32,6 +32,15 @@ export const OUTREACH_OPTIONS = [
   ["lost", "Lost"],
 ] as const;
 
+export const SCREEN_CATEGORY_OPTIONS = [
+  ["equipment_supply", "Equipment supply"],
+  ["installation", "Installation"],
+  ["servicing", "Servicing"],
+  ["flooring_fitout", "Flooring and fit-out"],
+  ["premises", "Premises"],
+  ["not_a_fit", "Not a fit"],
+] as const;
+
 export const PIPELINE_OPTIONS = [
   ["new", "New"],
   ["worth_pursuing", "Worth pursuing"],

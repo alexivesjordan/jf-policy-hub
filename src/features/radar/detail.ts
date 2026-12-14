@@ -49,6 +49,14 @@ const OPPORTUNITY_COLUMNS = [
   "last_verified_at",
   "needs_reverification",
   "hubspot_deal_url",
+  "screen_status",
+  "screen_relevant",
+  "screen_fit_score",
+  "screen_category",
+  "screen_reason",
+  "screen_model",
+  "screened_at",
+  "screen_override",
 ].join(", ");
 
 export type ScoreFactor = { key: string; label: string; points: number; reason: string };
@@ -93,6 +101,13 @@ export type OpportunityDetail = {
   lastVerifiedAt: string | null;
   needsReverification: boolean;
   hubspotDealUrl: string | null;
+  screenStatus: string;
+  screenFitScore: number | null;
+  screenCategory: string | null;
+  screenReason: string | null;
+  screenModel: string | null;
+  screenedAt: string | null;
+  screenOverride: string | null;
   history: { id: string; score: number; version: string; scoredAt: string }[];
   activity: { id: string; category: string; summary: string; createdAt: string; actor: string | null }[];
   tasks: { id: string; title: string; dueOn: string | null; completedAt: string | null; assignee: string | null }[];
@@ -236,6 +251,13 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
     lastVerifiedAt: text(row.last_verified_at),
     needsReverification: row.needs_reverification === true,
     hubspotDealUrl: text(row.hubspot_deal_url),
+    screenStatus: text(row.screen_status) === "relevant" || text(row.screen_status) === "rejected" ? text(row.screen_status)! : "not_screened",
+    screenFitScore: numberOrNull(row.screen_fit_score),
+    screenCategory: text(row.screen_category),
+    screenReason: text(row.screen_reason),
+    screenModel: text(row.screen_model),
+    screenedAt: text(row.screened_at),
+    screenOverride: text(row.screen_override) === "restored" || text(row.screen_override) === "rejected" ? text(row.screen_override) : null,
     history: ((history.data ?? []) as Row[])
       .map((item) => ({
         id: text(item.id) || "",
