@@ -1,7 +1,7 @@
-import { dedupeNotices, noticeKey } from "@/features/radar/dedupe";
+import { collapseByOcid, noticeKey, ocidKey } from "@/features/radar/dedupe";
 import { shortHeadline } from "@/features/radar/headline";
 import { storedPlace } from "@/features/radar/identity";
-import { boundedPayload } from "@/features/radar/parse";
+import { boundedPayload, KEPT_RELEASE_TAGS } from "@/features/radar/parse";
 import { SCORE_VERSION, scoreOpportunity } from "@/features/radar/scoring";
 import type { ParsedNotice, RadarScoringConfig } from "@/features/radar/types";
 
@@ -47,6 +47,7 @@ export type NoticeWrite = {
   signal_date: string | null;
   score_factors: unknown;
   score_version: typeof SCORE_VERSION;
+  pre_market: boolean;
   screen_status?: "relevant" | "rejected";
   screen_relevant?: boolean;
   screen_fit_score?: number;
@@ -56,24 +57,56 @@ export type NoticeWrite = {
   screened_at?: string;
 };
 
+const TENDER_TAGS = new Set(["tender", "tenderupdate", "tenderamendment"]);
+
 export function noticeStaysOpen(tags: string[]) {
-  if (tags.length === 0) return true;
-  return tags.some((tag) => tag === "tender" || tag === "planning" || tag === "award" || tag === "contract");
+  return tags.some((tag) => (KEPT_RELEASE_TAGS as readonly string[]).includes(tag.toLowerCase()));
+}
+
+export function tenderDeadlinePassed(notice: { tags: string[]; deadline: string | null }, now: Date) {
+  if (!notice.deadline) return false;
+  const tags = notice.tags.map((tag) => tag.toLowerCase());
+  if (tags.some((tag) => tag === "award" || tag === "contract")) return false;
+  if (!tags.some((tag) => TENDER_TAGS.has(tag))) return false;
+  const deadline = new Date(notice.deadline);
+  return Number.isFinite(deadline.valueOf()) && deadline.getTime() < now.getTime();
+}
+
+export function isPreMarketNotice(notice: { source: string; tags: string[]; title: string; description: string }) {
+  if (notice.source === "planit") return false;
+  const tags = notice.tags.map((tag) => tag.toLowerCase());
+  if (tags.includes("planning") || tags.includes("planningupdate")) return true;
+  const text = `${notice.title}\n${notice.description}`.toLowerCase();
+  return text.includes("pre-market") || text.includes("preliminary market engagement");
 }
 
 export function planNoticeWrites(input: {
   notices: ParsedNotice[];
   existingKeys: Set<string>;
+  existingOcids?: Map<string, string>;
   config: RadarScoringConfig;
+  now?: Date;
 }) {
   const writes: NoticeWrite[] = [];
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
-  for (const notice of dedupeNotices(input.notices)) {
+  const now = input.now ?? new Date();
+  for (const group of collapseByOcid(input.notices)) {
+    const incoming = group.notice;
+    const storedId = incoming.ocid ? input.existingOcids?.get(ocidKey(incoming)) : undefined;
+    const notice = storedId ? { ...incoming, noticeId: storedId } : incoming;
     const key = noticeKey(notice);
-    const present = input.existingKeys.has(key);
+    const present = input.existingKeys.has(key) || input.existingKeys.has(noticeKey(incoming)) || Boolean(storedId);
     if (!noticeStaysOpen(notice.tags)) {
+      skipped += 1;
+      continue;
+    }
+    if (!group.canInsert && !present) {
+      skipped += 1;
+      continue;
+    }
+    if (tenderDeadlinePassed(notice, now)) {
       skipped += 1;
       continue;
     }
@@ -147,6 +180,7 @@ export function planNoticeWrites(input: {
       signal_date: notice.decisionDate ?? (notice.publishedAt ? notice.publishedAt.slice(0, 10) : null),
       score_factors: scored.factors,
       score_version: SCORE_VERSION,
+      pre_market: isPreMarketNotice(notice),
     });
     if (present) updated += 1;
     else inserted += 1;

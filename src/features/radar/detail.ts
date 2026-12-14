@@ -57,6 +57,7 @@ const OPPORTUNITY_COLUMNS = [
   "screen_model",
   "screened_at",
   "screen_override",
+  "pre_market",
 ].join(", ");
 
 export type ScoreFactor = { key: string; label: string; points: number; reason: string };
@@ -108,6 +109,7 @@ export type OpportunityDetail = {
   screenModel: string | null;
   screenedAt: string | null;
   screenOverride: string | null;
+  preMarket: boolean;
   history: { id: string; score: number; version: string; scoredAt: string }[];
   activity: { id: string; category: string; summary: string; createdAt: string; actor: string | null }[];
   tasks: { id: string; title: string; dueOn: string | null; completedAt: string | null; assignee: string | null }[];
@@ -258,6 +260,7 @@ export async function loadOpportunityDetail(id: string): Promise<OpportunityDeta
     screenModel: text(row.screen_model),
     screenedAt: text(row.screened_at),
     screenOverride: text(row.screen_override) === "restored" || text(row.screen_override) === "rejected" ? text(row.screen_override) : null,
+    preMarket: row.pre_market === true,
     history: ((history.data ?? []) as Row[])
       .map((item) => ({
         id: text(item.id) || "",

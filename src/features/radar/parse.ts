@@ -36,6 +36,17 @@ function cpvCode(value: unknown) {
   return digits.slice(0, 8);
 }
 
+export const KEPT_RELEASE_TAGS = ["tender", "tenderupdate", "planning", "planningupdate", "tenderamendment", "award", "contract"] as const;
+
+export function releaseTags(raw: unknown) {
+  return asArray(asRecord(raw).tag).map((tag) => trim(tag, 40).toLowerCase()).filter(Boolean);
+}
+
+export function releaseKept(raw: unknown) {
+  const tags = releaseTags(raw);
+  return tags.some((tag) => (KEPT_RELEASE_TAGS as readonly string[]).includes(tag));
+}
+
 function money(value: unknown) {
   const row = asRecord(value);
   const amount = typeof row.amount === "number" ? row.amount : Number(row.amount);
@@ -93,6 +104,10 @@ export function fromOcdsRelease(source: RadarSource, raw: unknown): ParsedNotice
   const classification = asRecord(tender.classification);
   const main = cpvCode(classification.id);
   if (main) cpv.add(main);
+  for (const extra of asArray(tender.additionalClassifications)) {
+    const code = cpvCode(asRecord(extra).id);
+    if (code) cpv.add(code);
+  }
   for (const item of asArray(tender.items)) {
     const row = asRecord(item);
     const primary = cpvCode(asRecord(row.classification).id);
@@ -135,7 +150,7 @@ export function fromOcdsRelease(source: RadarSource, raw: unknown): ParsedNotice
     region,
     url: officialUrl(source, noticeId, documents),
     publishedAt: safeDate(release.date),
-    tags: asArray(release.tag).map((tag) => trim(tag, 40).toLowerCase()).filter(Boolean).slice(0, 8),
+    tags: releaseTags(raw).slice(0, 8),
     raw,
     opportunityType: "tender",
     decisionStatus: null,

@@ -1,4 +1,25 @@
+import { DEFAULT_RADAR_SETTINGS } from "@/features/radar/defaults";
 import type { RadarScoringConfig, ValueBand } from "@/features/radar/types";
+
+export function configFromSettingsRow(row: unknown): RadarScoringConfig {
+  if (!row || typeof row !== "object") return DEFAULT_RADAR_SETTINGS;
+  const record = row as { keywords?: unknown; cpv_codes?: unknown; value_bands?: unknown; exclusions?: unknown };
+  const keywords = Array.isArray(record.keywords) ? record.keywords.filter((item): item is string => typeof item === "string") : [];
+  const cpvCodes = Array.isArray(record.cpv_codes) ? record.cpv_codes.filter((item): item is string => typeof item === "string") : [];
+  const exclusions = Array.isArray(record.exclusions) ? record.exclusions.filter((item): item is string => typeof item === "string") : DEFAULT_RADAR_SETTINGS.exclusions;
+  const valueBands = Array.isArray(record.value_bands)
+    ? record.value_bands.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const band = item as { label?: unknown; min?: unknown; max?: unknown; points?: unknown };
+        const label = typeof band.label === "string" ? band.label : "";
+        const points = Number(band.points);
+        if (!label || !Number.isFinite(points)) return [];
+        return [{ label, min: band.min == null ? null : Number(band.min), max: band.max == null ? null : Number(band.max), points }];
+      })
+    : [];
+  if (keywords.length === 0) return DEFAULT_RADAR_SETTINGS;
+  return { ...DEFAULT_RADAR_SETTINGS, keywords, cpvCodes, valueBands, exclusions };
+}
 
 function lines(value: string) {
   return value
@@ -18,7 +39,7 @@ export function parseRadarSettings(input: {
   hubspotPortalId?: string;
 }): { ok: true; config: RadarScoringConfig } | { ok: false; message: string } {
   const keywords = [...new Set(lines(input.keywords).map((line) => line.toLowerCase()))];
-  if (keywords.length < 1 || keywords.length > 40) return { ok: false, message: "Add between 1 and 40 keywords." };
+  if (keywords.length < 1 || keywords.length > 80) return { ok: false, message: "Add between 1 and 80 keywords." };
   if (keywords.some((keyword) => keyword.length < 2 || keyword.length > 60)) {
     return { ok: false, message: "Each keyword needs 2 to 60 characters." };
   }

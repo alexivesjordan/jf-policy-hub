@@ -51,6 +51,7 @@ const radarOpportunities: Record<string, unknown>[] = [
     discovered_at: "2026-11-26T06:15:00.000Z",
     facility_types: ["Leisure centre"],
     updated_at: "2026-11-26T06:15:00.000Z",
+    pre_market: true,
   },
   {
     id: "22222222-2222-4222-8222-222222222202",

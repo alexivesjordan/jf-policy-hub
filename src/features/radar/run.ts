@@ -1,18 +1,19 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_RADAR_SETTINGS } from "@/features/radar/defaults";
-import { FEED_STAGES, fetchReleasePages, feedUrl, ingestWindow, parseReleases } from "@/features/radar/feed";
+import { configFromSettingsRow } from "@/features/radar/settings";
+import { DEFAULT_LOOKBACK_DAYS, FEED_STAGES, FTS_MAX_PAGES, PAGE_CAP_ERROR, daySlices, fetchReleasePages, feedUrl, ingestWindow, parseReleases } from "@/features/radar/feed";
 import { fetchPlanitNotices, planitChangedFrom, planitResumeFrom, planitSlices } from "@/features/radar/planit";
 import { lookupPostcode } from "@/features/radar/region";
 import { noticeKey } from "@/features/radar/dedupe";
-import { planNoticeWrites, type NoticeWrite } from "@/features/radar/plan";
-import { screenNewWrites } from "@/features/radar/screen";
+import { planNoticeWrites } from "@/features/radar/plan";
+import { DEFAULT_SCREEN_CAP, SCREEN_WARNINGS, screenConfig, screenNotices } from "@/features/radar/screen";
+import { loadExistingNotices, recordRadarRun, saveNoticeWrites } from "@/features/radar/store";
 import { recomputeStoredOpportunities } from "@/features/radar/recompute";
 import { formatUkDate } from "@/features/radar/present";
 import { deadlineDay, dueReminders, londonDay, reminderCopy } from "@/features/radar/reminders";
 import { sendTenderReminders } from "@/features/tenders/dispatch";
-import type { RadarScoringConfig, RadarSource, ReminderKind } from "@/features/radar/types";
+import type { RadarSource, ReminderKind } from "@/features/radar/types";
 
 type SourceResult = {
   ok: boolean;
@@ -22,96 +23,21 @@ type SourceResult = {
   error: string | null;
 };
 
-function asConfig(row: unknown): RadarScoringConfig {
-  if (!row || typeof row !== "object") return DEFAULT_RADAR_SETTINGS;
-  const record = row as {
-    keywords?: unknown;
-    cpv_codes?: unknown;
-    value_bands?: unknown;
-    exclusions?: unknown;
-  };
-  const keywords = Array.isArray(record.keywords) ? record.keywords.filter((item): item is string => typeof item === "string") : [];
-  const cpvCodes = Array.isArray(record.cpv_codes) ? record.cpv_codes.filter((item): item is string => typeof item === "string") : [];
-  const exclusions = Array.isArray(record.exclusions) ? record.exclusions.filter((item): item is string => typeof item === "string") : DEFAULT_RADAR_SETTINGS.exclusions;
-  const valueBands = Array.isArray(record.value_bands)
-    ? record.value_bands.flatMap((item) => {
-        if (!item || typeof item !== "object") return [];
-        const band = item as { label?: unknown; min?: unknown; max?: unknown; points?: unknown };
-        const label = typeof band.label === "string" ? band.label : "";
-        const points = Number(band.points);
-        if (!label || !Number.isFinite(points)) return [];
-        return [{
-          label,
-          min: band.min == null ? null : Number(band.min),
-          max: band.max == null ? null : Number(band.max),
-          points,
-        }];
-      })
-    : [];
-  if (keywords.length === 0) return DEFAULT_RADAR_SETTINGS;
-  return { ...DEFAULT_RADAR_SETTINGS, keywords, cpvCodes, valueBands, exclusions };
-}
-
 async function loadSettings(admin: SupabaseClient) {
   const { data } = await admin.from("radar_settings").select("keywords, cpv_codes, value_bands, exclusions").eq("id", true).maybeSingle();
-  return asConfig(data);
+  return configFromSettingsRow(data);
 }
 
-async function existingKeys(admin: SupabaseClient, notices: { source: string; noticeId: string }[]) {
-  const keys = new Set<string>();
-  const ids = [...new Set(notices.map((notice) => notice.noticeId))];
-  for (let index = 0; index < ids.length; index += 100) {
-    const slice = ids.slice(index, index + 100);
-    if (slice.length === 0) continue;
-    const { data, error } = await admin.from("radar_opportunities").select("source, notice_id").in("notice_id", slice);
-    if (error) throw new Error("Could not read existing notices.");
-    for (const row of data ?? []) {
-      const record = row as { source?: string; notice_id?: string };
-      if (record.source && record.notice_id) keys.add(noticeKey({ source: record.source, noticeId: record.notice_id }));
-    }
-  }
-  return keys;
-}
-
-async function saveWrites(admin: SupabaseClient, writes: NoticeWrite[]) {
-  for (let index = 0; index < writes.length; index += 40) {
-    const slice = writes.slice(index, index + 40);
-    const { error } = await admin.from("radar_opportunities").upsert(slice, { onConflict: "source,notice_id" });
-    if (error) throw new Error("Could not store notices.");
-  }
-}
-
-type ScreenTally = { screened: number; rejected: number; warning: string | null };
-
-async function saveScreened(admin: SupabaseClient, writes: NoticeWrite[], known: Set<string>, tally: ScreenTally) {
-  let next = writes;
-  try {
-    const screened = await screenNewWrites({ writes, existingKeys: known });
-    next = screened.writes;
-    tally.screened += screened.screened;
-    tally.rejected += screened.rejected;
-    if (screened.warning && !tally.warning) {
-      tally.warning = screened.warning;
-      console.warn(screened.warning);
-    }
-  } catch {
-    if (!tally.warning) {
-      tally.warning = "Radar screening failed and was skipped.";
-      console.warn(tally.warning);
-    }
-  }
-  await saveWrites(admin, next);
-}
-
-async function readSource(source: "find-a-tender" | "contracts-finder", from: string, fetchImpl: typeof fetch): Promise<{ result: SourceResult; notices: ReturnType<typeof parseReleases>["notices"] }> {
+async function readContractsFinder(from: string, fetchImpl: typeof fetch): Promise<{ result: SourceResult; notices: ReturnType<typeof parseReleases>["notices"] }> {
   const notices: ReturnType<typeof parseReleases>["notices"] = [];
   let pages = 0;
   let read = 0;
   let truncated = false;
   const errors: string[] = [];
+  const source = "contracts-finder" as const;
   for (const stage of FEED_STAGES) {
     try {
-      const batch = await fetchReleasePages(source, feedUrl(source, from, stage), fetchImpl);
+      const batch = await fetchReleasePages(source, feedUrl(source, from, { stage }), fetchImpl);
       pages += batch.pages;
       read += batch.releases.length;
       truncated = truncated || batch.truncated;
@@ -120,9 +46,10 @@ async function readSource(source: "find-a-tender" | "contracts-finder", from: st
       errors.push(error instanceof Error ? error.message : "The tender feed failed.");
     }
   }
+  if (truncated) errors.unshift("Contracts Finder stopped at the page cap.");
   return {
     result: {
-      ok: errors.length < FEED_STAGES.length,
+      ok: errors.filter((item) => item !== "Contracts Finder stopped at the page cap.").length < FEED_STAGES.length,
       pages,
       read,
       truncated,
@@ -162,7 +89,7 @@ async function lastPlanitSuccess(admin: SupabaseClient) {
   return date && Number.isFinite(date.valueOf()) ? date : null;
 }
 
-async function enrichRegions(notices: Awaited<ReturnType<typeof readSource>>["notices"], fetchImpl: typeof fetch) {
+async function enrichRegions(notices: { postcode: string | null; region: string | null; lpa: string | null }[], fetchImpl: typeof fetch) {
   const cache = new Map<string, { region: string | null; place: string | null } | null>();
   let lookups = 0;
   for (const notice of notices) {
@@ -183,31 +110,35 @@ async function enrichRegions(notices: Awaited<ReturnType<typeof readSource>>["no
   }
 }
 
-async function recordRun(admin: SupabaseClient, row: {
-  source: string;
-  started: string;
-  read: number;
-  inserted: number;
-  updated: number;
-  skipped: number;
-  truncated: boolean;
-  error: string | null;
-  windowStart?: string | null;
-  windowEnd?: string | null;
-}) {
-  await admin.from("radar_runs").insert({
-    source: row.source,
-    started_at: row.started,
-    finished_at: new Date().toISOString(),
-    read: row.read,
-    inserted: row.inserted,
-    updated: row.updated,
-    skipped: row.skipped,
-    truncated: row.truncated,
-    error_text: row.error,
-    window_start: row.windowStart ?? null,
-    window_end: row.windowEnd ?? null,
-  });
+async function readFindATender(from: string, to: string, fetchImpl: typeof fetch): Promise<{ result: SourceResult; notices: ReturnType<typeof parseReleases>["notices"] }> {
+  const notices: ReturnType<typeof parseReleases>["notices"] = [];
+  let pages = 0;
+  let read = 0;
+  let truncated = false;
+  const hardErrors: string[] = [];
+  const slices = daySlices(from, to);
+  for (const slice of slices) {
+    try {
+      const batch = await fetchReleasePages("find-a-tender", feedUrl("find-a-tender", slice.from, { to: slice.to }), fetchImpl, { maxPages: FTS_MAX_PAGES });
+      pages += batch.pages;
+      read += batch.releases.length;
+      truncated = truncated || batch.truncated;
+      notices.push(...parseReleases("find-a-tender", batch.releases).notices);
+    } catch (error) {
+      hardErrors.push(error instanceof Error ? error.message : "The tender feed failed.");
+    }
+  }
+  const notes = [...(truncated ? [PAGE_CAP_ERROR] : []), ...hardErrors];
+  return {
+    result: {
+      ok: slices.length === 0 || hardErrors.length < slices.length,
+      pages,
+      read,
+      truncated,
+      error: notes.length ? notes.join(" ") : null,
+    },
+    notices,
+  };
 }
 
 async function sendReminders(admin: SupabaseClient, today: string) {
@@ -277,38 +208,42 @@ export async function runRadarRecompute(admin: SupabaseClient, limit = 80) {
   return recomputeStoredOpportunities(admin, config, limit);
 }
 
-export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date; lookbackDays?: number; fetchImpl?: typeof fetch } = {}) {
+export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date; lookbackDays?: number; fetchImpl?: typeof fetch; part?: "all" | "tenders" | "planit" } = {}) {
+  const part = input.part ?? "all";
+  const tenders = part !== "planit";
+  const planning = part !== "tenders";
   const now = input.now ?? new Date();
-  const window = ingestWindow(now, input.lookbackDays ?? 2);
+  const window = ingestWindow(now, input.lookbackDays ?? DEFAULT_LOOKBACK_DAYS);
   const fetchImpl = input.fetchImpl ?? fetch;
-  const screening: ScreenTally = { screened: 0, rejected: 0, warning: null };
   const config = await loadSettings(admin);
   const started = now.toISOString();
+  const idle = (): SourceResult => ({ ok: true, pages: 0, read: 0, truncated: false, error: null });
   const empty = (): SourceResult => ({ ok: false, pages: 0, read: 0, truncated: false, error: "The feed failed." });
-  const collected: Awaited<ReturnType<typeof readSource>>["notices"] = [];
+  const collected: Awaited<ReturnType<typeof readFindATender>>["notices"] = [];
   const sources: Record<RadarSource, SourceResult> = {
-    "find-a-tender": empty(),
-    "contracts-finder": empty(),
-    planit: empty(),
+    "find-a-tender": tenders ? empty() : idle(),
+    "contracts-finder": tenders ? empty() : idle(),
+    planit: planning ? empty() : idle(),
   };
-  const jobs: { source: "find-a-tender" | "contracts-finder"; from: string }[] = [
-    { source: "find-a-tender", from: window.ftsFrom },
-    { source: "contracts-finder", from: window.cfFrom },
-  ];
-  const results = await Promise.allSettled(jobs.map((job) => readSource(job.source, job.from, fetchImpl)));
-  for (let index = 0; index < jobs.length; index += 1) {
-    const source = jobs[index].source;
-    const result = results[index];
-    if (result.status === "fulfilled") {
-      sources[source] = result.value.result;
-      collected.push(...result.value.notices);
+  if (tenders) {
+    const results = await Promise.allSettled([
+      readFindATender(window.ftsFrom, window.ftsTo, fetchImpl),
+      readContractsFinder(window.cfFrom, fetchImpl),
+    ]);
+    const names = ["find-a-tender", "contracts-finder"] as const;
+    for (let index = 0; index < names.length; index += 1) {
+      const result = results[index];
+      if (result.status === "fulfilled") {
+        sources[names[index]] = result.value.result;
+        collected.push(...result.value.notices);
+      }
     }
   }
   let planitInserted = 0;
   let planitUpdated = 0;
   let planitSkipped = 0;
   let planitSliced = false;
-  try {
+  if (planning) try {
     if (window.days > 14) {
       planitSliced = true;
       const start = planitResumeFrom(await lastPlanitWindowEnd(admin), now, window.days);
@@ -322,16 +257,16 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
         try {
           const batch = await fetchPlanitNotices(slice.from, fetchImpl, 8, slice.to);
           await enrichRegions(batch.notices, fetchImpl);
-          const sliceKnown = await existingKeys(admin, batch.notices);
-          const slicePlan = planNoticeWrites({ notices: batch.notices, existingKeys: sliceKnown, config });
-          await saveScreened(admin, slicePlan.writes, sliceKnown, screening);
+          const sliceKnown = await loadExistingNotices(admin, batch.notices);
+          const slicePlan = planNoticeWrites({ notices: batch.notices, existingKeys: sliceKnown.keys, existingOcids: sliceKnown.ocids, config, now });
+          await saveNoticeWrites(admin, slicePlan.writes);
           planitInserted += slicePlan.inserted;
           planitUpdated += slicePlan.updated;
           planitSkipped += slicePlan.skipped;
           pages += batch.pages;
           read += batch.read;
           truncated = truncated || batch.truncated;
-          await recordRun(admin, {
+          await recordRadarRun(admin, {
             source: "planit",
             started: sliceStarted,
             read: batch.read,
@@ -345,7 +280,7 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
           });
         } catch (error) {
           errorText = error instanceof Error ? error.message : "The planning feed failed.";
-          await recordRun(admin, {
+          await recordRadarRun(admin, {
             source: "planit",
             started: sliceStarted,
             read: 0,
@@ -360,37 +295,45 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
           break;
         }
       }
-      sources.planit = { ok: errorText == null, pages, read, truncated, error: errorText };
+      sources.planit = { ok: errorText == null, pages, read, truncated, error: errorText ?? (truncated ? "PlanIt stopped at the page cap." : null) };
     } else {
-      const planning = await fetchPlanitNotices(planitChangedFrom(await lastPlanitSuccess(admin), now, window.days), fetchImpl, 3);
-      sources.planit = { ok: true, pages: planning.pages, read: planning.read, truncated: planning.truncated, error: null };
-      collected.push(...planning.notices);
+      const planningFeed = await fetchPlanitNotices(planitChangedFrom(await lastPlanitSuccess(admin), now, window.days), fetchImpl, 3);
+      sources.planit = {
+        ok: true,
+        pages: planningFeed.pages,
+        read: planningFeed.read,
+        truncated: planningFeed.truncated,
+        error: planningFeed.truncated ? "PlanIt stopped at the page cap." : null,
+      };
+      collected.push(...planningFeed.notices);
     }
   } catch (error) {
     sources.planit = { ...empty(), error: error instanceof Error ? error.message : "The planning feed failed." };
   }
   await enrichRegions(collected, fetchImpl);
-  if (!sources["find-a-tender"].ok && !sources["contracts-finder"].ok && !sources.planit.ok) {
-    throw new Error("The tender and planning feeds failed.");
-  }
-  const known = await existingKeys(admin, collected);
-  const plan = planNoticeWrites({ notices: collected, existingKeys: known, config });
-  await saveScreened(admin, plan.writes, known, screening);
-  const reminders = await sendReminders(admin, londonDay(now));
-  const tenderReminders = await sendTenderReminders(admin, londonDay(now));
-  try {
-    await recomputeStoredOpportunities(admin, config, 40);
-  } catch {
-    // The feed is already stored. A rescore batch can continue on the next run.
+  const ranOk = (tenders && (sources["find-a-tender"].ok || sources["contracts-finder"].ok)) || (planning && sources.planit.ok);
+  if (!ranOk) throw new Error("The tender and planning feeds failed.");
+  const known = await loadExistingNotices(admin, collected);
+  const plan = planNoticeWrites({ notices: collected, existingKeys: known.keys, existingOcids: known.ocids, config, now });
+  await saveNoticeWrites(admin, plan.writes);
+  const reminders = tenders ? await sendReminders(admin, londonDay(now)) : 0;
+  const tenderReminders = tenders ? await sendTenderReminders(admin, londonDay(now)) : 0;
+  if (tenders) {
+    try {
+      await recomputeStoredOpportunities(admin, config, 40);
+    } catch {
+      // The feed is already stored. A rescore batch can continue on the next run.
+    }
   }
   for (const source of ["find-a-tender", "contracts-finder", "planit"] as const) {
+    if ((source === "planit" && !planning) || (source !== "planit" && !tenders)) continue;
     const mine = plan.writes.filter((write) => write.source === source);
-    const insertedForSource = mine.filter((write) => !known.has(noticeKey({ source: write.source, noticeId: write.notice_id }))).length;
+    const insertedForSource = mine.filter((write) => !known.keys.has(noticeKey({ source: write.source, noticeId: write.notice_id }))).length;
     const skippedForSource = Math.max(0, collected.filter((notice) => notice.source === source).length - mine.length);
     if (source === "planit" && planitSliced) continue;
     const result = sources[source];
     try {
-      await recordRun(admin, {
+      await recordRadarRun(admin, {
         source,
         started,
         read: result.read,
@@ -399,6 +342,8 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
         skipped: skippedForSource,
         truncated: result.truncated,
         error: result.error,
+        windowStart: source === "find-a-tender" ? window.ftsFrom.slice(0, 10) : null,
+        windowEnd: source === "find-a-tender" ? window.ftsTo.slice(0, 10) : null,
       });
     } catch {
       // The feed write already succeeded. A missing run log must not fail the ingest.
@@ -414,6 +359,65 @@ export async function runRadarIngest(admin: SupabaseClient, input: { now?: Date;
     skipped: plan.skipped + planitSkipped,
     reminders,
     tenderReminders,
-    screening,
   };
+}
+
+const SCREEN_BUDGET_MS = 240_000;
+
+export async function runRadarScreen(admin: SupabaseClient, input: { budgetMs?: number } = {}) {
+  const config = screenConfig();
+  if (!config.key) return { screened: 0, rejected: 0, batches: 0, done: true, warning: SCREEN_WARNINGS.missingKey };
+  const budget = input.budgetMs ?? SCREEN_BUDGET_MS;
+  const started = Date.now();
+  const cap = Math.min(DEFAULT_SCREEN_CAP, config.cap);
+  let screened = 0;
+  let rejected = 0;
+  let batches = 0;
+  let warning: string | null = null;
+  let done = false;
+  while (Date.now() - started < budget) {
+    const loaded = await admin
+      .from("radar_opportunities")
+      .select("id, title, buyer, description, scope_summary, cpv_codes, value_amount")
+      .eq("screen_status", "not_screened")
+      .order("discovered_at", { ascending: false })
+      .limit(cap);
+    if (loaded.error || !Array.isArray(loaded.data)) {
+      return { screened, rejected, batches, done: false, warning: "Could not read notices to screen." };
+    }
+    const notices = loaded.data.flatMap((row) => {
+      const record = row as {
+        id?: string;
+        title?: string | null;
+        buyer?: string | null;
+        description?: string | null;
+        scope_summary?: string | null;
+        cpv_codes?: string[] | null;
+        value_amount?: number | null;
+      };
+      if (!record.id) return [];
+      return [{
+        id: record.id,
+        title: record.title ?? "",
+        buyer: record.buyer ?? "",
+        description: `${record.description ?? ""}\n${record.scope_summary ?? ""}`.trim(),
+        cpvCodes: Array.isArray(record.cpv_codes) ? record.cpv_codes : [],
+        valueAmount: record.value_amount == null ? null : Number(record.value_amount),
+      }];
+    });
+    if (notices.length === 0) return { screened, rejected, batches, done: true, warning };
+    const batch = await screenNotices(notices, { config: { ...config, cap } });
+    batches += 1;
+    for (const [id, fields] of batch.fields) {
+      await admin.from("radar_opportunities").update(fields).eq("id", id).eq("screen_status", "not_screened");
+    }
+    screened += batch.screened;
+    rejected += batch.rejected;
+    if (batch.warning) warning = batch.warning;
+    if (batch.screened === 0 || notices.length < cap) {
+      done = batch.screened > 0 && notices.length < cap;
+      break;
+    }
+  }
+  return { screened, rejected, batches, done, warning: warning ?? (done ? null : "Screening stopped at the time budget.") };
 }

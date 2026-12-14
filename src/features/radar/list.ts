@@ -4,7 +4,7 @@ import { LIST_VIEWS, applyListQuery, defaultListQuery, parseListQuery, viewQuery
 import { isFixtureMode } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-const SELECT = "id, company_name, headline, title, kind, place, region, score, priority, priority_rank, est_value_low, est_value_high, project_status, project_status_rank, timing_text, expected_date, outreach_status, outreach_rank, owner_id, owner_name, discovered_at, next_follow_up, status, archived_at, source, contact_count, search_text, postcode, buyer, lpa, screen_status, screen_reason, screen_category, screen_fit_score, screen_override";
+const SELECT = "id, company_name, headline, title, kind, place, region, score, priority, priority_rank, est_value_low, est_value_high, project_status, project_status_rank, timing_text, expected_date, outreach_status, outreach_rank, owner_id, owner_name, discovered_at, next_follow_up, status, archived_at, source, contact_count, search_text, postcode, buyer, lpa, screen_status, screen_reason, screen_category, screen_fit_score, screen_override, pre_market";
 
 export async function loadOpportunityList(query: ListQuery, userId: string) {
   const resolved = resolveMe(query, userId);

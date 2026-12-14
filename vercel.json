@@ -17,8 +17,16 @@
       "schedule": "0 5 * * 1"
     },
     {
-      "path": "/api/sales/radar/ingest",
+      "path": "/api/sales/radar/ingest?source=tenders",
       "schedule": "15 6 * * *"
+    },
+    {
+      "path": "/api/sales/radar/ingest?source=planit",
+      "schedule": "30 6 * * *"
+    },
+    {
+      "path": "/api/sales/radar/ingest?source=screen",
+      "schedule": "45 6 * * *"
     }
   ]
 }

@@ -16,6 +16,29 @@ describe("radar scoring", () => {
     expect(matchingCpv(["37421000"], ["3742"])).toBe("3742");
     expect(matchingCpv(["3742"], ["37420000"])).toBe("37420000");
     expect(matchingCpv(["90910000"], ["3742"])).toBeNull();
+    expect(matchingCpv(["45212210"], ["45212000"])).toBe("45212000");
+    expect(matchingCpv(["45212290"], ["45212000"])).toBe("45212000");
+  });
+
+  it("lets 45453100 count only alongside a keyword", () => {
+    const gated = { ...config, cpvCodes: ["45453100"] };
+    const alone = scoreOpportunity({
+      title: "Refurbishment of a civic hall",
+      description: "General building work",
+      buyer: "Council",
+      cpvCodes: ["45453100"],
+      valueAmount: 80000,
+    }, gated);
+    expect(alone.relevant).toBe(false);
+    const withKeyword = scoreOpportunity({
+      title: "Leisure centre refurbishment",
+      description: "Gym hall and changing rooms",
+      buyer: "Council",
+      cpvCodes: ["45453100"],
+      valueAmount: 80000,
+    }, gated);
+    expect(withKeyword.relevant).toBe(true);
+    expect(withKeyword.reasons).toContain("CPV 45453100");
   });
 
   it("puts a boundary amount in the higher band only", () => {
@@ -38,7 +61,7 @@ describe("radar scoring", () => {
     expect(result.score).toBeGreaterThan(0);
     expect(result.score).toBeLessThanOrEqual(100);
     expect(result.reasons.some((reason) => reason.startsWith("Keyword:"))).toBe(true);
-    expect(result.reasons).toContain("CPV 374");
+    expect(result.reasons).toContain("CPV 37400000");
     expect(result.reasons).toContain("Value in Core supply");
   });
 
