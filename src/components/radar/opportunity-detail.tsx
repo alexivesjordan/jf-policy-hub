@@ -3,6 +3,7 @@ import { CompanyTab } from "@/components/radar/company-tab";
 import { DetailRail } from "@/components/radar/detail-rail";
 import { EquipmentTab, OutreachTab, ResearchTab } from "@/components/radar/research-tabs";
 import { SalesCard } from "@/components/radar/sales-card";
+import { ScreenCard } from "@/components/radar/screen-card";
 import { ScoreRing } from "@/components/radar/score-ring";
 import { PageHeader } from "@/components/pulse/page-header";
 import { presentFactor, summaryCopy } from "@/features/radar/copy";
@@ -61,29 +62,32 @@ export function OpportunityDetailView({
     : item.headline;
   const lost = item.factors.some((factor) => factor.key === "lost_site");
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <Link href="/sales/radar" className="hover-link text-sm font-semibold underline">Opportunities</Link>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
         <PageHeader
           eyebrow={`${optionLabel(KIND_OPTIONS, item.kind)} · ${optionLabel(PROJECT_STATUS_OPTIONS, item.projectStatus)}`}
           title={headline}
           titleClassName="line-clamp-2"
           description={where}
         />
+        </div>
         <ScoreRing score={item.score} />
       </div>
       {lost ? <p className="inline-flex rounded-full bg-red px-3 py-1 text-xs font-semibold text-white">Lost site</p> : null}
       {item.archivedAt ? <p className="text-sm font-semibold">Archived {shortDate(item.archivedAt)}</p> : null}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-4">
-          <nav className="flex flex-wrap gap-1 rounded-full bg-muted p-1" aria-label="Opportunity">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
+          <ScreenCard item={item} canEdit={canEdit} />
+          <nav className="grid w-full grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:rounded-full sm:bg-muted sm:p-1" aria-label="Opportunity">
             {TABS.map(([value, label]) => (
               <Link
                 key={value}
                 href={`/sales/radar/${item.id}?tab=${value}`}
                 className={cn(
-                  "hover-tab inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold",
-                  current === value ? "bg-primary text-primary-foreground" : "text-foreground",
+                  "hover-tab inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold sm:justify-start sm:px-4",
+                  current === value ? "bg-primary text-primary-foreground" : "bg-muted text-foreground sm:bg-transparent",
                 )}
                 aria-current={current === value ? "page" : undefined}
               >
@@ -98,7 +102,7 @@ export function OpportunityDetailView({
           {current === "outreach" ? <OutreachTab item={item} canEdit={canEdit} /> : null}
           {current === "overview" ? <Overview item={item} /> : null}
         </div>
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <SalesCard item={item} canEdit={canEdit} owners={owners} hubspotConnected={hubspotConnected} trackedId={trackedId} />
           <DetailRail item={item} canEdit={canEdit} owners={owners} />
         </aside>
@@ -122,7 +126,7 @@ function Overview({ item }: { item: OpportunityDetail }) {
   ].filter((fact) => fact[1]);
   return (
     <div className="space-y-4">
-      <section className="space-y-3 rounded-3xl border border-line bg-card p-5">
+      <section className="w-full max-w-full space-y-3 rounded-3xl border border-line bg-card p-5">
         <h2 className="text-sm font-semibold">Why this score</h2>
         {item.factors.length ? (
           <ul className="divide-y divide-line">
@@ -130,7 +134,7 @@ function Overview({ item }: { item: OpportunityDetail }) {
               const shown = presentFactor(factor);
               return (
               <li key={`${shown.key}-${index}`} className="flex items-baseline justify-between gap-4 py-2 text-sm">
-                <span>
+                <span className="min-w-0 break-words">
                   <span className="font-semibold">{shown.label}</span>
                   {shown.detail ? <span className="text-muted-foreground"> · {shown.detail}</span> : null}
                 </span>
