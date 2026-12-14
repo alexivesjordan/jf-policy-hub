@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
 import { canEditRadar, requireRadarUser } from "@/features/radar/access";
 import { loadOpportunityList, loadViewCounts, parseListQuery } from "@/features/radar/list";
+import { trackedTenderMap } from "@/features/tenders/queries";
 import { createClient } from "@/lib/supabase/server";
 import { oneParam } from "@/lib/utils";
 
@@ -65,6 +66,7 @@ async function RadarScreen({
         canEdit={canEditRadar(profile)}
         viewCounts={counts}
         savedViews={savedViews}
+        tracked={await trackedTenderMap(list.rows.map((row) => row.id))}
       />
     </div>
   );

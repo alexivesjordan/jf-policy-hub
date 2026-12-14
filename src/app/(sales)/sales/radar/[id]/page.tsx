@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { OpportunityDetailView } from "@/components/radar/opportunity-detail";
 import { canEditRadar, requireRadarUser } from "@/features/radar/access";
 import { loadOpportunityDetail } from "@/features/radar/detail";
+import { trackedTenderMap } from "@/features/tenders/queries";
 import { hubspotConnected } from "@/features/radar/hubspot";
 import { createClient } from "@/lib/supabase/server";
 import { oneParam } from "@/lib/utils";
@@ -25,7 +26,7 @@ export default async function OpportunityPage({
   const item = await loadOpportunityDetail(id);
   if (!item) notFound();
   const query = await searchParams;
-  const [owners, connected] = await Promise.all([ownerChoices(), hubspotReady()]);
+  const [owners, connected, tracked] = await Promise.all([ownerChoices(), hubspotReady(), trackedTenderMap([id])]);
   return (
     <OpportunityDetailView
       item={item}
@@ -33,6 +34,7 @@ export default async function OpportunityPage({
       canEdit={canEditRadar(profile)}
       owners={owners}
       hubspotConnected={connected}
+      trackedId={tracked[id] ?? null}
     />
   );
 }
