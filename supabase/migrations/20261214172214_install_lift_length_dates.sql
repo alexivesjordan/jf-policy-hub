@@ -1,26 +1,26 @@
 -- Lift answer, install length settings, and booking-date rules.
--- Placeholder hours and the local mileage are settings, not new money rates.
+-- Install-length hours and the local mileage are settings, not new money rates.
 -- Rollback: supabase/rollbacks/20261214172214_install_lift_length_dates_down.sql
 -- The rollback drops the new settings columns. Quote rows stay.
 -- It does not delete install bookings.
 
 alter table ops.pricing_settings
-  add column if not exists install_hours_per_day numeric(8,2) not null default 8,
+  add column if not exists install_hours_per_day numeric(8,2) not null default 9,
   add column if not exists install_floor_hours numeric(8,2) not null default 0.5,
   add column if not exists install_step_hours numeric(8,2) not null default 0.05,
   add column if not exists install_long_carry_hours numeric(8,2) not null default 1,
   add column if not exists local_max_miles numeric(8,2) not null default 30;
 
 comment on column ops.pricing_settings.install_hours_per_day is
-  'PLACEHOLDER 8. Hours in one on-site install day. Alex tunes this.';
+  '9 hours in one working install day.';
 comment on column ops.pricing_settings.install_floor_hours is
-  'PLACEHOLDER 0.5. Extra wall-clock hours per floor when the lift is not suitable.';
+  '0.5 extra wall-clock hours per floor when the lift is not suitable.';
 comment on column ops.pricing_settings.install_step_hours is
-  'PLACEHOLDER 0.05. Extra wall-clock hours per step.';
+  '0.05 extra wall-clock hours per step.';
 comment on column ops.pricing_settings.install_long_carry_hours is
-  'PLACEHOLDER 1. Extra wall-clock hours for a long carry.';
+  '1 extra wall-clock hour for a long carry.';
 comment on column ops.pricing_settings.local_max_miles is
-  'PLACEHOLDER 30. One-way miles from the depot. A site at or under this is local and may span a weekend.';
+  '30 one-way miles from the depot. A site at or under this is local and may span a weekend.';
 
 alter table ops.pricing_settings
   drop constraint if exists pricing_settings_install_hours_per_day_check,
@@ -151,7 +151,7 @@ create or replace function public.orbit_save_pricing(
   p_access_step_uplift numeric default 8,
   p_access_long_carry_threshold_m numeric default 25,
   p_access_long_carry_uplift numeric default 75,
-  p_install_hours_per_day numeric default 8,
+  p_install_hours_per_day numeric default 9,
   p_install_floor_hours numeric default 0.5,
   p_install_step_hours numeric default 0.05,
   p_install_long_carry_hours numeric default 1,

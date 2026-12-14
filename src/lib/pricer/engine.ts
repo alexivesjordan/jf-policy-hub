@@ -84,15 +84,15 @@ export type PricingConfig = {
   accessStepUplift?: number | null;
   accessLongCarryThresholdM?: number | null;
   accessLongCarryUplift?: number | null;
-  /** PLACEHOLDER. Hours in one install day. */
+  /** Hours in one working install day. Seeded at 9. */
   installHoursPerDay?: number | null;
-  /** PLACEHOLDER. Extra wall-clock hours per floor when the lift is not suitable. */
+  /** Extra wall-clock hours per floor when the lift is not suitable. Seeded at 0.5. */
   installFloorHours?: number | null;
-  /** PLACEHOLDER. Extra wall-clock hours per step. */
+  /** Extra wall-clock hours per step. Seeded at 0.05. */
   installStepHours?: number | null;
-  /** PLACEHOLDER. Extra wall-clock hours for a long carry. */
+  /** Extra wall-clock hours for a long carry. Seeded at 1. */
   installLongCarryHours?: number | null;
-  /** PLACEHOLDER. One-way miles from the depot. At or under this, the site is local. */
+  /** One-way miles from the depot. At or under this, the site is local. Seeded at 30. */
   localMaxMiles?: number | null;
 };
 

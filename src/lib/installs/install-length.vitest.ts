@@ -33,11 +33,11 @@ describe("install length", () => {
 
   it("adds days for floors without a lift, and not when a lift is suitable", () => {
     const shared = { siteDays: 1, onSiteHours: 4, longCarryThresholdM: 25, rates };
-    expect(estimateInstallDays({ ...shared, answers: upstairs("no") })).toBe(4);
+    expect(estimateInstallDays({ ...shared, answers: upstairs("no") })).toBe(3);
     expect(estimateInstallDays({ ...shared, answers: upstairs("yes") })).toBe(1);
   });
 
-  it("adds the long-carry placeholder once", () => {
+  it("adds one day when a long carry no longer fits in the working day", () => {
     const answers = completeAccessAnswers({
       groundFloor: "yes",
       parking: "no",
@@ -46,7 +46,7 @@ describe("install length", () => {
     });
     expect(estimateInstallDays({
       siteDays: 1,
-      onSiteHours: 7.5,
+      onSiteHours: 8.5,
       answers,
       longCarryThresholdM: 25,
       rates,

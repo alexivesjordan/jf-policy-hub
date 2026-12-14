@@ -117,7 +117,7 @@ async function SettingsBody({
               accessStepUplift={pricing.access_step_uplift == null ? 8 : Number(pricing.access_step_uplift)}
               accessLongCarryThresholdM={pricing.access_long_carry_threshold_m == null ? 25 : Number(pricing.access_long_carry_threshold_m)}
               accessLongCarryUplift={pricing.access_long_carry_uplift == null ? 75 : Number(pricing.access_long_carry_uplift)}
-              installHoursPerDay={pricing.install_hours_per_day == null ? 8 : Number(pricing.install_hours_per_day)}
+              installHoursPerDay={pricing.install_hours_per_day == null ? 9 : Number(pricing.install_hours_per_day)}
               installFloorHours={pricing.install_floor_hours == null ? 0.5 : Number(pricing.install_floor_hours)}
               installStepHours={pricing.install_step_hours == null ? 0.05 : Number(pricing.install_step_hours)}
               installLongCarryHours={pricing.install_long_carry_hours == null ? 1 : Number(pricing.install_long_carry_hours)}

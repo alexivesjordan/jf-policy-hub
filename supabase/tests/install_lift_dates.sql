@@ -47,6 +47,23 @@ begin
     v_notes := v_notes || ' local;';
   end if;
 
+  if (
+    select column_default from information_schema.columns
+    where table_schema = 'ops' and table_name = 'pricing_settings' and column_name = 'install_hours_per_day'
+  ) like '%9%'
+  and (
+    select install_hours_per_day from ops.pricing_settings order by version desc limit 1
+  ) = 9
+  and position(
+    'p_install_hours_per_day numeric DEFAULT 9'
+    in pg_get_functiondef('public.orbit_save_pricing(numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric)'::regprocedure)
+  ) > 0 then
+    v_ok := v_ok + 1;
+  else
+    v_fail := v_fail + 1;
+    v_notes := v_notes || ' hours;';
+  end if;
+
   if position('install_start_block' in pg_get_functiondef('public.install_book(uuid,date,text,jsonb)'::regprocedure)) > 0
      and position('install_start_block' in pg_get_functiondef('public.install_available_starts(uuid,date,date)'::regprocedure)) > 0
      and position('install_start_block' in pg_get_functiondef('public.install_move(uuid,date)'::regprocedure)) > 0 then

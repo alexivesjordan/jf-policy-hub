@@ -1,11 +1,11 @@
 import { isLongCarry, type AccessAnswers } from "@/lib/installs/access-answers";
 
 /**
- * PLACEHOLDER access hours. The machine hours already come from the install pricer.
- * Alex tunes these on pricing settings. They are not a new rate card.
+ * Agreed access hours. The machine hours already come from the install pricer.
+ * These live on pricing settings. They are not a new rate card.
  */
 export const INSTALL_LENGTH_PLACEHOLDERS = {
-  hoursPerDay: 8,
+  hoursPerDay: 9,
   floorHours: 0.5,
   stepHours: 0.05,
   longCarryHours: 1,
