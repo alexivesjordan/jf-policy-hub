@@ -24,6 +24,7 @@ export type ServiceQuoteView = {
   deliveryInstall: { description: string; amountNet: number }[];
   /** Select these by `code`. Everyone who can open the quote sees them. */
   flags: QuoteFlag[];
+  missingLines: { sku: string; description: string }[];
   audit: Pick<ServiceQuoteResult, "goodsNetFromLines" | "goodsNetDiscrepancy" | "assumptions">;
 };
 
@@ -194,6 +195,7 @@ export async function priceIngestedService(ingested: IngestedQuote): Promise<Ser
       amountNet: line.amountNet,
     })),
     flags: result.flags,
+    missingLines: result.missingLines,
     audit: {
       goodsNetFromLines: result.goodsNetFromLines,
       goodsNetDiscrepancy: result.goodsNetDiscrepancy,

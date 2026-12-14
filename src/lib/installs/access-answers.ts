@@ -8,6 +8,8 @@ export type AccessAnswers = {
   groundFloor: "yes" | "no";
   floorLevel: number | null;
   steps: number | null;
+  /** Required when the site is not on the ground floor. Null on the ground floor. */
+  equipmentLift: "yes" | "no" | null;
   parking: "yes" | "no";
   distance: string;
   paid: "yes" | "no" | null;
@@ -67,10 +69,12 @@ export function completeAccessAnswers(value: unknown): AccessAnswers | null {
 
   let floorLevel: number | null = null;
   let steps: number | null = null;
+  let equipmentLift: "yes" | "no" | null = null;
   if (groundFloor === "no") {
     floorLevel = wholeNumber(row.floorLevel);
     steps = wholeNumber(row.steps);
-    if (floorLevel == null || floorLevel < 1 || steps == null) return null;
+    equipmentLift = yesNo(row.equipmentLift);
+    if (floorLevel == null || floorLevel < 1 || steps == null || !equipmentLift) return null;
   }
 
   let distance = "";
@@ -91,6 +95,7 @@ export function completeAccessAnswers(value: unknown): AccessAnswers | null {
     groundFloor,
     floorLevel,
     steps,
+    equipmentLift,
     parking,
     distance,
     paid,
@@ -106,6 +111,7 @@ export function accessFromForm(formData: FormData): AccessAnswers | null {
     groundFloor: formData.get("accessGround"),
     floorLevel: formData.get("accessFloor"),
     steps: formData.get("accessSteps"),
+    equipmentLift: formData.get("accessLift"),
     parking: formData.get("accessParking"),
     distance: formData.get("accessDistance"),
     paid: formData.get("accessPaid"),
@@ -125,6 +131,7 @@ export function accessSummary(answers: AccessAnswers): AccessSummaryRow[] {
   if (answers.groundFloor === "no") {
     rows.push({ label: "Floor", value: String(answers.floorLevel) });
     rows.push({ label: "Steps", value: String(answers.steps) });
+    rows.push({ label: "Lift suitable for equipment?", value: answers.equipmentLift === "yes" ? "Yes" : "No" });
   }
   rows.push({ label: "Parking on site", value: answers.parking === "yes" ? "Yes" : "No" });
   if (answers.parking === "yes") {

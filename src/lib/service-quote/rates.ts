@@ -43,6 +43,7 @@ export const SERVICE_CATEGORIES = [
   "storage_rack",
   "loose_accessory",
   "flooring",
+  "sled_track",
   "delivery_install",
   "unknown_product",
 ] as const;
@@ -59,6 +60,7 @@ export function defaultPmUnits(category: ServiceCategory): number {
     category === "storage_rack" ||
     category === "loose_accessory" ||
     category === "flooring" ||
+    category === "sled_track" ||
     category === "delivery_install" ||
     category === "unknown_product"
   ) {

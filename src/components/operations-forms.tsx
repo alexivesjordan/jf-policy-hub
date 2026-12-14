@@ -63,6 +63,11 @@ export function PricingForm({
   accessStepUplift,
   accessLongCarryThresholdM,
   accessLongCarryUplift,
+  installHoursPerDay,
+  installFloorHours,
+  installStepHours,
+  installLongCarryHours,
+  localMaxMiles,
   locked = false,
 }: {
   markups: { independent: number; franchisee: number; trade: number; corporate: number };
@@ -80,6 +85,11 @@ export function PricingForm({
   accessStepUplift: number;
   accessLongCarryThresholdM: number;
   accessLongCarryUplift: number;
+  installHoursPerDay: number;
+  installFloorHours: number;
+  installStepHours: number;
+  installLongCarryHours: number;
+  localMaxMiles: number;
   locked?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePricing, null);
@@ -145,6 +155,21 @@ export function PricingForm({
       </Field>
       <Field label="Long carry uplift £" hint="Placeholder. Flat cost.">
         <Input name="accessLongCarryUplift" inputMode="decimal" required defaultValue={String(accessLongCarryUplift)} disabled={locked} />
+      </Field>
+      <Field label="Install hours per day">
+        <Input name="installHoursPerDay" inputMode="decimal" required defaultValue={String(installHoursPerDay)} disabled={locked} />
+      </Field>
+      <Field label="Hours per floor without a lift">
+        <Input name="installFloorHours" inputMode="decimal" required defaultValue={String(installFloorHours)} disabled={locked} />
+      </Field>
+      <Field label="Hours per step">
+        <Input name="installStepHours" inputMode="decimal" required defaultValue={String(installStepHours)} disabled={locked} />
+      </Field>
+      <Field label="Long carry hours">
+        <Input name="installLongCarryHours" inputMode="decimal" required defaultValue={String(installLongCarryHours)} disabled={locked} />
+      </Field>
+      <Field label="Local install miles">
+        <Input name="localMaxMiles" inputMode="decimal" required defaultValue={String(localMaxMiles)} disabled={locked} />
       </Field>
       <Field label="Reason for this version">
         <Input name="reason" required maxLength={500} placeholder="Why this version" disabled={locked} />

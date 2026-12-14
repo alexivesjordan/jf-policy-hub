@@ -1,4 +1,5 @@
 import { classifyInstallLine } from "@/lib/pricer/engine";
+import { isSledTrack } from "@/lib/pricer/sled";
 import { isServiceCategory, type ServiceCategory } from "./rates";
 
 export type ClassificationRule = {
@@ -122,6 +123,9 @@ export function classifyLine(
   rules: ClassificationRule[] = [],
 ): ClassifiedLine {
   const text = `${input.sku ?? ""} ${input.description}`.toLowerCase();
+  if (isSledTrack(input.sku, input.description)) {
+    return { category: "sled_track", reasons: [] };
+  }
   const category =
     fromRules(input, rules) ??
     fromInstallCategory(text, classifyInstallLine({ sku: input.sku, productName: input.description })) ??

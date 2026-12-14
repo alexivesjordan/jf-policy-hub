@@ -84,6 +84,16 @@ export type PricingConfig = {
   accessStepUplift?: number | null;
   accessLongCarryThresholdM?: number | null;
   accessLongCarryUplift?: number | null;
+  /** PLACEHOLDER. Hours in one install day. */
+  installHoursPerDay?: number | null;
+  /** PLACEHOLDER. Extra wall-clock hours per floor when the lift is not suitable. */
+  installFloorHours?: number | null;
+  /** PLACEHOLDER. Extra wall-clock hours per step. */
+  installStepHours?: number | null;
+  /** PLACEHOLDER. Extra wall-clock hours for a long carry. */
+  installLongCarryHours?: number | null;
+  /** PLACEHOLDER. One-way miles from the depot. At or under this, the site is local. */
+  localMaxMiles?: number | null;
 };
 
 export const DEFAULT_PRICING: PricingConfig = {

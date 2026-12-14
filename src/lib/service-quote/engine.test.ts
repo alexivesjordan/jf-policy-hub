@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { classifyLine } from "./classify";
 import { calculateServiceQuote, customerProposalText, sitePrice } from "./engine";
 import type { ServiceQuoteInput } from "./engine";
 
@@ -119,5 +120,61 @@ describe("service quote engine", () => {
     assert.equal(result.portfolioPm?.annualPmAllSites, 3135);
     assert.equal(result.portfolioPm?.twiceYearlyPmAllSites, 5790);
     assert.ok(result.flags.some((flag) => flag.code === "multi_site_approval"));
+  });
+
+  it("scales annual maintenance with machine count on the standalone rate card", () => {
+    assert.equal(sitePrice(6, 0).annualPm, 495);
+    assert.equal(sitePrice(6, 0).twiceYearlyPm, 895);
+    assert.equal(sitePrice(12, 0).annualPm, 895);
+    assert.ok(sitePrice(12, 0).annualPm > sitePrice(6, 0).annualPm);
+  });
+
+  it("prices SO-01527 from six machines, and withholds a price when a line has no category", () => {
+    const lines: [string, string, number, number][] = [
+      ["T373", "JORDAN Elite Strength -  Pin Loaded Abdominal Isolator - Black", 1, 3254.57],
+      ["AE805E", "JORDAN Elite Cardio - 805D Elliptical - LED Screen", 1, 3013.33],
+      ["T331", "JORDAN Elite Strength -  Pin Loaded Back Extension - Black", 1, 2884.81],
+      ["T304", "JORDAN Elite Strength -  Pin Loaded Butterfly - Black", 1, 2884.81],
+      ["T313", "JORDAN Elite Strength -  Pin Loaded Incline Press - Black", 1, 2884.81],
+      ["T302", "JORDAN Elite Strength -  Pin Loaded Leg Extension - Black", 1, 3630.08],
+      ["JF-TT-SST", "JORDAN Solo Sled Track/Gym Astro Turf - Per Square Metre", 15, 0],
+      ["JF-SEF-H-T", "SOLO EIDOS Honor Interlocking Compact Rubber Flooring - 800mm x 800mm x 7mm - Per Tile", 500, 35415],
+    ];
+    const result = calculateServiceQuote({
+      customer: "JORDAN Sales Team",
+      quoteNumber: "SO-01527",
+      currency: "GBP",
+      goodsNet: 53967.41,
+      sites: [{
+        name: "Site",
+        lineItems: lines.map(([sku, description, quantity, lineNet]) => {
+          const classified = classifyLine({ sku, description });
+          return { sku, description, quantity, lineNet, category: classified.category };
+        }),
+      }],
+    });
+    const prices = result.sites[0]?.prices;
+    assert.equal(result.missingLines.length, 0);
+    assert.equal(prices?.pmUnits, 6);
+    assert.equal(prices?.annualPm, 495);
+    assert.equal(prices?.twiceYearlyPm, 895);
+    assert.equal(prices?.extendedWarrantyOneOff, 995);
+    assert.equal(prices?.annualBundleYear1, 1295);
+    assert.equal(prices?.twiceBundleYear1, 1695);
+
+    const blocked = calculateServiceQuote({
+      customer: "JORDAN Sales Team",
+      quoteNumber: "SO-01527",
+      currency: "GBP",
+      goodsNet: 1000,
+      sites: [{
+        name: "Site",
+        lineItems: [
+          { sku: "T373", description: "Pin loaded machine", quantity: 6, lineNet: 1000, category: "strength_machine" },
+          { sku: "UNKNOWN-1", description: "Unlisted commercial unit", quantity: 4, lineNet: 8000, category: "unknown_product" },
+        ],
+      }],
+    });
+    assert.deepEqual(blocked.missingLines, [{ sku: "UNKNOWN-1", description: "Unlisted commercial unit" }]);
   });
 });

@@ -10,9 +10,11 @@ import { seesInstallBreakdown } from "@/lib/pulse/quote-access";
 import { isFixtureMode } from "@/lib/env";
 import { planDay, type PoolResource } from "@/lib/pulse/availability";
 import { addIsoDays, planRange, weekendBookingError, workingDaysFrom } from "@/lib/pulse/booking-range";
-import { jobSpanDays } from "@/lib/pulse/install-booking";
+import { isLocalSite } from "@/lib/pulse/install-dates";
+import { estimateMilesFromKingsLynn } from "@/lib/pricer/postcode";
 import { accessFromForm, completeAccessAnswers, type AccessAnswers } from "@/lib/installs/access-answers";
 import { ACCESS_PRICE_PLACEHOLDERS, accessPriceAdjustments, applyAccessCost } from "@/lib/installs/access-price";
+import { INSTALL_LENGTH_PLACEHOLDERS, estimateInstallDays } from "@/lib/installs/install-length";
 import { kitForAccess } from "@/lib/installs/access-kit";
 import { ACCESS_QUOTE_REASON, resolveQuoteSegment, salesOrderActionResult } from "@/lib/pulse/quote-segment";
 import type { JobRequirements, VanSize } from "@/lib/pulse/requirements";
@@ -185,6 +187,11 @@ async function pricingConfig(): Promise<PricingConfig> {
       accessStepUplift: ACCESS_PRICE_PLACEHOLDERS.stepUplift,
       accessLongCarryThresholdM: ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM,
       accessLongCarryUplift: ACCESS_PRICE_PLACEHOLDERS.longCarryUplift,
+      installHoursPerDay: INSTALL_LENGTH_PLACEHOLDERS.hoursPerDay,
+      installFloorHours: INSTALL_LENGTH_PLACEHOLDERS.floorHours,
+      installStepHours: INSTALL_LENGTH_PLACEHOLDERS.stepHours,
+      installLongCarryHours: INSTALL_LENGTH_PLACEHOLDERS.longCarryHours,
+      localMaxMiles: 30,
     };
   }
   const { data, error } = await admin.rpc("orbit_pricing_snapshot");
@@ -209,6 +216,11 @@ async function pricingConfig(): Promise<PricingConfig> {
     accessStepUplift: row.access_step_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.stepUplift : Number(row.access_step_uplift),
     accessLongCarryThresholdM: row.access_long_carry_threshold_m == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM : Number(row.access_long_carry_threshold_m),
     accessLongCarryUplift: row.access_long_carry_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryUplift : Number(row.access_long_carry_uplift),
+    installHoursPerDay: row.install_hours_per_day == null ? INSTALL_LENGTH_PLACEHOLDERS.hoursPerDay : Number(row.install_hours_per_day),
+    installFloorHours: row.install_floor_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.floorHours : Number(row.install_floor_hours),
+    installStepHours: row.install_step_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.stepHours : Number(row.install_step_hours),
+    installLongCarryHours: row.install_long_carry_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.longCarryHours : Number(row.install_long_carry_hours),
+    localMaxMiles: row.local_max_miles == null ? 30 : Number(row.local_max_miles),
   };
 }
 
@@ -470,6 +482,20 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
     : { lines: [], total: 0 };
   const result = applyAccessCost(priced, adjustments);
   const kit = access ? kitForAccess(access, thresholdM) : [];
+  const oneWayMiles = draft.postcode ? estimateMilesFromKingsLynn(draft.postcode).miles : null;
+  const installDays = estimateInstallDays({
+    siteDays: result.breakdown?.days ?? 1,
+    onSiteHours: result.breakdown?.onSiteHours ?? 0,
+    answers: access,
+    longCarryThresholdM: thresholdM,
+    rates: {
+      hoursPerDay: pricing.installHoursPerDay ?? INSTALL_LENGTH_PLACEHOLDERS.hoursPerDay,
+      floorHours: pricing.installFloorHours ?? INSTALL_LENGTH_PLACEHOLDERS.floorHours,
+      stepHours: pricing.installStepHours ?? INSTALL_LENGTH_PLACEHOLDERS.stepHours,
+      longCarryHours: pricing.installLongCarryHours ?? INSTALL_LENGTH_PLACEHOLDERS.longCarryHours,
+    },
+  });
+  const localSite = isLocalSite(oneWayMiles, pricing.localMaxMiles ?? 30);
   const view: PricedQuote = {
     ...forSales(result),
     quoteNumber: draft.quoteNumber,
@@ -506,7 +532,7 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
     view.breakdown = result.breakdown;
     view.segment = result.segment;
   }
-  return { result, view, adjustments, showCost, kit };
+  return { result, view, adjustments, showCost, kit, installDays, oneWayMiles, localSite };
 }
 
 async function rememberInstallQuote(
@@ -514,14 +540,14 @@ async function rememberInstallQuote(
   result: { breakdown: QuoteBreakdown | null; flags: string[]; customerPrice: number | null; requirements: { installers: number; licensedDrivers: number; vanSize: string; vanCount: number; stairClimber: boolean } | null },
   service: ServiceQuoteView | null,
   access: AccessAnswers | null = null,
+  schedule: { installDays: number; oneWayMiles: number | null } = { installDays: 1, oneWayMiles: null },
 ) {
   const contact = draft.source === "cin7" ? await loadCin7BookingDetails(draft.quoteNumber) : null;
   const contactEmail = contact?.contactEmail?.trim() || null;
   if (result.customerPrice == null || !result.requirements || !result.breakdown) {
     return { id: null, contactEmail };
   }
-  const span = jobSpanDays(result.breakdown.days, result.breakdown.hq?.personHours ?? 0, result.requirements.installers);
-  const site = service?.prices[0]?.prices;
+  const site = service?.missingLines?.length ? null : service?.prices[0]?.prices;
   const supabase = await createClient();
   const saved = await supabase.rpc("install_save_quote", {
     p_order_number: draft.quoteNumber,
@@ -538,13 +564,14 @@ async function rememberInstallQuote(
       cin7CustomerId: draft.customerId || null,
       serviceQuoteId: service?.id ?? null,
       proposalPath: null,
-      totalDays: span.totalDays,
+      totalDays: schedule.installDays,
+      oneWayMiles: schedule.oneWayMiles,
       requirements: result.requirements,
       flags: { install: result.flags, service: service?.flags ?? [] },
       hqBuild: result.breakdown.hq
         ? { personHours: result.breakdown.hq.personHours, lines: result.breakdown.hq.lines }
         : { personHours: 0, lines: [] },
-      siteInstall: { days: result.breakdown.days, nights: result.breakdown.nights, onSiteHours: result.breakdown.onSiteHours },
+      siteInstall: { days: schedule.installDays, nights: result.breakdown.nights, onSiteHours: result.breakdown.onSiteHours },
       warranty: site
         ? {
             annual: site.annualPm,
@@ -732,9 +759,13 @@ export async function priceReviewedQuote(_state: ActionState, formData: FormData
     if (!access) return { ok: false, message: ACCESS_QUOTE_REASON };
     const { draft, error } = readDraft(formData);
     if (error) return { ok: false, message: error };
-    const { result, view } = await priceDraft(draft, access);
+    const pricedDraft = await priceDraft(draft, access);
+    const { result, view } = pricedDraft;
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
-    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access);
+    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access, {
+      installDays: pricedDraft.installDays,
+      oneWayMiles: pricedDraft.oneWayMiles,
+    });
     const savedQuoteId = saved?.id ?? null;
     return {
       ok: !result.blockedReason,
@@ -818,9 +849,13 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       });
     }
     draft.segment = decision.segment;
-    const { result, view, adjustments, showCost, kit: accessKit } = await priceDraft(draft, access);
+    const pricedDraft = await priceDraft(draft, access);
+    const { result, view, adjustments, showCost, kit: accessKit } = pricedDraft;
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
-    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access);
+    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access, {
+      installDays: pricedDraft.installDays,
+      oneWayMiles: pricedDraft.oneWayMiles,
+    });
     const savedQuoteId = saved?.id ?? null;
     const readyMessage = result.blockedReason ?? (service ? "Install and service prices are ready." : "Install price ready.");
     const priced = salesOrderActionResult({
@@ -839,6 +874,8 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       contactEmail: saved?.contactEmail ?? null,
       access,
       kit: accessKit,
+      installDays: pricedDraft.installDays,
+      localSite: pricedDraft.localSite,
       accessLines: showCost && adjustments.lines.length > 0 ? adjustments.lines : undefined,
       missingCin7Email: draft.source === "cin7" && !saved?.contactEmail,
       service,
@@ -890,7 +927,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
 }
 
 export async function loadSavedAccess(orderNumber: string): Promise<{
-  answers: AccessAnswers;
+  answers: unknown;
   customerName: string;
   installDate: string;
 } | null> {
@@ -901,10 +938,9 @@ export async function loadSavedAccess(orderNumber: string): Promise<{
   const loaded = await supabase.rpc("install_quote_access", { p_order_number: order });
   if (loaded.error || !loaded.data || typeof loaded.data !== "object") return null;
   const row = loaded.data as { answers?: unknown; customerName?: unknown; installStart?: unknown };
-  const answers = completeAccessAnswers(row.answers);
-  if (!answers) return null;
+  if (!row.answers || typeof row.answers !== "object") return null;
   return {
-    answers,
+    answers: row.answers,
     customerName: typeof row.customerName === "string" ? row.customerName : "",
     installDate: typeof row.installStart === "string" ? row.installStart : "",
   };

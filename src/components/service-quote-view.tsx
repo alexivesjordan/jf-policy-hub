@@ -7,6 +7,7 @@ export type ServiceQuoteDisplay = {
   customerName: string;
   quoteNumber: string;
   rateVersion: string;
+  missingLines?: { sku: string; description: string }[];
   prices: {
     name: string;
     prices: {
@@ -27,6 +28,19 @@ export function ServiceQuoteResult({
   installPrice?: number | null;
 }) {
   const sites = service.prices ?? [];
+  const missing = service.missingLines ?? [];
+  if (missing.length > 0) {
+    return (
+      <section className="rounded-3xl border border-line bg-card px-6 py-6">
+        <h2 className="font-display text-2xl">Maintenance and warranty</h2>
+        <ul className="mt-4 space-y-2 text-sm">
+          {missing.map((line) => (
+            <li key={`${line.sku}:${line.description}`}>{[line.sku, line.description].filter(Boolean).join(" · ")}</li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
   return (
     <section className="space-y-4">
       {sites.map((site) => {

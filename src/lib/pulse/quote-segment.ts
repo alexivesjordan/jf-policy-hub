@@ -98,12 +98,15 @@ export function salesOrderActionResult(input: {
   kit?: string[];
   /** Internal cost lines. Omitted for a rep who cannot see the breakdown. */
   accessLines?: AccessPriceLine[];
+  installDays?: number;
+  localSite?: boolean;
   service?: {
     id: string | null;
     quoteNumber: string;
     customerName: string;
     rateVersion: string;
     prices?: { name: string; prices?: Partial<ServicePrice> | null }[] | null;
+    missingLines?: { sku: string; description: string }[];
   } | null;
 }) {
   const service = input.service
@@ -112,7 +115,8 @@ export function salesOrderActionResult(input: {
         quoteNumber: input.service.quoteNumber,
         customerName: input.service.customerName,
         rateVersion: input.service.rateVersion,
-        prices: (input.service.prices ?? []).map((site) => ({
+        missingLines: input.service.missingLines ?? [],
+        prices: (input.service.missingLines?.length ? [] : input.service.prices ?? []).map((site) => ({
           name: site.name,
           prices: {
             annualPm: site.prices?.annualPm ?? 0,
@@ -146,6 +150,8 @@ export function salesOrderActionResult(input: {
           missingCin7Email: input.missingCin7Email === true && !input.contactEmail?.trim(),
           hasUnpricedBuildLines: input.hasUnpricedBuildLines === true,
           provisionalNotes: (input.provisionalNotes ?? []).filter((note) => note.trim()),
+          installDays: input.installDays ?? 1,
+          localSite: input.localSite === true,
           service,
         },
     ...(input.access ? { access: input.access } : {}),

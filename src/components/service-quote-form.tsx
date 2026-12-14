@@ -21,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   storage_rack: "Storage rack",
   loose_accessory: "Loose accessory",
   flooring: "Flooring",
+  sled_track: "Sled track",
   delivery_install: "Delivery and install",
   unknown_product: "Unknown product",
 };

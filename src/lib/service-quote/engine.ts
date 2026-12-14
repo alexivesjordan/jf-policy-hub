@@ -139,6 +139,8 @@ export type ServiceQuoteResult = {
     flags: QuoteFlag[];
   }[];
   flags: QuoteFlag[];
+  /** Lines with no service category. A price is not published while this list has rows. */
+  missingLines: { sku: string; description: string }[];
   portfolioPm: { annualPmAllSites: number; twiceYearlyPmAllSites: number; conditions: string } | null;
   assumptions: string[];
 };
@@ -165,6 +167,7 @@ export function calculateServiceQuote(input: ServiceQuoteInput, rates: ServiceRa
     additionalCharges: input.additionalCharges ?? [],
     sites: [],
     flags: [],
+    missingLines: [],
     portfolioPm: null,
     assumptions: [
       "All prices exclude VAT. Installation, delivery and recycling are not in the warranty eligible value.",
@@ -213,6 +216,12 @@ export function calculateServiceQuote(input: ServiceQuoteInput, rates: ServiceRa
       }
       const note = clean(line.reviewNote);
       const review = MANUAL_REVIEW[category];
+      if (category === "unknown_product") {
+        result.missingLines.push({
+          sku: clean(line.sku),
+          description,
+        });
+      }
       if (review) {
         flags.push(quoteFlag("manual_review", `${name} | ${clean(line.sku) || `line ${lineIndex + 1}`}: ${review}${note ? ` ${note}` : ""}`));
       } else if ((line.pmUnitsPerItem != null || line.warrantyRate != null) && !note) {

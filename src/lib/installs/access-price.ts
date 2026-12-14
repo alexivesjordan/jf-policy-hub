@@ -51,7 +51,8 @@ export function accessPriceAdjustments(answers: AccessAnswers, rates: AccessPric
   if (answers.groundFloor === "no") {
     const floors = answers.floorLevel ?? 0;
     const steps = answers.steps ?? 0;
-    if (floors > 0 && floorRate > 0) {
+    const lift = answers.equipmentLift === "yes";
+    if (!lift && floors > 0 && floorRate > 0) {
       lines.push({
         id: "floors",
         label: `Floors above ground · ${floors} × ${moneyLabel(floorRate)}`,

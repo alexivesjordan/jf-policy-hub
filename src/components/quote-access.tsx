@@ -17,6 +17,7 @@ export type AccessDraft = {
   groundFloor: "" | "yes" | "no";
   floorLevel: string;
   steps: string;
+  equipmentLift: "" | "yes" | "no";
   parking: "" | "yes" | "no";
   distance: string;
   paid: "" | "yes" | "no";
@@ -30,6 +31,7 @@ export const EMPTY_ACCESS: AccessDraft = {
   groundFloor: "",
   floorLevel: "",
   steps: "",
+  equipmentLift: "",
   parking: "",
   distance: "",
   paid: "",
@@ -39,12 +41,42 @@ export const EMPTY_ACCESS: AccessDraft = {
   otherText: "",
 };
 
+function yesNoDraft(value: unknown): "" | "yes" | "no" {
+  return value === "yes" || value === "no" ? value : "";
+}
+
+/** Keeps a saved quote on screen. A missing lift stays blank so the form asks for it. */
+export function draftFromStored(value: unknown): AccessDraft {
+  const complete = completeAccessAnswers(value);
+  if (complete) return draftFromAccess(complete);
+  if (!value || typeof value !== "object") return { ...EMPTY_ACCESS };
+  const row = value as Record<string, unknown>;
+  const groundFloor = yesNoDraft(row.groundFloor);
+  const parking = yesNoDraft(row.parking);
+  const accessPoint = (["single_door", "double_door", "fire_exit"] as const).find((point) => point === row.accessPoint) ?? "";
+  const otherMode = row.otherMode === "none" || row.otherMode === "text" ? row.otherMode : "";
+  return {
+    groundFloor,
+    floorLevel: groundFloor === "no" && row.floorLevel != null ? String(row.floorLevel) : "",
+    steps: groundFloor === "no" && row.steps != null ? String(row.steps) : "",
+    equipmentLift: groundFloor === "no" ? yesNoDraft(row.equipmentLift) : "",
+    parking,
+    distance: parking === "yes" ? String(row.distance ?? "") : "",
+    paid: parking === "yes" ? yesNoDraft(row.paid) : "",
+    parkingNotes: parking === "yes" ? String(row.parkingNotes ?? "") : "",
+    accessPoint,
+    otherMode,
+    otherText: otherMode === "text" ? String(row.otherText ?? "") : "",
+  };
+}
+
 export function draftFromAccess(answers: AccessAnswers | null | undefined): AccessDraft {
   if (!answers) return EMPTY_ACCESS;
   return {
     groundFloor: answers.groundFloor,
     floorLevel: answers.floorLevel == null ? "" : String(answers.floorLevel),
     steps: answers.steps == null ? "" : String(answers.steps),
+    equipmentLift: answers.equipmentLift ?? "",
     parking: answers.parking,
     distance: answers.distance,
     paid: answers.paid ?? "",
@@ -91,6 +123,7 @@ export function QuoteAccessFields({
       <input type="hidden" name="accessGround" value={draft.groundFloor} />
       <input type="hidden" name="accessFloor" value={draft.groundFloor === "no" ? draft.floorLevel : ""} />
       <input type="hidden" name="accessSteps" value={draft.groundFloor === "no" ? draft.steps : ""} />
+      <input type="hidden" name="accessLift" value={draft.groundFloor === "no" ? draft.equipmentLift : ""} />
       <input type="hidden" name="accessParking" value={draft.parking} />
       <input type="hidden" name="accessDistance" value={draft.parking === "yes" ? draft.distance : ""} />
       <input type="hidden" name="accessPaid" value={draft.parking === "yes" ? draft.paid : ""} />
@@ -113,13 +146,21 @@ export function QuoteAccessFields({
         />
       </div>
       {draft.groundFloor === "no" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Labelled label="Floor">
-            <input className={controlClass} inputMode="numeric" value={draft.floorLevel} onChange={(event) => patch({ floorLevel: event.target.value })} />
-          </Labelled>
-          <Labelled label="Steps">
-            <input className={controlClass} inputMode="numeric" value={draft.steps} onChange={(event) => patch({ steps: event.target.value })} />
-          </Labelled>
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Labelled label="Floor">
+              <input className={controlClass} inputMode="numeric" value={draft.floorLevel} onChange={(event) => patch({ floorLevel: event.target.value })} />
+            </Labelled>
+            <Labelled label="Steps">
+              <input className={controlClass} inputMode="numeric" value={draft.steps} onChange={(event) => patch({ steps: event.target.value })} />
+            </Labelled>
+          </div>
+          <Choice
+            label="Lift suitable for equipment?"
+            value={draft.equipmentLift}
+            options={[["yes", "Yes"], ["no", "No"]]}
+            onChange={(equipmentLift) => patch({ equipmentLift: equipmentLift as AccessDraft["equipmentLift"] })}
+          />
         </div>
       ) : null}
       {draft.parking === "yes" ? (

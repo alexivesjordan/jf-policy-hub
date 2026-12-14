@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { enGB } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { bookInstall, listInstallStartDates } from "@/features/sales/install-actions";
 import { bookingEmailReady } from "@/lib/installs/booking-email";
 import { isWeekend } from "@/lib/pulse/booking-range";
+import { installStartBlock } from "@/lib/pulse/install-dates";
 import type { WarrantyChoice } from "@/lib/pulse/install-booking";
 import { ukDate } from "@/components/install-sales-view";
 
@@ -51,39 +52,50 @@ export function BookInstallDialog({
   warranty,
   contactEmail,
   missingCin7Email = false,
+  installDays = 1,
+  localSite = false,
 }: {
   quoteId: string;
   warranty: WarrantyPrices | null;
   contactEmail: string | null;
   missingCin7Email?: boolean;
+  installDays?: number;
+  localSite?: boolean;
 }) {
   const wide = useWideScreen();
   const [open, setOpen] = useState(false);
   const [dates, setDates] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [start, setStart] = useState<Date | undefined>();
   const [option, setOption] = useState<WarrantyChoice>("none");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [booked, setBooked] = useState<{ id: string; startOn: string; endOn: string; note: string } | null>(null);
+  const days = Math.max(1, installDays);
 
-  async function load() {
+  useEffect(() => {
+    let cancelled = false;
     const from = new Date().toISOString().slice(0, 10);
     const to = addDays(from, 42);
-    setLoading(true);
-    const result = await listInstallStartDates(quoteId, from, to);
-    setDates(result.dates ?? []);
-    setMessage(result.ok ? "" : result.message);
-    setLoading(false);
-  }
+    void listInstallStartDates(quoteId, from, to).then((result) => {
+      if (cancelled) return;
+      setDates(result.dates ?? []);
+      setMessage(result.ok ? "" : result.message);
+      setLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [quoteId]);
 
   const choices = warrantyChoices(warranty);
 
   async function confirm() {
-    if (!start || isWeekend(iso(start))) return;
-    setLoading(true);
+    if (!start || installStartBlock(iso(start), days, localSite)) return;
+    setSaving(true);
     const result = await bookInstall(quoteId, iso(start), option, contactEmail ?? email);
-    setLoading(false);
+    setSaving(false);
     if (!result.ok) {
       setMessage(result.message);
       if (result.dates && result.dates.length > 0) setDates(result.dates);
@@ -100,7 +112,7 @@ export function BookInstallDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) void load(); }}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button type="button" />}>Book install</DialogTrigger>
       <DialogContent className="max-h-[min(92vh,52rem)] overflow-y-auto sm:max-w-md md:max-w-4xl">
         <DialogHeader>
@@ -114,9 +126,9 @@ export function BookInstallDialog({
           </div>
         ) : (
           <div className="space-y-6">
-            {loading ? <p className="text-center text-sm text-grey">Checking free dates…</p> : null}
+            <p className="text-center text-sm font-semibold">Install length: {days} {days === 1 ? "day" : "days"}</p>
             {message ? <p className="text-center text-sm">{message}</p> : null}
-            {!loading && dates.length === 0 ? <p className="text-center text-sm text-grey">No start dates are free in the next six weeks.</p> : null}
+            {loaded && dates.length === 0 ? <p className="text-center text-sm text-grey">No start dates are free in the next six weeks.</p> : null}
             <div className="flex justify-center">
               <Calendar
                 mode="single"
@@ -125,11 +137,15 @@ export function BookInstallDialog({
                 numberOfMonths={wide ? 2 : 1}
                 selected={start}
                 onSelect={(day) => {
-                  if (!day || isWeekend(iso(day))) return;
+                  if (!day || installStartBlock(iso(day), days, localSite) || !dates.includes(iso(day))) return;
                   setStart(day);
                 }}
                 defaultMonth={dates[0] ? new Date(`${dates[0]}T12:00:00`) : undefined}
-                disabled={(date) => isWeekend(iso(date)) || !dates.includes(iso(date))}
+                disabled={(date) => {
+                  const day = iso(date);
+                  return Boolean(installStartBlock(day, days, localSite)) || !dates.includes(day);
+                }}
+                dayTitles={(date) => dateTitle(iso(date), dates, days, localSite, loaded)}
                 className="mx-auto [--cell-size:2.75rem]"
               />
             </div>
@@ -159,12 +175,19 @@ export function BookInstallDialog({
         )}
         {booked ? null : (
           <DialogFooter>
-            <Button type="button" disabled={!start || loading || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm()}>Confirm booking</Button>
+            <Button type="button" disabled={!start || saving || !bookingEmailReady(contactEmail, email)} onClick={() => void confirm()}>Confirm booking</Button>
           </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
   );
+}
+
+function dateTitle(day: string, free: string[], installDays: number, local: boolean, loaded: boolean) {
+  const blocked = installStartBlock(day, installDays, local);
+  if (blocked) return blocked;
+  if (loaded && !free.includes(day) && !isWeekend(day)) return "Crew unavailable";
+  return undefined;
 }
 
 function warrantyChoices(prices: WarrantyPrices | null): { value: WarrantyChoice; label: string; price: number | null }[] {

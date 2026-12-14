@@ -33,8 +33,8 @@ describe("kit to bring", () => {
   });
 
   it("brings stair protection only when steps are above the rule", () => {
-    const at = answers({ groundFloor: "no", floorLevel: 1, steps: 6 });
-    const over = answers({ groundFloor: "no", floorLevel: 1, steps: 7 });
+    const at = answers({ groundFloor: "no", floorLevel: 1, steps: 6, equipmentLift: "no" });
+    const over = answers({ groundFloor: "no", floorLevel: 1, steps: 7, equipmentLift: "yes" });
     expect(kitForAccess(at, 25)).toEqual([]);
     expect(kitForAccess(over, 25)).toEqual(["Stair protection"]);
     expect(ACCESS_KIT_RULES.find((rule) => rule.id === "steps")).toMatchObject({ stepsAbove: 6, item: "Stair protection" });

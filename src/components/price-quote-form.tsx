@@ -14,9 +14,9 @@ import { ProposalButton, ServiceQuoteResult } from "@/components/service-quote-r
 import { Banner, Button, Field, Input, Select } from "@/components/pulse/ui";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadSavedAccess, priceSalesOrder } from "@/features/operations/price-actions";
-import { completeAccessAnswers, type AccessAnswers } from "@/lib/installs/access-answers";
+import { completeAccessAnswers } from "@/lib/installs/access-answers";
 import { quoteButtons, quoteFailureText } from "@/lib/pulse/quote-segment";
-import { QuoteAccessFields, SavedAccess, draftFromAccess, type AccessDraft } from "@/components/quote-access";
+import { QuoteAccessFields, SavedAccess, draftFromStored, type AccessDraft } from "@/components/quote-access";
 
 const SEGMENTS = [
   ["independent", "Independent"],
@@ -36,7 +36,7 @@ export function PriceQuoteForm({
 }: {
   cin7Connected: boolean;
   initialOrder?: string;
-  initialAccess?: AccessAnswers | null;
+  initialAccess?: unknown;
   initialCustomerName?: string;
   initialInstallDate?: string;
   repName?: string;
@@ -45,7 +45,7 @@ export function PriceQuoteForm({
   const [sold, sellOrder, selling] = useActionState(priceSalesOrder, null);
   const [orderNumber, setOrderNumber] = useState(initialOrder);
   const [segment, setSegment] = useState("");
-  const [access, setAccess] = useState<AccessDraft>(draftFromAccess(initialAccess));
+  const [access, setAccess] = useState<AccessDraft>(() => draftFromStored(initialAccess));
   const [knownCustomer, setKnownCustomer] = useState(initialCustomerName);
   const [knownInstallDate, setKnownInstallDate] = useState(initialInstallDate);
   const [includeService, setIncludeService] = useState(false);
@@ -120,7 +120,7 @@ export function PriceQuoteForm({
               if (!order || order === filledFor.current) return;
               filledFor.current = order;
               void loadSavedAccess(order).then((saved) => {
-                setAccess(draftFromAccess(saved?.answers));
+                setAccess(draftFromStored(saved?.answers));
                 setKnownCustomer(saved?.customerName ?? "");
                 setKnownInstallDate(saved?.installDate ?? "");
               });
@@ -196,7 +196,7 @@ export function PriceQuoteForm({
       {failure ? <Banner tone="error">{failure}</Banner> : null}
       {sold?.ok && sold.access ? <SavedAccess answers={sold.access} kit={sold.kit ?? []} lines={sold.accessLines} /> : null}
       {sold?.subcontractor ? <SubcontractorQuote offer={sold.subcontractor} /> : null}
-      {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} /> : null}
+      {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} installDays={quote.installDays} /> : null}
       {!sold?.subcontractor && includeService && quote?.service ? (
         <>
           <ServiceQuoteResult service={quote.service} />
@@ -207,7 +207,7 @@ export function PriceQuoteForm({
         <p className="text-sm">{quote.missingCin7Email ? "Cin7 has no customer email on this order. Add one before booking." : "Add the customer's email before booking."}</p>
       ) : null}
       {!sold?.subcontractor && quote?.savedQuoteId ? (
-        <BookInstallDialog quoteId={quote.savedQuoteId} contactEmail={quote.contactEmail ?? null} missingCin7Email={quote.missingCin7Email} warranty={includeService ? warrantyPrices(quote.service) : null} />
+        <BookInstallDialog quoteId={quote.savedQuoteId} contactEmail={quote.contactEmail ?? null} missingCin7Email={quote.missingCin7Email} warranty={includeService ? warrantyPrices(quote.service) : null} installDays={quote.installDays ?? 1} localSite={quote.localSite === true} />
       ) : null}
     </div>
   );
@@ -255,18 +255,21 @@ function money(value: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(value);
 }
 
-function warrantyPrices(service: { prices?: { prices: { annualPm: number; twiceYearlyPm: number; extendedWarrantyOneOff: number; annualBundleYear1: number | null; twiceBundleYear1: number | null } }[] } | null | undefined) {
+function warrantyPrices(service: { missingLines?: { sku: string }[]; prices?: { prices: { annualPm: number; twiceYearlyPm: number; extendedWarrantyOneOff: number; annualBundleYear1: number | null; twiceBundleYear1: number | null } }[] } | null | undefined) {
+  if (service?.missingLines?.length) return null;
   return service?.prices?.[0]?.prices ?? null;
 }
 
-function InstallPriceCard({ price, quoteNumber, postcode, addressNote, notes = [] }: { price: number; quoteNumber?: string; postcode?: string; addressNote?: string; notes?: string[] }) {
+function InstallPriceCard({ price, quoteNumber, postcode, addressNote, notes = [], installDays }: { price: number; quoteNumber?: string; postcode?: string; addressNote?: string; notes?: string[]; installDays?: number }) {
   const detail = [quoteNumber, addressNote || postcode].filter(Boolean).join(" · ");
+  const days = Math.max(1, installDays ?? 1);
   return (
     <div className="rounded-3xl border border-line bg-card px-6 py-6">
       {detail ? <p className="text-sm text-grey">{detail}</p> : null}
       <p className="mt-2 text-sm text-grey">Install price</p>
       <p className="font-display text-4xl">{money(price)}</p>
       <p className="mt-2 text-sm text-grey">ex VAT</p>
+      <p className="mt-3 text-sm font-semibold">Install length: {days} {days === 1 ? "day" : "days"}</p>
       {notes.length ? <p className="mt-2 text-sm font-semibold">Provisional. {notes.join(" ")}</p> : null}
     </div>
   );
