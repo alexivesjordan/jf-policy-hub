@@ -11,7 +11,10 @@ import { isFixtureMode } from "@/lib/env";
 import { planDay, type PoolResource } from "@/lib/pulse/availability";
 import { addIsoDays, planRange, weekendBookingError, workingDaysFrom } from "@/lib/pulse/booking-range";
 import { jobSpanDays } from "@/lib/pulse/install-booking";
-import { resolveQuoteSegment, salesOrderActionResult } from "@/lib/pulse/quote-segment";
+import { accessFromForm, completeAccessAnswers, type AccessAnswers } from "@/lib/installs/access-answers";
+import { ACCESS_PRICE_PLACEHOLDERS, accessPriceAdjustments, applyAccessCost } from "@/lib/installs/access-price";
+import { kitForAccess } from "@/lib/installs/access-kit";
+import { ACCESS_QUOTE_REASON, resolveQuoteSegment, salesOrderActionResult } from "@/lib/pulse/quote-segment";
 import type { JobRequirements, VanSize } from "@/lib/pulse/requirements";
 import { canOverrideRequirements } from "@/lib/pulse/requirements";
 import { loadBundledEffortTable } from "@/lib/pricer/effort-table";
@@ -178,6 +181,10 @@ async function pricingConfig(): Promise<PricingConfig> {
       sledBaseMinutes: 180,
       sledBaseLengthM: 10,
       sledExtraMinutesPerMetre: 6,
+      accessFloorUplift: ACCESS_PRICE_PLACEHOLDERS.floorUplift,
+      accessStepUplift: ACCESS_PRICE_PLACEHOLDERS.stepUplift,
+      accessLongCarryThresholdM: ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM,
+      accessLongCarryUplift: ACCESS_PRICE_PLACEHOLDERS.longCarryUplift,
     };
   }
   const { data, error } = await admin.rpc("orbit_pricing_snapshot");
@@ -198,6 +205,10 @@ async function pricingConfig(): Promise<PricingConfig> {
     sledBaseMinutes: row.sled_base_minutes == null ? 180 : Number(row.sled_base_minutes),
     sledBaseLengthM: row.sled_base_length_m == null ? 10 : Number(row.sled_base_length_m),
     sledExtraMinutesPerMetre: row.sled_extra_minutes_per_m == null ? 6 : Number(row.sled_extra_minutes_per_m),
+    accessFloorUplift: row.access_floor_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.floorUplift : Number(row.access_floor_uplift),
+    accessStepUplift: row.access_step_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.stepUplift : Number(row.access_step_uplift),
+    accessLongCarryThresholdM: row.access_long_carry_threshold_m == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM : Number(row.access_long_carry_threshold_m),
+    accessLongCarryUplift: row.access_long_carry_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryUplift : Number(row.access_long_carry_uplift),
   };
 }
 
@@ -402,7 +413,7 @@ async function withLiveCategories(lines: ReviewLine[]) {
   return filled.lines;
 }
 
-async function priceDraft(draft: QuoteDraft) {
+async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null) {
   const context = await getOfficeContext();
   const profile = await getCurrentProfile();
   const showCost = seesInstallBreakdown({
@@ -415,7 +426,7 @@ async function priceDraft(draft: QuoteDraft) {
   const lines = await withLiveCategories(draft.lines);
   draft.lines = lines;
   const floorFlags: string[] = [];
-  const result = priceInstall({
+  const priced = priceInstall({
     mode: "A",
     lines: lines.map((line) => {
       const floor = /floor/i.test(line.category);
@@ -448,6 +459,17 @@ async function priceDraft(draft: QuoteDraft) {
     table: await effortTableFor(draft.lines),
     categoryDefaults: await categoryDefaults(),
   });
+  const thresholdM = pricing.accessLongCarryThresholdM ?? ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM;
+  const adjustments = access
+    ? accessPriceAdjustments(access, {
+        floorUplift: pricing.accessFloorUplift ?? ACCESS_PRICE_PLACEHOLDERS.floorUplift,
+        stepUplift: pricing.accessStepUplift ?? ACCESS_PRICE_PLACEHOLDERS.stepUplift,
+        longCarryThresholdM: thresholdM,
+        longCarryUplift: pricing.accessLongCarryUplift ?? ACCESS_PRICE_PLACEHOLDERS.longCarryUplift,
+      })
+    : { lines: [], total: 0 };
+  const result = applyAccessCost(priced, adjustments);
+  const kit = access ? kitForAccess(access, thresholdM) : [];
   const view: PricedQuote = {
     ...forSales(result),
     quoteNumber: draft.quoteNumber,
@@ -484,13 +506,14 @@ async function priceDraft(draft: QuoteDraft) {
     view.breakdown = result.breakdown;
     view.segment = result.segment;
   }
-  return { result, view };
+  return { result, view, adjustments, showCost, kit };
 }
 
 async function rememberInstallQuote(
   draft: QuoteDraft,
   result: { breakdown: QuoteBreakdown | null; flags: string[]; customerPrice: number | null; requirements: { installers: number; licensedDrivers: number; vanSize: string; vanCount: number; stairClimber: boolean } | null },
   service: ServiceQuoteView | null,
+  access: AccessAnswers | null = null,
 ) {
   const contact = draft.source === "cin7" ? await loadCin7BookingDetails(draft.quoteNumber) : null;
   const contactEmail = contact?.contactEmail?.trim() || null;
@@ -542,6 +565,7 @@ async function rememberInstallQuote(
       segment: draft.segment || null,
       orderNet: draft.orderNet,
       source: draft.source,
+      ...(access ? { accessAnswers: access } : {}),
     },
   });
   return { id: typeof saved.data === "string" ? saved.data : null, contactEmail };
@@ -704,11 +728,13 @@ export async function priceReviewedQuote(_state: ActionState, formData: FormData
   await requireSalesUser();
   await fixturePause();
   try {
+    const access = accessFromForm(formData);
+    if (!access) return { ok: false, message: ACCESS_QUOTE_REASON };
     const { draft, error } = readDraft(formData);
     if (error) return { ok: false, message: error };
-    const { result, view } = await priceDraft(draft);
+    const { result, view } = await priceDraft(draft, access);
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
-    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service);
+    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access);
     const savedQuoteId = saved?.id ?? null;
     return {
       ok: !result.blockedReason,
@@ -734,6 +760,18 @@ type SubcontractorOffer = {
 
 export async function priceSalesOrder(_state: ActionState, formData: FormData): Promise<ReturnType<typeof salesOrderActionResult> & { subcontractor?: SubcontractorOffer }> {
   const profile = await requireSalesUser();
+  const access = accessFromForm(formData);
+  if (!access) {
+    return salesOrderActionResult({
+      ok: false,
+      needsSegment: false,
+      message: ACCESS_QUOTE_REASON,
+      quoteNumber: "",
+      customerName: "",
+      postcode: "",
+      customerPrice: null,
+    });
+  }
   await fixturePause();
   try {
     const file = formData.get("quotePdf");
@@ -780,9 +818,9 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       });
     }
     draft.segment = decision.segment;
-    const { result, view } = await priceDraft(draft);
+    const { result, view, adjustments, showCost, kit: accessKit } = await priceDraft(draft, access);
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
-    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service);
+    const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access);
     const savedQuoteId = saved?.id ?? null;
     const readyMessage = result.blockedReason ?? (service ? "Install and service prices are ready." : "Install price ready.");
     const priced = salesOrderActionResult({
@@ -799,6 +837,9 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       provisionalNotes: view.provisionalNotes,
       savedQuoteId: savedQuoteId ?? undefined,
       contactEmail: saved?.contactEmail ?? null,
+      access,
+      kit: accessKit,
+      accessLines: showCost && adjustments.lines.length > 0 ? adjustments.lines : undefined,
       missingCin7Email: draft.source === "cin7" && !saved?.contactEmail,
       service,
     });
@@ -846,6 +887,27 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       customerPrice: null,
     });
   }
+}
+
+export async function loadSavedAccess(orderNumber: string): Promise<{
+  answers: AccessAnswers;
+  customerName: string;
+  installDate: string;
+} | null> {
+  await requireSalesUser();
+  const order = orderNumber.trim();
+  if (!order) return null;
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("install_quote_access", { p_order_number: order });
+  if (loaded.error || !loaded.data || typeof loaded.data !== "object") return null;
+  const row = loaded.data as { answers?: unknown; customerName?: unknown; installStart?: unknown };
+  const answers = completeAccessAnswers(row.answers);
+  if (!answers) return null;
+  return {
+    answers,
+    customerName: typeof row.customerName === "string" ? row.customerName : "",
+    installDate: typeof row.installStart === "string" ? row.installStart : "",
+  };
 }
 
 export async function loadBookingWindow(jobId: string, month: string): Promise<{

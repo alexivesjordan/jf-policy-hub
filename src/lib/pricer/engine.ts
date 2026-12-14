@@ -79,6 +79,11 @@ export type PricingConfig = {
   sledBaseMinutes?: number | null;
   sledBaseLengthM?: number | null;
   sledExtraMinutesPerMetre?: number | null;
+  /** PLACEHOLDER access uplifts. Internal cost, before markup. */
+  accessFloorUplift?: number | null;
+  accessStepUplift?: number | null;
+  accessLongCarryThresholdM?: number | null;
+  accessLongCarryUplift?: number | null;
 };
 
 export const DEFAULT_PRICING: PricingConfig = {

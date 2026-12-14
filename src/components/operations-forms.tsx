@@ -59,6 +59,10 @@ export function PricingForm({
   sledBaseMinutes,
   sledBaseLengthM,
   sledExtraMinutesPerMetre,
+  accessFloorUplift,
+  accessStepUplift,
+  accessLongCarryThresholdM,
+  accessLongCarryUplift,
   locked = false,
 }: {
   markups: { independent: number; franchisee: number; trade: number; corporate: number };
@@ -72,6 +76,10 @@ export function PricingForm({
   sledBaseMinutes: number;
   sledBaseLengthM: number;
   sledExtraMinutesPerMetre: number;
+  accessFloorUplift: number;
+  accessStepUplift: number;
+  accessLongCarryThresholdM: number;
+  accessLongCarryUplift: number;
   locked?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePricing, null);
@@ -125,6 +133,18 @@ export function PricingForm({
       </Field>
       <Field label="Extra minutes per metre" hint="Seeded at 6. A 20 m track is 240 minutes.">
         <Input name="sledExtraMinutes" inputMode="decimal" required defaultValue={String(sledExtraMinutesPerMetre)} disabled={locked} />
+      </Field>
+      <Field label="Access floor uplift £" hint="Placeholder. Per floor above ground.">
+        <Input name="accessFloorUplift" inputMode="decimal" required defaultValue={String(accessFloorUplift)} disabled={locked} />
+      </Field>
+      <Field label="Access step uplift £" hint="Placeholder. Per step.">
+        <Input name="accessStepUplift" inputMode="decimal" required defaultValue={String(accessStepUplift)} disabled={locked} />
+      </Field>
+      <Field label="Long carry threshold m" hint="Placeholder. Distance above this, or no on-site parking.">
+        <Input name="accessLongCarryThreshold" inputMode="decimal" required defaultValue={String(accessLongCarryThresholdM)} disabled={locked} />
+      </Field>
+      <Field label="Long carry uplift £" hint="Placeholder. Flat cost.">
+        <Input name="accessLongCarryUplift" inputMode="decimal" required defaultValue={String(accessLongCarryUplift)} disabled={locked} />
       </Field>
       <Field label="Reason for this version">
         <Input name="reason" required maxLength={500} placeholder="Why this version" disabled={locked} />

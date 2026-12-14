@@ -230,6 +230,19 @@ export function PriceWorkings({
         <p className="mt-3">Labour {money(breakdown.labour)}. Vehicle {money(breakdown.vehicle)}. Freight {money(breakdown.freight)}. Consumables {money(breakdown.consumables)}.</p>
         <p>Contingency {Math.round(breakdown.contingencyRate * 100)}% = {money(breakdown.siteContingency)}. Site subtotal {money(breakdown.siteCost)}.</p>
       </section>
+      {breakdown.accessLines && breakdown.accessLines.length > 0 ? (
+        <section className="rounded-3xl border border-line bg-card px-5 py-4">
+          <h2 className="font-display text-2xl">Access</h2>
+          <ul className="mt-2 space-y-1">
+            {breakdown.accessLines.map((line) => (
+              <li key={line.label} className="flex items-baseline justify-between gap-3">
+                <span>{line.label}</span>
+                <span className="font-semibold">{money(line.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="rounded-3xl border border-line bg-card px-5 py-4">
         <p>{segmentSentence(segment, markup)}</p>
         <p className="font-display mt-2 text-3xl">{money(customerPrice)} ex VAT</p>

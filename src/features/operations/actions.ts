@@ -77,6 +77,10 @@ export async function savePricing(_state: ActionState, formData: FormData): Prom
       p_sled_base_minutes: requiredNumber(formData.get("sledBaseMinutes"), "the sled track base minutes"),
       p_sled_base_length_m: requiredNumber(formData.get("sledBaseLength"), "the sled track base length"),
       p_sled_extra_minutes_per_m: requiredNumber(formData.get("sledExtraMinutes"), "the extra minutes per metre"),
+      p_access_floor_uplift: requiredNumber(formData.get("accessFloorUplift"), "the floor uplift"),
+      p_access_step_uplift: requiredNumber(formData.get("accessStepUplift"), "the step uplift"),
+      p_access_long_carry_threshold_m: requiredNumber(formData.get("accessLongCarryThreshold"), "the long-carry threshold"),
+      p_access_long_carry_uplift: requiredNumber(formData.get("accessLongCarryUplift"), "the long-carry uplift"),
     });
     revalidatePath("/operations/settings");
     return { ok: true, message: "Saved a new pricing version. The previous version is unchanged." };
