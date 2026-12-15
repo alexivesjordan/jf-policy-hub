@@ -468,6 +468,9 @@ describe("commercial invoice PDF", () => {
         expect(plan.slice(0, -1).every((page) => page.pieces.length === 0)).toBe(true);
         expect(last && last.used).toBeLessThanOrEqual(commercialInvoicePageRoom(draft, last?.role ?? "last") + 0.1);
       }
+      // The sweep is synchronous. Vitest's worker RPC times out at 60s if the
+      // event loop never runs, which failed CI after this case had passed.
+      await new Promise((resolve) => { setImmediate(resolve); });
     }
   }, 120000);
 

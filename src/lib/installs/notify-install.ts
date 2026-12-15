@@ -10,6 +10,11 @@ export async function notifyInstallBooked(installId: string) {
   await notify(installId, "booked");
 }
 
+/** Ops notice for a long install that is waiting to be confirmed. */
+export async function notifyInstallRequested(installId: string) {
+  await notify(installId, "requested");
+}
+
 /** Staff notices after the customer sends the access form. A send failure must not undo the save. */
 export async function notifyAccessCompleted(installId: string, answers: Record<string, unknown>, acceptedName?: string | null) {
   await notify(installId, "access_completed", answers, acceptedName);

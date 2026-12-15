@@ -767,6 +767,40 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     const to = String(args?.p_to ?? from).slice(0, 10);
     return buildDemoSchedule(from, to);
   }
+  if (fn === "install_ops_list") {
+    return [
+      { id: "11111111-1111-4111-8111-1111111111e5", customerName: "Harbour Gym", orderNumber: "SO-1044", startOn: "2026-12-16", endOn: "2026-12-22", lengthDays: 5, status: "requested", installers: ["Lewis Beale", "Christian Brown"], vehicles: ["AB12 CDE"], repName: "Riley Hart" },
+      { id: "11111111-1111-4111-8111-1111111111a1", customerName: "Example Sports Centre", orderNumber: "EXAMPLE-00490", startOn: "2026-12-18", endOn: "2026-12-19", lengthDays: 2, status: "form_sent", installers: ["Lewis Beale"], vehicles: ["BV70 ZTG"], repName: "Alex Ives" },
+      { id: "11111111-1111-4111-8111-1111111111c3", customerName: "Quay Leisure", orderNumber: "SO-1011", startOn: "2026-12-14", endOn: "2026-12-16", lengthDays: 3, status: "qc", installers: ["Christian Brown"], vehicles: ["ML73 NBM"], repName: "Riley Hart" },
+      { id: "11111111-1111-4111-8111-1111111111d4", customerName: "Northside Fitness", orderNumber: "SO-1009", startOn: "2026-12-01", endOn: "2026-12-02", lengthDays: 2, status: "completed", installers: ["Lewis Beale"], vehicles: ["AB12 CDE"], repName: "Riley Hart" },
+    ];
+  }
+  if (fn === "install_resource_choices") {
+    return {
+      installers: [
+        { id: "res-lewis", name: "Lewis Beale" },
+        { id: "res-christian", name: "Christian Brown" },
+      ],
+      vans: [
+        { id: "res-van", name: "AB12 CDE" },
+        { id: "res-crafter", name: "BV70 ZTG" },
+      ],
+    };
+  }
+  if (fn === "install_work_board") {
+    return [
+      { id: "task-hotel", kind: "hotel", title: "Book hotel for installers", status: "open", dueAt: "2026-12-09T08:00:00Z", completedAt: null, wasLate: false, orderNeeded: false, items: [], assignees: [{ id: "alex", name: "Alex Ives" }] },
+      { id: "task-kit", kind: "kit", title: "Kit check", status: "open", dueAt: "2026-12-14T08:00:00Z", completedAt: null, wasLate: false, orderNeeded: false, items: [
+        { key: "stair_climber_battery", label: "Electric stair climber battery charged", done: false },
+        { key: "jigsaw_blades", label: "Enough of the right jigsaw blades for cutting the floor tiles", done: true },
+        { key: "protective_sheeting", label: "Enough protective sheeting", done: false },
+      ], assignees: [{ id: "lewis", name: "Lewis Beale" }, { id: "christian", name: "Christian Brown" }] },
+      { id: "task-qc", kind: "qc", title: "QC check", status: "done", dueAt: "2026-12-15T08:00:00Z", completedAt: "2026-12-15T18:00:00Z", wasLate: true, orderNeeded: false, items: [], assignees: [{ id: "lewis", name: "Lewis Beale" }] },
+    ];
+  }
+  if (fn === "install_booking_clashes") {
+    return ["Lewis Beale is on install SO-1002", "Christian Brown has a service visit at Harbour Gym"];
+  }
   if (fn === "ops_pulse") {
     return {
       installsToday: [{ id: "11111111-1111-4111-8111-1111111111a1", kind: "install", orderNumber: "EXAMPLE-00490", customerName: "Example Sports Centre", startOn: "2026-11-16" }],
@@ -1229,6 +1263,18 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "install_set_contact_email" || fn === "install_revoke_access_links" || fn === "install_mark_access_sent") return true;
   if (fn === "install_read") {
     const id = String(args?.p_id ?? "");
+    if (id.endsWith("e5")) {
+      const requested = fixtureInstall("2026-12-16", "none", true, "requested", "booked");
+      requested.endOn = "2026-12-22";
+      requested.customerName = "Harbour Gym";
+      requested.orderNumber = "SO-1044";
+      requested.resources = [
+        { id: "res-lewis", name: "Lewis Beale" },
+        { id: "res-christian", name: "Christian Brown" },
+        { id: "res-van", name: "AB12 CDE" },
+      ];
+      return requested;
+    }
     const row = id.endsWith("b2")
       ? fixtureInstall("2026-11-23", "none", false)
       : id.endsWith("c3")

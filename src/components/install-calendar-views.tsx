@@ -16,6 +16,7 @@ export type CalendarInstall = {
   startOn: string;
   endOn: string;
   stage: string;
+  status: string;
   installPrice: unknown;
   mediaCount: number | null;
   ownerUserId?: string | null;
@@ -95,7 +96,7 @@ export function InstallMonthGrid({
 
 export function InstallKanban({ installs, basePath }: { installs: CalendarInstall[]; basePath: string }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const first = firstFilledKanban(installs.map((row) => row.stage));
+  const first = firstFilledKanban(installs.map((row) => row.status || row.stage));
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node || !first || window.matchMedia("(min-width: 768px)").matches) return;
@@ -103,9 +104,9 @@ export function InstallKanban({ installs, basePath }: { installs: CalendarInstal
     if (column) node.scrollLeft = column.offsetLeft;
   }, [first]);
   return (
-    <div ref={scroller} className="flex gap-3 overflow-x-auto pb-2 snap-x md:grid md:grid-cols-5 md:overflow-visible">
+    <div ref={scroller} className="flex gap-3 overflow-x-auto pb-2 snap-x">
       {KANBAN_COLUMNS.map(([id, label]) => {
-        const cards = installs.filter((row) => kanbanColumn(row.stage) === id);
+        const cards = installs.filter((row) => kanbanColumn(row.status || row.stage) === id);
         return (
           <section key={id} data-column={id} className="w-64 shrink-0 snap-start rounded-3xl bg-muted/50 p-3 md:w-auto">
             <h2 className="text-sm font-semibold">{label}</h2>
@@ -120,7 +121,7 @@ export function InstallKanban({ installs, basePath }: { installs: CalendarInstal
                     <p className="text-sm text-grey">{card.orderNumber}</p>
                     {chip ? <span className="mt-2 inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{chip}</span> : null}
                     <p className="mt-2 text-sm">{ukDate(card.startOn)}</p>
-                    <p className="text-sm font-semibold">{card.stage === "quoting" || card.installPrice == null ? "—" : money(card.installPrice)}</p>
+                    <p className="text-sm font-semibold">{kanbanColumn(card.status || card.stage) === "quoting" || card.installPrice == null ? "—" : money(card.installPrice)}</p>
                   </Link>
                 </li>
                 );

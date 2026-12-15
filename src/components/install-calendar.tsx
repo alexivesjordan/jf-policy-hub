@@ -125,6 +125,7 @@ function asDay(row: Record<string, unknown>): CalendarInstall {
     startOn: String(row.startOn ?? "").slice(0, 10),
     endOn: String(row.endOn ?? "").slice(0, 10),
     stage: String(row.stage ?? "booked"),
+    status: String(row.status ?? row.stage ?? "booked"),
     installPrice: row.installPrice,
     mediaCount: mediaCountOf(row),
     ownerUserId: row.ownerUserId ? String(row.ownerUserId) : null,

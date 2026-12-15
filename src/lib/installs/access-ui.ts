@@ -1,15 +1,10 @@
 import { ACCESS_COPY, presentAccessAnswers } from "@/lib/installs/access-form-answers";
+import { BOARD_COLUMNS, boardColumn } from "@/lib/installs/status";
 
 export const ACCESS_CHIPS = ["Not sent", "Sent", "Submitted"] as const;
 export type AccessChip = (typeof ACCESS_CHIPS)[number];
 
-export const KANBAN_COLUMNS = [
-  ["quoting", "Quoting"],
-  ["booked", "Booked"],
-  ["awaiting_access", "Awaiting access info"],
-  ["ready", "Ready"],
-  ["completed", "Completed"],
-] as const;
+export const KANBAN_COLUMNS = BOARD_COLUMNS;
 
 export function accessChip(access: {
   sentAt?: string | null;
@@ -38,8 +33,7 @@ export function termsScrolledToEnd(scrollHeight: number, clientHeight: number, s
 }
 
 export function kanbanColumn(stage: unknown) {
-  const value = String(stage ?? "");
-  return KANBAN_COLUMNS.some(([id]) => id === value) ? value : "booked";
+  return boardColumn(stage);
 }
 
 /** Ready and Awaiting look alike on a card, so the chip names the access state. */
