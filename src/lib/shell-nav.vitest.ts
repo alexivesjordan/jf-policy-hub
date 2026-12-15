@@ -66,12 +66,17 @@ describe("module nav", () => {
     expect(service.map((item) => item.href)).toEqual(["/service", "/service/day", "/service/routes", "/service/plans"]);
   });
 
-  it("keeps Quotes as a parent over the existing quote pages", () => {
+  it("opens Quotes on the quotes list", () => {
     const sales = visibleNav(pulseModules.find((module) => module.id === "sales")?.nav ?? [], profile, false);
+    const quotes = sales.find((item) => item.label === "Quotes");
     expect(sales.map((item) => item.label)).toEqual(["Overview", "Installs", "Order tracking", "Radar", "Tenders", "Quotes"]);
-    expect(sales.find((item) => item.label === "Quotes")?.children?.map((item) => item.label)).toEqual([
-      "Install quoting",
-      "Warranties & servicing",
-    ]);
+    expect(quotes?.href).toBe("/sales/quotes");
+    expect(quotes?.children).toBeUndefined();
+    expect(sales.flatMap((item) => [item.label, ...(item.children?.map((child) => child.label) ?? [])])).not.toContain("Install quoting");
+    expect(sales.flatMap((item) => [item.label, ...(item.children?.map((child) => child.label) ?? [])])).not.toContain("Warranties & servicing");
+    expect(navItemActive("/sales/quotes", "/sales/quotes")).toBe(true);
+    expect(navItemActive("/sales/quotes", "/sales/quotes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1")).toBe(true);
+    expect(navItemActive("/sales", "/sales/quotes")).toBe(false);
+    expect(navItemActive("/sales/installs", "/sales/quotes")).toBe(false);
   });
 });

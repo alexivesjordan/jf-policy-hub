@@ -7,7 +7,7 @@ import { buildServiceProposal } from "@/lib/service-quote/proposal";
 import { DEFAULT_SERVICE_RATES, type ServiceRates } from "@/lib/service-quote/rates";
 import type { QuoteFlag } from "@/lib/quotes/flags";
 import { ingestCin7Quote, ingestPdfBytes, quoteCacheKey, type IngestedQuote } from "@/lib/quotes/ingest";
-import { canEditQuoteSettings, requireSalesUser } from "@/lib/auth";
+import { requireSalesUser } from "@/lib/auth";
 import { getCin7Client } from "@/lib/cin7/client";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/lib/action-state";
@@ -214,49 +214,6 @@ export async function priceServiceQuote(_state: ActionState, formData: FormData)
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Could not price that quote.", ingested: loaded.ingested };
   }
-}
-
-export async function saveServiceRates(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireSalesUser();
-  if (!(await canEditQuoteSettings())) {
-    return { ok: false, message: "Only an owner or admin can change these rates." };
-  }
-  const supabase = await createClient();
-  const number = (name: string) => Number(formData.get(name));
-  const { error } = await supabase.rpc("service_save_rates", {
-    p_effective_on: String(formData.get("effectiveOn") ?? ""),
-    p_callout: number("callout"),
-    p_per_machine: number("perMachine"),
-    p_uplift: number("uplift"),
-    p_twice: number("twiceYearlyFactor"),
-    p_cardio: number("cardioRate"),
-    p_strength: number("strengthRate"),
-    p_rack: number("rackRate"),
-    p_extension: number("extensionFactor"),
-    p_per_site: number("perSite"),
-    p_bundle: number("bundleIncentive"),
-    p_portfolio: number("portfolioFactor"),
-    p_reason: String(formData.get("reason") ?? ""),
-  });
-  if (error) return { ok: false, message: "Could not save that rate card." };
-  return { ok: true, message: "Rate card saved. New quotes use this version." };
-}
-
-export async function saveClassificationRule(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireSalesUser();
-  if (!(await canEditQuoteSettings())) {
-    return { ok: false, message: "Only an owner or admin can change classification." };
-  }
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("service_upsert_rule", {
-    p_match_kind: String(formData.get("matchKind") ?? ""),
-    p_match_value: String(formData.get("matchValue") ?? ""),
-    p_category: String(formData.get("category") ?? ""),
-    p_priority: Number(formData.get("priority") ?? 100),
-    p_note: String(formData.get("note") ?? ""),
-  });
-  if (error) return { ok: false, message: "Could not save that rule." };
-  return { ok: true, message: "Classification rule saved." };
 }
 
 export async function generateServiceProposal(_state: ActionState, formData: FormData): Promise<ActionState & { downloadUrl?: string }> {
