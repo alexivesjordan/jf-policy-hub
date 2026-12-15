@@ -227,6 +227,13 @@ function isoCountry(value: string | null) {
   return ENGLISH_REGION_NAMES.get(countryKey(trimmed)) ?? null;
 }
 
+/** ISO code when the text is a known country, otherwise the trimmed text. */
+export function canonicalCountry(value: string | null | undefined) {
+  const raw = value?.trim() ?? "";
+  if (!raw) return "";
+  return isoCountry(raw) ?? raw;
+}
+
 /** Sale shipping country, then sale billing, then the customer. A street is not required. */
 export function destinationCountryOf(customer: Record<string, unknown> | null, sale: Record<string, unknown>) {
   const addresses = list(customer?.Addresses);
@@ -263,6 +270,27 @@ function addressLines(address: Record<string, unknown> | null) {
   const compact = postcode?.replace(/\s+/g, "").toUpperCase();
   if (postcode && compact && !parts.some((part) => part.replace(/\s+/g, "").toUpperCase().includes(compact))) parts.push(postcode);
   return parts.length ? parts.join(", ") : null;
+}
+
+/** Parts used to decide whether two deliveries are the same. Display lines stand in only when the street fields are empty. */
+function shippingAddressParts(address: Record<string, unknown> | null) {
+  if (!address) return null;
+  const line1 = text(address.Line1) ?? "";
+  const line2 = text(address.Line2) ?? "";
+  const city = text(address.City) ?? "";
+  const state = text(address.State) ?? "";
+  const structured = Boolean(line1 || line2 || city || state);
+  const display1 = text(address.DisplayAddressLine1);
+  const display2 = text(address.DisplayAddressLine2);
+  return {
+    company: text(address.Company) ?? "",
+    line1: structured ? line1 : meaningfulAddressText(display1) ? display1 ?? "" : "",
+    line2: structured ? line2 : meaningfulAddressText(display2) ? display2 ?? "" : "",
+    city,
+    state,
+    postcode: postcodeOf(address) ?? "",
+    country: text(address.Country) ?? "",
+  };
 }
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
@@ -532,6 +560,7 @@ export async function readCin7Sale(orderNumberOrId: string, get: Cin7Getter, opt
     currency: text(sale.Currency) ?? text(customer?.Currency) ?? text(record(sale.Order)?.Currency),
     buyerAddress: addressLines(billingAddress(customer, sale)),
     consigneeAddress: addressLines(delivered.address),
+    shippingAddress: shippingAddressParts(delivered.address),
     destinationCountry: destinationCountryOf(customer, sale),
     deliveryCity: text(delivered.address?.City),
     customerId,
