@@ -591,6 +591,8 @@ async function rememberInstallQuote(
       })),
       segment: draft.segment || null,
       orderNet: draft.orderNet,
+      orderWeightKg: orderWeightKg(draft.lines, draft.totalWeightKg),
+      quoteKind: service?.id ? "combined" : "install",
       source: draft.source,
       ...(access ? { accessAnswers: access } : {}),
     },

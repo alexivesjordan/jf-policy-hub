@@ -15,7 +15,7 @@ export function RecentQuotes({ rows, error }: { rows: RecentQuote[]; error: stri
         <ul className="mt-2 divide-y divide-line">
           {rows.map((row) => (
             <li key={row.id}>
-              <Link href={`/sales/quote?order=${encodeURIComponent(row.orderNumber)}`} className="flex items-baseline justify-between gap-3 py-2 text-sm hover:underline">
+              <Link href={`/sales/quotes?q=${encodeURIComponent(row.orderNumber)}`} className="flex items-baseline justify-between gap-3 py-2 text-sm hover:underline">
                 <span className="min-w-0 truncate">
                   <span className="font-semibold">{row.orderNumber}</span>
                   {row.customerName ? <span className="text-grey"> · {row.customerName}</span> : null}

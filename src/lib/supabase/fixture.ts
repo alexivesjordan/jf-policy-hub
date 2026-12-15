@@ -1154,7 +1154,97 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   if (fn === "orbit_sku_effort_for_pricing") return [];
   if (fn === "orbit_record_fixture_quote" || fn === "orbit_record_cin7_sale") return { job_id: JOB_PRICED };
   if (fn === "orbit_save_job_requirements" || fn === "orbit_remember_segment" || fn === "install_remember_booked_segment") return true;
-  if (fn === "install_save_quote") return "11111111-1111-4111-8111-111111111111";
+  if (fn === "install_save_quote") return "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
+  if (fn === "sales_quote_board") {
+    return [
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        orderNumber: "SO-2201",
+        customerName: "Docklands Gym",
+        orderValue: 18400,
+        installPrice: 2400,
+        orderWeight: 860,
+        createdAt: "2026-12-02T10:00:00.000Z",
+        status: "quoted",
+        assigneeId: USER_ID,
+        assigneeName: "Nik",
+        installId: null,
+        kind: "install",
+        source: "install",
+      },
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+        orderNumber: "SO-2188",
+        customerName: "Harbour Club",
+        orderValue: 9600,
+        installPrice: 1800,
+        orderWeight: 420,
+        createdAt: "2026-12-08T10:00:00.000Z",
+        status: "form_sent",
+        assigneeId: "00000000-0000-4000-8000-000000000002",
+        assigneeName: "Aislin",
+        installId: "11111111-1111-4111-8111-1111111111a1",
+        kind: "install",
+        source: "install",
+      },
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+        orderNumber: "SO-2170",
+        customerName: "Northside Fitness",
+        orderValue: 4200,
+        installPrice: null,
+        orderWeight: null,
+        createdAt: "2026-11-20T10:00:00.000Z",
+        status: "quoted",
+        assigneeId: "00000000-0000-4000-8000-000000000002",
+        assigneeName: "Aislin",
+        installId: null,
+        kind: "ppm",
+        source: "service",
+      },
+    ];
+  }
+  if (fn === "sales_quote_read") {
+    const id = String(args?.p_id ?? "");
+    return {
+      id,
+      orderNumber: id.endsWith("aaa3") ? "SO-2170" : "SO-2201",
+      customerName: id.endsWith("aaa3") ? "Northside Fitness" : "Docklands Gym",
+      orderValue: id.endsWith("aaa3") ? 4200 : 18400,
+      installPrice: id.endsWith("aaa3") ? null : 2400,
+      orderWeight: id.endsWith("aaa3") ? null : 860,
+      createdAt: "2026-12-02T10:00:00.000Z",
+      status: "quoted",
+      assigneeId: id.endsWith("aaa1") ? USER_ID : "00000000-0000-4000-8000-000000000002",
+      assigneeName: id.endsWith("aaa1") ? "Nik" : "Aislin",
+      installId: null,
+      kind: id.endsWith("aaa3") ? "ppm" : "install",
+      source: id.endsWith("aaa3") ? "service" : "install",
+      access: id.endsWith("aaa3") ? null : {
+        groundFloor: "no",
+        floorLevel: 2,
+        steps: 8,
+        equipmentLift: "yes",
+        parking: "yes",
+        distance: "40 m",
+        paid: "no",
+        parkingNotes: "Loading bay",
+        accessPoint: "double_door",
+        otherMode: "none",
+        otherText: "",
+      },
+      warranty: null,
+      service: id.endsWith("aaa3")
+        ? { id, sites: [{ name: "Northside Fitness", prices: { annualPm: 900, twiceYearlyPm: 1500, extendedWarrantyOneOff: 700, annualBundleYear1: 1400, twiceBundleYear1: 1900 } }] }
+        : null,
+      contactEmail: "buyer@example.com",
+      installDays: 1,
+      localSite: true,
+      siteAddress: "1 Harbour Road",
+      segment: "independent",
+      canBook: !id.endsWith("aaa2") && !id.endsWith("aaa3"),
+    };
+  }
   if (fn === "install_recent_quotes") {
     return [
       { id: "22222222-2222-4222-8222-222222222221", orderNumber: "SO-2201", customerName: "Docklands Gym", installPrice: 840, booked: false, updatedAt: "2026-12-04T09:00:00.000Z" },

@@ -4,7 +4,7 @@ import { canUseOperations, canUseSales } from "@/lib/access";
 import { getCurrentProfile, requireOperationsUser, requireSalesUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { messageFromError } from "@/lib/errors";
+import { bookingRefusalMessage, messageFromError } from "@/lib/errors";
 import { canCancelInstall, canManageInstall, closedInstallMessage } from "@/lib/installs/access-auth";
 import { issueInstallAccess } from "@/lib/installs/issue-access";
 import { notifyInstallBooked, notifyInstallRequested } from "@/lib/installs/notify-install";
@@ -98,7 +98,7 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
     p_warranty: warrantyOption,
   });
   if (booked.error) {
-    const message = messageFromError(booked.error, "Could not book that install.");
+    const message = bookingRefusalMessage(booked.error, "Could not book that install.");
     const from = startDate;
     const to = new Date(new Date(`${startDate}T12:00:00Z`).getTime() + 21 * 86400000).toISOString().slice(0, 10);
     const dates = message.includes("no longer free") ? await freshDates(quoteId, from, to) : [];
