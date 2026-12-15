@@ -4,7 +4,6 @@ import type { BellItem } from "@/components/notification-bell";
 import { getOfficeContext, listPulseNotifications } from "@/features/operations/queries";
 import { listMyNotifications } from "@/features/policies/queries";
 import { fieldRole } from "@/features/field/queries";
-import { canUseLogistics } from "@/lib/access";
 import { requireSalesUser } from "@/lib/auth";
 import { PageSkeleton } from "@/components/pulse/states";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
@@ -77,7 +76,7 @@ async function SalesShell({ children }: { children: React.ReactNode }) {
   }
   const nav = (pulseModules.find((module) => module.id === "sales")?.nav ?? []).filter((item) => !item.ownerOnly || isOwner);
   return (
-    <AppShell profile={profile} pending={0} unread={notifications.filter((item) => !item.read).length} isOwner={isOwner} nav={nav} notifications={notifications} showLogistics={canUseLogistics(profile)} fieldEngineer={engineer} ownerNotice={await ownerTwoStepNotice()}>
+    <AppShell profile={profile} pending={0} unread={notifications.filter((item) => !item.read).length} isOwner={isOwner} nav={nav} notifications={notifications} fieldEngineer={engineer} ownerNotice={await ownerTwoStepNotice()}>
       {children}
     </AppShell>
   );

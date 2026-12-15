@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ModuleGlyph } from "@/components/module-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
-import { canUseLogistics, canUsePeople, canUseSales } from "@/lib/access";
+import { canUsePeople, canUseSales } from "@/lib/access";
 import { switcherModules } from "@/lib/settings-nav";
 import type { Profile, PulseModuleId } from "@/lib/types";
 import { pulseModules } from "@/modules/registry";
 import { cn } from "@/lib/utils";
 
-export function Launcher({ profile, showLogistics = false, fieldEngineer = false }: { profile: Profile | null; showLogistics?: boolean; fieldEngineer?: boolean }) {
+export function Launcher({ profile, fieldEngineer = false }: { profile: Profile | null; fieldEngineer?: boolean }) {
   return (
     <div className="pulse-grid min-h-screen text-ink">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
@@ -24,7 +24,7 @@ export function Launcher({ profile, showLogistics = false, fieldEngineer = false
           <p className="mt-3 text-base text-grey md:text-lg">AI operations and automation platform</p>
         </div>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2">
-          {switcherModules(pulseModules, profile, showLogistics && Boolean(profile && canUseLogistics(profile))).map((module) => {
+          {switcherModules(pulseModules, profile).map((module) => {
             const level = profile?.levels?.[module.id as PulseModuleId];
             if (profile?.levels && level === "none") return null;
             const locked = profile
@@ -49,6 +49,7 @@ export function Launcher({ profile, showLogistics = false, fieldEngineer = false
               <li key={module.id}>
                 <Link
                   href={module.href}
+                  data-pulse={module.id}
                   className={cn(
                     "hover-card group flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4",
                   )}

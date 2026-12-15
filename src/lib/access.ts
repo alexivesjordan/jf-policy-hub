@@ -55,6 +55,26 @@ export function canUseLogistics(profile: Profile) {
   return moduleAllows(profile, "logistics", "view");
 }
 
+/** Logistics page gate. View and edit may open it. None may not. Crew class is not an input. */
+export function logisticsRouteRedirect(profile: Profile | null) {
+  if (!profile) return "/login";
+  if (!profile.access_granted) return "/no-access";
+  if (!profile.is_active) return "/account-inactive";
+  if (!canUseLogistics(profile)) return "/no-access";
+  return null;
+}
+
+/**
+ * Field engineers without an Operations grant stay on the field home.
+ * Logistics is not sent there: the Logistics grant is the only gate.
+ * Other pulses are not redirected here.
+ */
+export function fieldPulseRedirect(path: string, fieldRole: string | null | undefined, operationsView: boolean) {
+  if (fieldRole !== "engineer") return null;
+  if (path.startsWith("/operations") && !path.startsWith("/operations/documents") && !operationsView) return "/field";
+  return null;
+}
+
 export function canAdminOperations(profile: Profile) {
   return isWorkspaceFullAccess(profile) || profile.levels?.operations === "admin";
 }

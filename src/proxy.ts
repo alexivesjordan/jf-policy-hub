@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { fieldPulseRedirect } from "@/lib/access";
 import { passwordLinkHandoff } from "@/lib/auth-link";
 import { CRON_PATHS, isPublicPath, isTwoStepExemptPath, shouldDenyTwoStepRequest } from "@/lib/two-step-gate";
 
@@ -87,10 +88,16 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (user && (path.startsWith("/logistics") || (path.startsWith("/operations") && !path.startsWith("/operations/documents")))) {
+  if (user && path.startsWith("/operations") && !path.startsWith("/operations/documents")) {
     const { data } = await supabase.rpc("install_field_role");
+    let operationsView = false;
     if (data === "engineer") {
-      const redirect = NextResponse.redirect(new URL("/field", request.url));
+      const allowed = await supabase.rpc("workspace_can", { p_module: "operations", p_need: "view" });
+      operationsView = allowed.data === true;
+    }
+    const fieldHome = fieldPulseRedirect(path, typeof data === "string" ? data : null, operationsView);
+    if (fieldHome) {
+      const redirect = NextResponse.redirect(new URL(fieldHome, request.url));
       for (const cookie of response.headers.getSetCookie()) redirect.headers.append("set-cookie", cookie);
       return redirect;
     }

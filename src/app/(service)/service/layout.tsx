@@ -7,7 +7,7 @@ import { PageSkeleton } from "@/components/pulse/states";
 import { fieldRole } from "@/features/field/queries";
 import { listPulseNotifications } from "@/features/operations/queries";
 import { listMyNotifications } from "@/features/policies/queries";
-import { canUseLogistics, canUseService } from "@/lib/access";
+import { canUseService } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
 import { ownerTwoStepNotice } from "@/lib/owner-two-step-notice";
@@ -94,7 +94,6 @@ async function ServiceShell({ children }: { children: ReactNode }) {
       isOwner={profile.workspace_role === "owner"}
       nav={nav}
       notifications={notifications}
-      showLogistics={canUseLogistics(profile)}
       fieldEngineer={engineer}
       ownerNotice={await ownerTwoStepNotice()}
     >
