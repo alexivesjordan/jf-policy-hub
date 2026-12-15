@@ -18,26 +18,28 @@ Applied on TEST `jqdhkrlopmgbwbjebgxy` as `20261214221006` / `install_lifecycle`
 - Installs with no clock time render in the schedule's all-day row. Two installs for the same person on the same days sit side by side.
 - Operations Installs is a filterable table: Requested, Upcoming, Current, Previous. A row opens the install.
 - Changing Requested to Booked (Access form sent) asks "Are you sure you want to book this install for these dates?" and lists any clash with another install, a service visit, or an absence. Booking is still allowed. Saving a service visit onto an installer who is on an install uses the existing overlap warning and can still be confirmed.
+- Security fix. `20261215084101_install_function_grants` revokes execute on `public.install_book(uuid, date, text, jsonb)` from PUBLIC and anon. authenticated and service_role keep it. #132 dropped the three-argument function and created the four-argument one without that revoke, so anon could call it. The same migration revokes the default PUBLIC execute grant on `ops.rewrite_legacy_install_status()` and `ops.advance_install_on_access()`. Every other function created or replaced in #132 and the lifecycle migrations already had that revoke.
 
 ## Tests
 
-Rebased onto main after #132 (`6dfc1ba`). Migrations `20261214221006` and `20261214222313` sort after `20261214172214` and `20261214180000`. The commercial-invoice PDF test is main's version. The eight-page invoice case passed in about 6 seconds.
+Rebased onto main after #132 (`6dfc1ba`). Migrations `20261214221006`, `20261214222313`, and `20261215084101` sort after `20261214172214` and `20261214180000`.
 
 - `tsc --noEmit` passed.
-- Vitest: 123 files, 574 tests passed, including status labels, list views, start-date rules, all-day side-by-side placement, notices, the order guard, and the tracker. The process then exited 1 with `[vitest-worker]: Timeout calling "onTaskUpdate"` after the pallet PDF case (about 70 seconds, 120 second cap). The same timeout fails CI on main `6dfc1ba` (run 49497224277). This branch does not change that test.
+- Vitest: 123 files, 574 tests passed, exit 0. The pallet PDF case still checks every pallet count from 1 to 30 and every line count from 1 to 160. It now yields the event loop after each pallet count, so the worker can answer Vitest's `onTaskUpdate` call. That call times out at 60 seconds when the sweep blocks the worker, which is what failed CI on main `6dfc1ba`. A separate forks pool would still block one worker. Assertions are unchanged. The eight-page invoice case passed in about 3 seconds.
 - `supabase/tests/install_lifecycle.sql` on TEST after #132's schema: `RESULTS ok=5 fail=0`.
+- On TEST, after the grant migration, anon calling `install_book` got `42501 permission denied for function install_book`. authenticated still entered the function and was refused by its own check. The rollback restored PUBLIC and anon execute: anon then entered `install_book`, and authenticated reached the trigger functions (`trigger functions can only be called as triggers`). The forward SQL was applied again and anon was denied once more.
 
 ## Rollback
 
-`supabase/rollbacks/20261214221006_install_lifecycle_down.sql`.
+`supabase/rollbacks/20261215084101_install_function_grants_down.sql` first. It grants execute on `install_book` back to PUBLIC and anon, and grants PUBLIC execute on the two trigger functions. Then `supabase/rollbacks/20261214221006_install_lifecycle_down.sql`, which drops those trigger functions.
 
-It stops if a resource is on two installs the same day, or if any install is Requested, QC, or Completed (Awaiting feedback). Those rows have to be moved first. Booked (Access form sent) and Booked (Access form completed) both go back to `booked`. The old split between `booked` and `scheduled` is not recoverable.
+The lifecycle rollback stops if a resource is on two installs the same day, or if any install is Requested, QC, or Completed (Awaiting feedback). Those rows have to be moved first. Booked (Access form sent) and Booked (Access form completed) both go back to `booked`. The old split between `booked` and `scheduled` is not recoverable.
 
 After #132 was on TEST, the rollback was applied for real, then both forward files were run again. After the rollback the work-task table was gone, a 4-day Friday was blocked again, the working day stayed 9 hours, and the status check was the previous list. After the re-apply the work-task table was back, a 4-day Friday was allowed, and `install_booking_clashes` still refused field engineers. A later transaction ran the rollback, checked the 9-hour day, and rolled back, leaving the forward schema in place.
 
 ## Verdict
 
-NOT READY. CI / verify and Pulse feature checks / verify fail on the inherited vitest worker timeout. Vercel succeeded. The pull request stays a draft. Production was not used.
+Ready for review on TEST once CI / verify, Pulse feature checks / verify, and Vercel are green. Production was not used. The grant rollback re-opens anon execute on `install_book`, so do not leave the rollback applied.
 
 Destructive steps:
 
