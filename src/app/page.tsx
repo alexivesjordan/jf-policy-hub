@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Launcher } from "@/components/launcher";
 import { fieldRole } from "@/features/field/queries";
-import { canUseLogistics, homeRedirect } from "@/lib/access";
+import { homeRedirect } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
 
@@ -31,7 +31,7 @@ async function HomeGate() {
   } catch {
     engineer = false;
   }
-  return <Launcher profile={profile} showLogistics={Boolean(profile && canUseLogistics(profile))} fieldEngineer={engineer} />;
+  return <Launcher profile={profile} fieldEngineer={engineer} />;
 }
 
 function HomeFallback() {

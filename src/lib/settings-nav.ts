@@ -1,3 +1,4 @@
+import { isWorkspaceFullAccess } from "@/lib/pulse-grants";
 import type { ModuleNavItem } from "@/modules/registry";
 import type { Profile } from "@/lib/types";
 import type { PulseModule } from "@/modules/registry";
@@ -40,14 +41,23 @@ export function accountMenuItems(fieldEngineer: boolean): AccountMenuItem[] {
   return items;
 }
 
-/** Pulses shown in the switcher and on the home launcher. Coming-soon pulses stay hidden. */
-export function switcherModules(modules: PulseModule[], profile: Profile | null, showLogistics: boolean) {
+const OPEN_LEVELS = new Set(["view", "edit", "admin"]);
+
+/**
+ * Pulses in the switcher and on the home launcher.
+ * Coming-soon pulses stay hidden.
+ * The list is that person's grants. It does not change with the pulse they are in,
+ * and a field-engineer flag does not add or remove a pulse.
+ */
+export function switcherModules(modules: PulseModule[], profile: Profile | null) {
   return modules.filter((module) => {
     if (module.status === "coming-soon") return false;
-    if (module.id === "logistics" && !showLogistics) return false;
-    if (!profile?.levels) return true;
+    if (!profile) return true;
+    if (!profile.access_granted || !profile.is_active) return false;
+    if (isWorkspaceFullAccess(profile)) return true;
+    if (!profile.levels) return module.id !== "logistics";
     const level = profile.levels[module.id as keyof NonNullable<Profile["levels"]>];
-    return level !== "none";
+    return OPEN_LEVELS.has(level ?? "");
   });
 }
 

@@ -48,7 +48,6 @@ export function AppShell({
   isOwner = false,
   nav,
   notifications = [],
-  showLogistics = false,
   fieldEngineer = false,
   ownerNotice = false,
   children,
@@ -59,7 +58,6 @@ export function AppShell({
   isOwner?: boolean;
   nav?: ModuleNavItem[];
   notifications?: BellItem[];
-  showLogistics?: boolean;
   fieldEngineer?: boolean;
   ownerNotice?: boolean;
   children: ReactNode;
@@ -99,7 +97,7 @@ export function AppShell({
       <aside id="pulse-sidebar" className="pulse-sidebar hidden flex-col border-line bg-pine text-ink md:sticky md:top-0 md:z-40 md:flex md:h-screen md:shrink-0 md:border-r">
         <div className="sidebar-head flex items-start gap-1 px-3 py-4">
           <div className="min-w-0 flex-1">
-            <PulseSwitcher profile={profile} heading={heading} currentId={current?.id} moduleIcon={current?.icon} showLogistics={showLogistics} />
+            <PulseSwitcher profile={profile} heading={heading} currentId={current?.id} moduleIcon={current?.icon} />
           </div>
           <SidebarToggle collapsed={collapsed} onToggle={toggleSidebar} />
         </div>
@@ -118,7 +116,6 @@ export function AppShell({
             profile={profile}
             currentId={current?.id}
             moduleIcon={current?.icon}
-            showLogistics={showLogistics}
             fieldEngineer={fieldEngineer}
           />
           <p className="mr-auto text-sm font-semibold md:hidden">{heading}</p>
@@ -157,15 +154,13 @@ function PulseSwitcher({
   heading,
   currentId,
   moduleIcon,
-  showLogistics = false,
 }: {
   profile: Profile;
   heading: string;
   currentId?: string;
   moduleIcon?: ModuleIcon;
-  showLogistics?: boolean;
 }) {
-  const choices = switcherModules(pulseModules, profile, showLogistics);
+  const choices = switcherModules(pulseModules, profile);
   return (
     <Popover>
       <PopoverTrigger className="nav-leaf hover-surface flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left outline-none">
@@ -185,6 +180,7 @@ function PulseSwitcher({
               <li key={module.id}>
                 <Link
                   href={module.href}
+                  data-pulse={module.id}
                   className={cn(
                     "flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     active ? "bg-red text-white" : "hover-surface text-ink",
@@ -209,7 +205,6 @@ export function MobileNav({
   profile,
   currentId,
   moduleIcon,
-  showLogistics = false,
   fieldEngineer = false,
 }: {
   items: ModuleNavItem[];
@@ -218,7 +213,6 @@ export function MobileNav({
   profile: Profile;
   currentId?: string;
   moduleIcon?: ModuleIcon;
-  showLogistics?: boolean;
   fieldEngineer?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -249,7 +243,7 @@ export function MobileNav({
         <SheetHeader>
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <SheetDescription className="sr-only">{title}</SheetDescription>
-          <PulseSwitcher profile={profile} heading={title} currentId={currentId} moduleIcon={moduleIcon} showLogistics={showLogistics} />
+          <PulseSwitcher profile={profile} heading={title} currentId={currentId} moduleIcon={moduleIcon} />
         </SheetHeader>
         <SideNav items={items} counts={counts} onNavigate={() => setOpen(false)} />
         <SheetFooter>

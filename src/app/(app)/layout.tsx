@@ -3,7 +3,6 @@ import { AppShell } from "@/components/app-shell";
 import type { BellItem } from "@/components/notification-bell";
 import { listPulseNotifications } from "@/features/operations/queries";
 import { fieldRole } from "@/features/field/queries";
-import { canUseLogistics } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { PageSkeleton } from "@/components/pulse/states";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
@@ -71,7 +70,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
     .slice(0, 20)
     .map(({ createdAt: _createdAt, ...item }) => item);
   return (
-    <AppShell profile={profile} pending={pending} unread={unread} notifications={notifications} showLogistics={canUseLogistics(profile) && !engineer} fieldEngineer={engineer} ownerNotice={await ownerTwoStepNotice()}>
+    <AppShell profile={profile} pending={pending} unread={unread} notifications={notifications} fieldEngineer={engineer} ownerNotice={await ownerTwoStepNotice()}>
       {children}
     </AppShell>
   );

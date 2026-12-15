@@ -127,3 +127,72 @@ describe("a due user is not sent to Settings", () => {
     assert.equal(String(api.headers.get("location") ?? "").includes("/settings"), false);
   });
 });
+
+describe("a field engineer follows pulse grants", () => {
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
+    if (originalKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalKey;
+  });
+
+  function installFetch(operationsView: boolean) {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-test-key";
+    globalThis.fetch = async (input, init) => {
+      const href = String(input instanceof Request ? input.url : input);
+      if (href.includes("/auth/v1/user")) {
+        return new Response(
+          JSON.stringify({
+            id: "11111111-1111-4111-8111-111111111111",
+            aud: "authenticated",
+            role: "authenticated",
+            email: "ben.coe@jordanfitness.com",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (href.includes("/rpc/two_step_due") || href.includes("/rpc/guest_home_only")) {
+        return new Response("false", { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (href.includes("/rpc/install_field_role")) {
+        return new Response(JSON.stringify("engineer"), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (href.includes("/rpc/workspace_can")) {
+        const body = typeof init?.body === "string" ? init.body : "";
+        const allowed = body.includes("operations") && operationsView;
+        return new Response(allowed ? "true" : "false", { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("not found", { status: 404 });
+    };
+  }
+
+  it("opens Logistics and keeps an Operations grant on the office", async () => {
+    installFetch(true);
+    const cookie = sessionCookie();
+    const logistics = await proxy(new NextRequest("https://pulse.example/logistics/commercial-invoices", { headers: { cookie } }));
+    const operations = await proxy(new NextRequest("https://pulse.example/operations", { headers: { cookie } }));
+    const documents = await proxy(new NextRequest("https://pulse.example/operations/documents", { headers: { cookie } }));
+    const people = await proxy(new NextRequest("https://pulse.example/people", { headers: { cookie } }));
+    const sales = await proxy(new NextRequest("https://pulse.example/sales", { headers: { cookie } }));
+    const service = await proxy(new NextRequest("https://pulse.example/service", { headers: { cookie } }));
+
+    assert.equal(logistics.headers.get("location"), null);
+    assert.equal(operations.headers.get("location"), null);
+    assert.equal(documents.headers.get("location"), null);
+    assert.equal(people.headers.get("location"), null);
+    assert.equal(sales.headers.get("location"), null);
+    assert.equal(service.headers.get("location"), null);
+  });
+
+  it("sends an engineer without Operations back to the field home", async () => {
+    installFetch(false);
+    const cookie = sessionCookie();
+    const operations = await proxy(new NextRequest("https://pulse.example/operations/installs", { headers: { cookie } }));
+    const logistics = await proxy(new NextRequest("https://pulse.example/logistics/pack-estimate", { headers: { cookie } }));
+
+    assert.match(operations.headers.get("location") ?? "", /\/field$/);
+    assert.equal(logistics.headers.get("location"), null);
+  });
+});
