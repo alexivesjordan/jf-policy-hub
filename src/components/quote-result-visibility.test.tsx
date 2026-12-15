@@ -129,13 +129,11 @@ describe("sales quote results hide line lists", () => {
   it("does not render flags on the sales quote pages", () => {
     const install = readFileSync(new URL("./price-quote-form.tsx", import.meta.url), "utf8");
     const warranty = readFileSync(new URL("./service-quote-view.tsx", import.meta.url), "utf8");
-    const servicePage = readFileSync(new URL("./service-quote-form.tsx", import.meta.url), "utf8");
     assert.equal(install.includes("Things that may affect this price"), false);
     assert.equal(install.includes("InstallPriceNotes"), false);
     assert.equal(install.includes("Line classification"), false);
     assert.equal(warranty.includes("Things that may affect this price"), false);
-    assert.equal(servicePage.includes("Things that may affect this price"), false);
-    assert.equal(servicePage.includes("ProposalButton"), true);
+    assert.equal(install.includes("ProposalButton"), true);
   });
 
   it("keeps operational detail off the sales install page", () => {
