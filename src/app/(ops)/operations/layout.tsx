@@ -7,7 +7,7 @@ import { getOfficeContext, listPulseNotifications } from "@/features/operations/
 import { listMyNotifications } from "@/features/policies/queries";
 import { Cin7Notice } from "@/components/cin7-notice";
 import { fieldRole } from "@/features/field/queries";
-import { canAdminOperations } from "@/lib/access";
+import { canAdminOperations, canUseLogistics, canUseOperations } from "@/lib/access";
 import { requireOperationsUser } from "@/lib/auth";
 import { PageSkeleton } from "@/components/pulse/states";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
@@ -47,7 +47,7 @@ async function OperationsShell({ children }: { children: React.ReactNode }) {
   } catch {
     role = "none";
   }
-  if (role === "engineer" && path.startsWith("/operations") && !path.startsWith("/operations/documents")) {
+  if (role === "engineer" && !canUseOperations(profile) && path.startsWith("/operations") && !path.startsWith("/operations/documents")) {
     redirect("/field");
   }
   let isOwner = false;
@@ -89,10 +89,10 @@ async function OperationsShell({ children }: { children: React.ReactNode }) {
   }
 
   const officeNav = pulseModules.find((module) => module.id === "operations")?.nav ?? [];
-  const nav = role === "engineer" ? ENGINEER_NAV : officeNav;
+  const nav = role === "engineer" && !canUseOperations(profile) ? ENGINEER_NAV : officeNav;
 
   return (
-    <AppShell profile={profile} pending={0} unread={unread} isOwner={isOwner || canAdminOperations(profile)} nav={nav} notifications={notifications} showLogistics={role !== "engineer"} fieldEngineer={role === "engineer"} ownerNotice={await ownerTwoStepNotice()}>
+    <AppShell profile={profile} pending={0} unread={unread} isOwner={isOwner || canAdminOperations(profile)} nav={nav} notifications={notifications} showLogistics={canUseLogistics(profile)} fieldEngineer={role === "engineer"} ownerNotice={await ownerTwoStepNotice()}>
       <Cin7Notice />
       {children}
     </AppShell>

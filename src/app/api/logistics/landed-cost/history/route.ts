@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const gate = await logisticsGate();
+  const gate = await logisticsGate("edit");
   if (gate.response || !gate.profile) return gate.response;
   const body = await request.json().catch(() => null);
   const raw = body && typeof body === "object" ? body as Record<string, unknown> : null;

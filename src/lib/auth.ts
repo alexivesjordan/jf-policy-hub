@@ -47,6 +47,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
       operations: row.operations as "none" | "view" | "edit",
       sales: row.sales as "none" | "view" | "edit",
       finance: row.finance as "none" | "view" | "edit",
+      logistics: row.logistics as "none" | "view" | "edit",
     };
   }
   return profile;

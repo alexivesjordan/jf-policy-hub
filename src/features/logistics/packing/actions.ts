@@ -9,7 +9,7 @@ import type { ActionState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 
 async function logisticsClient() {
-  const gate = await requireLogisticsApi();
+  const gate = await requireLogisticsApi("edit");
   if (gate.error || !gate.profile) throw new Error(gate.error ?? "Sign in required.");
   return createClient();
 }

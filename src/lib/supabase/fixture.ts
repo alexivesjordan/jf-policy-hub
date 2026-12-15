@@ -380,7 +380,7 @@ function fixtureIdentity() {
 function sessionProfile() {
   const identity = fixtureIdentity();
   const marker = process.env.PULSE_FIXTURE_ROLE;
-  if (marker === "rep" || marker === "lead" || marker === "engineer") return { ...identity, role: "staff" as const };
+  if (marker === "rep" || marker === "lead" || marker === "engineer" || marker === "viewer") return { ...identity, role: "staff" as const };
   return identity;
 }
 
@@ -656,7 +656,7 @@ function tables(): Record<string, Record<string, unknown>[]> {
 function rpcData(fn: string, args?: Record<string, unknown>) {
   const subcontractor = fixtureSubcontractorRpc(fn, args);
   if (subcontractor.handled) return subcontractor.data;
-  if (fn === "workspace_is_admin") return process.env.PULSE_FIXTURE_ROLE !== "rep" && process.env.PULSE_FIXTURE_ROLE !== "lead" && process.env.PULSE_FIXTURE_ROLE !== "engineer";
+  if (fn === "workspace_is_admin") return process.env.PULSE_FIXTURE_ROLE !== "rep" && process.env.PULSE_FIXTURE_ROLE !== "lead" && process.env.PULSE_FIXTURE_ROLE !== "engineer" && process.env.PULSE_FIXTURE_ROLE !== "viewer";
   if (fn === "workspace_can") {
     const moduleName = String(args?.p_module ?? "");
     if (process.env.PULSE_FIXTURE_ROLE === "rep") return moduleName === "sales";
@@ -672,9 +672,12 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "view", sales: "none", finance: "none" };
     }
     if (process.env.PULSE_FIXTURE_ROLE === "lead") {
-      return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "edit", sales: "view", finance: "none" };
+      return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "edit", sales: "view", finance: "none", logistics: "none" };
     }
-    return { role: "owner", mode: "follow", people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit" };
+    if (process.env.PULSE_FIXTURE_ROLE === "viewer") {
+      return { role: "member", mode: "custom", people: "none", service: "view", supply: "none", operations: "none", sales: "none", finance: "none", logistics: "none" };
+    }
+    return { role: "owner", mode: "follow", people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit", logistics: "edit" };
   }
   if (fn === "two_step_owner_notice") return process.env.PULSE_FIXTURE_ROLE == null;
   if (fn === "two_step_enforcement") return true;
@@ -892,6 +895,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         full_name: profile.full_name,
         workspace_role: "owner",
         access_mode: "follow",
+        team_member_type: "not_field_engineer",
         is_active: true,
         teams: ["Management"],
         effective: { people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit" },
@@ -904,6 +908,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         full_name: "Sam Cole",
         workspace_role: "member",
         access_mode: "follow",
+        team_member_type: "not_field_engineer",
         is_active: true,
         teams: ["Installs"],
         effective: { people: "view", operations: "edit", sales: "none", service: "none", supply: "none", finance: "none" },
@@ -916,6 +921,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         full_name: "Riley Hart",
         workspace_role: "member",
         access_mode: "custom",
+        team_member_type: "primary_field_engineer",
         is_active: true,
         teams: ["Sales"],
         effective: { people: "none", service: "view", supply: "none", operations: "none", sales: "edit", finance: "none" },
@@ -1312,7 +1318,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     return {
       from,
       to,
-      canEdit: process.env.PULSE_FIXTURE_ROLE !== "engineer",
+      canEdit: process.env.PULSE_FIXTURE_ROLE !== "engineer" && process.env.PULSE_FIXTURE_ROLE !== "viewer",
       people: [
         { id: "f3000000-0000-4000-8000-000000000001", name: "Lewis" },
         { id: "f3000000-0000-4000-8000-000000000002", name: "Peter" },

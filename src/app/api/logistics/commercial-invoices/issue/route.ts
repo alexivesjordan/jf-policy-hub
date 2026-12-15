@@ -39,7 +39,7 @@ function storedFromRpc(data: {
 }
 
 export async function POST(request: Request) {
-  const gate = await requireLogisticsApi();
+  const gate = await requireLogisticsApi("edit");
   if (gate.error || !gate.profile) return Response.json({ error: gate.error ?? "Sign in required." }, { status: gate.status });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "That invoice could not be read.", details: schemaIssuePaths(parsed.error) }, { status: 400 });

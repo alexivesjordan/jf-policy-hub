@@ -30,7 +30,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
 /** Rebuilds the stored PDF when an issued invoice has no file. */
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const gate = await requireLogisticsApi();
+  const gate = await requireLogisticsApi("edit");
   if (gate.error) return Response.json({ error: gate.error }, { status: gate.status });
   const { id } = await context.params;
   const admin = createAdminClient();

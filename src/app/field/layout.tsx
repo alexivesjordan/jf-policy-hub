@@ -4,7 +4,7 @@ import type { BellItem } from "@/components/notification-bell";
 import { fieldRole } from "@/features/field/queries";
 import { getOfficeContext, listPulseNotifications } from "@/features/operations/queries";
 import { listMyNotifications } from "@/features/policies/queries";
-import { canUseOperations, canUseSales } from "@/lib/access";
+import { canUseLogistics, canUseOperations, canUseSales } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth";
 import { isFixtureMode, isSupabaseConfigured } from "@/lib/env";
 import { ownerTwoStepNotice } from "@/lib/owner-two-step-notice";
@@ -83,7 +83,7 @@ async function FieldShell({ children }: { children: ReactNode }) {
     notifications = [];
   }
   return (
-    <AppShell profile={profile} pending={0} unread={notifications.filter((item) => !item.read).length} isOwner={isOwner} nav={navForField(profile, role, isOwner)} notifications={notifications} fieldEngineer={role === "engineer"} ownerNotice={await ownerTwoStepNotice()}>
+    <AppShell profile={profile} pending={0} unread={notifications.filter((item) => !item.read).length} isOwner={isOwner} nav={navForField(profile, role, isOwner)} notifications={notifications} showLogistics={canUseLogistics(profile)} fieldEngineer={role === "engineer"} ownerNotice={await ownerTwoStepNotice()}>
       {children}
     </AppShell>
   );

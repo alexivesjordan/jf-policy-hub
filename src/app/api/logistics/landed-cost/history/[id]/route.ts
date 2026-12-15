@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: Params) {
 }
 
 export async function DELETE(_request: Request, { params }: Params) {
-  const gate = await logisticsGate();
+  const gate = await logisticsGate("edit");
   if (gate.response) return gate.response;
   const { id } = await params;
   if (!isId(id)) return json({ error: "That calculation could not be found." }, 404);

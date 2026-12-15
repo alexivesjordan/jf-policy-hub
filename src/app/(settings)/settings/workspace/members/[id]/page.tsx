@@ -5,7 +5,7 @@ import { MemberActivity } from "@/components/member-activity";
 import { PageHeader } from "@/components/pulse/page-header";
 import { ResendInviteButton } from "@/components/resend-invite-button";
 import { ResetTwoStepForm } from "@/components/reset-two-step-form";
-import { WorkspaceUserCard, type FieldResourceOption, type WorkspaceDirectoryUser } from "@/components/workspace-user-card";
+import { WorkspaceUserCard, type WorkspaceDirectoryUser } from "@/components/workspace-user-card";
 import { loadEarlierMemberActivity } from "@/features/workspace/actions";
 import { denyWorkspace, requireWorkspaceAdmin } from "@/lib/auth";
 import { formatMemberTimestamp } from "@/lib/format";
@@ -44,10 +44,8 @@ async function MemberBody({
   const query = await searchParams;
   const tab = String(query.tab ?? "Overview");
   const supabase = await createClient();
-  const [memberResult, teamResult, resourceResult, activityResult] = await Promise.all([
+  const [memberResult, activityResult] = await Promise.all([
     supabase.rpc("workspace_member", { p_id: id }),
-    supabase.rpc("workspace_teams"),
-    supabase.rpc("install_field_resources"),
     tab === "Activity"
       ? supabase.rpc("workspace_member_activity", { p_id: id, p_limit: MEMBER_ACTIVITY_PAGE + 1 })
       : Promise.resolve(null),
@@ -62,13 +60,8 @@ async function MemberBody({
   }
   const activity = pageOfActivity(parseMemberActivity(activityResult?.data));
   const data = memberResult.data;
-  const teamData = teamResult.data;
   if (!data || typeof data !== "object") notFound();
-  const person = data as MemberRow;
-  const teams = (Array.isArray(teamData) ? teamData : []) as { id: string; name: string }[];
-  const directory = resourceResult.data as { resources?: FieldResourceOption[]; officeIds?: string[] } | null;
-  const resources = !resourceResult.error && Array.isArray(directory?.resources) ? directory.resources : undefined;
-  const officeIds = Array.isArray(directory?.officeIds) ? directory.officeIds.filter((value) => typeof value === "string") : [];
+  const person = data as MemberRow & { team_member_type?: string };
   const names = person.teams.map((team) => (typeof team === "string" ? team : team.name));
   const cardPerson: WorkspaceDirectoryUser = {
     id: person.id,
@@ -77,9 +70,8 @@ async function MemberBody({
     last_name: person.last_name ?? undefined,
     full_name: person.full_name ?? null,
     workspace_role: person.workspace_role,
-    access_mode: person.access_mode,
     is_active: person.is_active,
-    teams: names,
+    team_member_type: person.team_member_type,
     effective: Object.fromEntries((person.access ?? []).map((row) => [row.pulse, row.level])),
   };
 
@@ -138,13 +130,7 @@ async function MemberBody({
         />
       ) : null}
       {tab === "Overview" || !TABS.includes(tab as (typeof TABS)[number]) ? (
-        <WorkspaceUserCard
-          person={cardPerson}
-          teams={teams}
-          resources={resources}
-          officeIds={officeIds}
-          installsTeamId={teams.find((team) => team.name === "Installs")?.id ?? ""}
-        />
+        <WorkspaceUserCard person={cardPerson} />
       ) : null}
     </div>
   );

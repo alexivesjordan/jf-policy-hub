@@ -1,76 +1,41 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FieldResourceSelect, type FieldResourceOption } from "@/components/field-resource-select";
-import { Button, Input, Select } from "@/components/pulse/ui";
-import { Checkbox } from "@/components/ui/checkbox";
+import { PulseGrantFields } from "@/components/pulse-grant-fields";
+import { Button, Input } from "@/components/pulse/ui";
 import { inviteWorkspaceUser } from "@/features/workspace/actions";
-import { engineerNameFromPerson } from "@/lib/installs/new-engineer";
+import { GRANT_MODULE_IDS } from "@/lib/pulse-grants";
 
-const ROLES = [
-  ["owner", "Owner"],
-  ["admin", "Admin"],
-  ["manager", "Manager"],
-  ["member", "Member"],
-  ["viewer", "Viewer"],
-] as const;
-
-export function WorkspaceInviteForm({
-  teams,
-  resources,
-  installsTeamId,
-}: {
-  teams: { id: string; name: string }[];
-  resources: FieldResourceOption[];
-  installsTeamId: string;
-}) {
+export function WorkspaceInviteForm() {
   const [state, action, pending] = useActionState(inviteWorkspaceUser, null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [levels, setLevels] = useState(() => Object.fromEntries(GRANT_MODULE_IDS.map((moduleId) => [moduleId, "none"])));
+  const [teamMemberType, setTeamMemberType] = useState("not_field_engineer");
   return (
-    <form action={action} className="grid gap-3 rounded-3xl border border-line bg-card p-5 md:grid-cols-4">
-      <input type="hidden" name="installsTeamId" value={installsTeamId} />
-      <label className="text-sm md:col-span-2">
-        <span className="mb-1 block text-grey">Email</span>
-        <Input name="email" type="email" required placeholder="name@jordanfitness.com" />
-      </label>
-      <label className="text-sm">
-        <span className="mb-1 block text-grey">First name</span>
-        <Input name="firstName" required autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-      </label>
-      <label className="text-sm">
-        <span className="mb-1 block text-grey">Last name</span>
-        <Input name="lastName" required autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
-      </label>
-      <label className="text-sm">
-        <span className="mb-1 block text-grey">Role</span>
-        <Select name="workspaceRole" defaultValue="member">
-          {ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Select>
-      </label>
-      <fieldset className="md:col-span-4">
-        <legend className="mb-2 text-sm font-semibold text-ink">Teams</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {teams.map((team) => (
-            <label key={team.id} className="flex items-center gap-2 text-sm">
-              <Checkbox name="teamId" value={team.id} aria-label={team.name} />
-              {team.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="text-sm md:col-span-2">
-        <span className="mb-1 block text-grey">Field engineer resource</span>
-        <FieldResourceSelect
-          resources={resources}
-          defaultChoice=""
-          blankLabel="Not a field engineer"
-          suggestedName={engineerNameFromPerson(firstName, lastName)}
-        />
+    <form action={action} className="grid gap-4 rounded-3xl border border-line bg-card p-5">
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-grey">First name</span>
+          <Input name="firstName" required autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-grey">Last name</span>
+          <Input name="lastName" required autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-grey">Email</span>
+          <Input name="email" type="email" required placeholder="name@jordanfitness.com" />
+        </label>
       </div>
-      <p className="text-sm text-grey md:col-span-4">Installs needs a resource, or office. Until an admin chooses, that person only sees My jobs.</p>
-      {state?.message ? <p className="text-sm font-semibold text-red md:col-span-4">{state.message}</p> : null}
-      <div className="md:col-span-4">
+      <PulseGrantFields
+        levels={levels}
+        onLevel={(moduleId, level) => setLevels((current) => ({ ...current, [moduleId]: level }))}
+        teamMemberType={teamMemberType}
+        onTeamMemberType={setTeamMemberType}
+      />
+      {state?.message ? <p className="text-sm font-semibold text-red">{state.message}</p> : null}
+      <div>
         <Button type="submit" disabled={pending}>{pending ? "Sending" : "Send invite"}</Button>
       </div>
     </form>

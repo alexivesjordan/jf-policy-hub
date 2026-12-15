@@ -2,8 +2,8 @@ import "server-only";
 
 import { requireLogisticsApi } from "@/features/logistics/commercial-invoice/access";
 
-export async function logisticsGate() {
-  const gate = await requireLogisticsApi();
+export async function logisticsGate(need: "view" | "edit" = "view") {
+  const gate = await requireLogisticsApi(need);
   if (gate.error || !gate.profile) return { profile: null, response: Response.json({ error: gate.error ?? "Sign in required." }, { status: gate.status }) };
   return { profile: gate.profile, response: null };
 }
