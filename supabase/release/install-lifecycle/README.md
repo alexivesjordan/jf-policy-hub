@@ -21,10 +21,11 @@ Applied on TEST `jqdhkrlopmgbwbjebgxy` as `20261214221006` / `install_lifecycle`
 
 ## Tests
 
-- Vitest: status labels, list views, start-date rules, all-day side-by-side placement, notices, order guard, tracker.
-- `tsx --test`: access UI columns.
-- `tsc --noEmit`.
-- `supabase/tests/install_lifecycle.sql` on TEST: `RESULTS ok=5 fail=0`.
+Rebased onto main after #132 (`6dfc1ba`). Migrations `20261214221006` and `20261214222313` sort after `20261214172214` and `20261214180000`. The commercial-invoice PDF test is main's version. The eight-page invoice case passed in about 6 seconds.
+
+- `tsc --noEmit` passed.
+- Vitest: 123 files, 574 tests passed, including status labels, list views, start-date rules, all-day side-by-side placement, notices, the order guard, and the tracker. The process then exited 1 with `[vitest-worker]: Timeout calling "onTaskUpdate"` after the pallet PDF case (about 70 seconds, 120 second cap). The same timeout fails CI on main `6dfc1ba` (run 49497224277). This branch does not change that test.
+- `supabase/tests/install_lifecycle.sql` on TEST after #132's schema: `RESULTS ok=5 fail=0`.
 
 ## Rollback
 
@@ -32,11 +33,11 @@ Applied on TEST `jqdhkrlopmgbwbjebgxy` as `20261214221006` / `install_lifecycle`
 
 It stops if a resource is on two installs the same day, or if any install is Requested, QC, or Completed (Awaiting feedback). Those rows have to be moved first. Booked (Access form sent) and Booked (Access form completed) both go back to `booked`. The old split between `booked` and `scheduled` is not recoverable.
 
-The script was run inside a transaction on TEST. Inside that transaction the work-task table was gone and a 4-day Friday was blocked again. After `rollback`, the table, the Friday request rule, and the Lewis lookup were still there. A separate transaction that marked one install Requested was stopped by the guard and left no Requested row behind.
+After #132 was on TEST, the rollback was applied for real, then both forward files were run again. After the rollback the work-task table was gone, a 4-day Friday was blocked again, the working day stayed 9 hours, and the status check was the previous list. After the re-apply the work-task table was back, a 4-day Friday was allowed, and `install_booking_clashes` still refused field engineers. A later transaction ran the rollback, checked the 9-hour day, and rolled back, leaving the forward schema in place.
 
 ## Verdict
 
-NOT READY for production. Ready for review on TEST.
+NOT READY. CI / verify and Pulse feature checks / verify fail on the inherited vitest worker timeout. Vercel succeeded. The pull request stays a draft. Production was not used.
 
 Destructive steps:
 
