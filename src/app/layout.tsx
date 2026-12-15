@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const themeBoot = `(function(){try{var k="pulse-theme";var t=localStorage.getItem(k);if(t!=="dark"&&t!=="light"){var m=document.cookie.match(/(?:^|; )pulse-theme=([^;]+)/);t=m?decodeURIComponent(m[1]):"light";}document.documentElement.dataset.theme=t==="dark"?"dark":"light";document.documentElement.classList.toggle("dark",t==="dark");}catch(e){document.documentElement.dataset.theme="light";}})();`;
+const themeBoot = `(function(){try{var k="pulse-theme";var t=localStorage.getItem(k);if(t!=="dark"&&t!=="light"){var m=document.cookie.match(/(?:^|; )pulse-theme=([^;]+)/);t=m?decodeURIComponent(m[1]):"light";}document.documentElement.dataset.theme=t==="dark"?"dark":"light";document.documentElement.classList.toggle("dark",t==="dark");}catch(e){document.documentElement.dataset.theme="light";}try{if(localStorage.getItem("pulse-sidebar")==="collapsed")document.documentElement.dataset.sidebar="collapsed";}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

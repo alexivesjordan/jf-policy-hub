@@ -296,7 +296,7 @@ export function OpportunityList({
         <button type="button" className="hover-chip h-11 rounded-full border border-line px-4 font-semibold disabled:opacity-40" disabled={page >= pages} onClick={() => push({ ...query, page: page + 1 })}>Next</button>
       </nav>
       {canEdit && selected.length ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-2 bg-ink px-4 py-3 text-sm text-paper md:left-[16.5rem]">
+        <div className="sidebar-offset fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-2 bg-ink px-[var(--page-pad-x)] py-3 text-sm text-paper transition-[left] duration-200 md:left-[var(--sidebar-width)]">
           <span className="font-semibold">{selected.length} selected</span>
           <select className="h-10 rounded-full bg-paper px-3 text-ink" aria-label="Assign owner" defaultValue="" onChange={(event) => run("owner", event.target.value)} disabled={pending}>
             <option value="" disabled>Assign owner</option>

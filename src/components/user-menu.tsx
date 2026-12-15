@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { signOut } from "@/features/auth/actions";
+import { personInitials } from "@/lib/sidebar-pref";
 import { accountMenuItems } from "@/lib/settings-nav";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -30,9 +31,13 @@ export function UserMenu({
   const items = accountMenuItems(fieldEngineer);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn("hover-surface w-full rounded-2xl px-3 py-2 text-left outline-none", className)}>
-        <span className="block truncate text-sm font-semibold text-ink">{name}</span>
-        <span className="block truncate text-sm text-grey">{profile.email}</span>
+      <DropdownMenuTrigger className={cn("user-trigger hover-surface flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left outline-none", className)}>
+        <span className="nav-avatar" aria-hidden="true">{personInitials(profile.full_name || "", profile.email)}</span>
+        <span className="nav-copy min-w-0">
+          <span className="block truncate text-sm font-semibold text-ink">{name}</span>
+          <span className="block truncate text-sm text-grey">{profile.email}</span>
+        </span>
+        <span className="nav-tip">{name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side={placement === "up" ? "top" : "bottom"} className="w-64">
         <DropdownMenuGroup>

@@ -43,7 +43,7 @@ export default async function PolicyPage({
   const latest = versions[0];
 
   return (
-    <div className="space-y-6">
+    <div className="page-read space-y-6">
       <PageHeader
         eyebrow={policy.category?.name ?? "Pulse People"}
         title={policy.title}

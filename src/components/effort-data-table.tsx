@@ -285,8 +285,8 @@ export function EffortDataTable({
       {editingRow ? <InlineEdit key={editingRow.sku} row={editingRow} onClose={() => setEditing(null)} /> : null}
 
       {selectedSkus.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-4 py-3 shadow-lg">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <div className="sidebar-offset fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-[var(--page-pad-x)] py-3 shadow-lg transition-[left] duration-200 md:left-[var(--sidebar-width)]">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold">{selectedSkus.length} selected</p>
             <div className="flex gap-2">
               <Button type="button" onClick={() => setEditOpen(true)}>Edit</Button>
