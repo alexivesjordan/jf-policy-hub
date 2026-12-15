@@ -1,4 +1,4 @@
-import { incotermPlace, parseOrderNumbers, type InvoiceDraft, type InvoiceOrder, type PalletLine } from "./rules";
+import { incotermPlace, mergedConsignee, parseOrderNumbers, type InvoiceDraft, type InvoiceOrder, type PalletLine } from "./rules";
 
 export type DimensionRow = {
   lengthCm: string;
@@ -63,6 +63,7 @@ export function incomingDraft(found: InvoiceOrder[]): InvoiceDraft {
   const first = found[0];
   const country = first?.country ?? "";
   const city = first?.deliveryCity ?? "";
+  const consignee = mergedConsignee(found);
   return {
     reference: "PREVIEW",
     issueDate: new Date().toISOString().slice(0, 10),
@@ -72,7 +73,7 @@ export function incomingDraft(found: InvoiceOrder[]): InvoiceDraft {
       ? { ...first.buyer, name: "Jordan Fitness Ltd", address: "", vat: "", eori: "" }
       : { name: "", address: "", vat: "", eori: "" },
     buyer: first?.buyer ?? { name: "", address: "", vat: "", eori: "" },
-    consignee: first?.consignee ?? { name: "", address: "", vat: "", eori: "" },
+    consignee,
     importer: { name: "", address: "", vat: "", eori: "" },
     frenchVatNumber: "",
     frenchFiscalRepresentativeVat: "",
@@ -103,7 +104,7 @@ export function incomingDraft(found: InvoiceOrder[]): InvoiceDraft {
     shipment: {
       fao: "",
       despatchDate: new Date().toISOString().slice(0, 10),
-      deliveryAddress: first?.consignee.address ?? "",
+      deliveryAddress: consignee.address,
       contactName: first?.contactName ?? "",
       contactEmail: first?.contactEmail ?? "",
       courier: first?.courier ?? "",

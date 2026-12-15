@@ -72,6 +72,21 @@ export type InvoiceOrder = {
   deliveryCity?: string;
   /** Distinct Cin7 pack boxes. Empty when the sale has no pack lines. */
   boxes?: string[];
+  /**
+   * Delivery address parts from the sale. Merge compares these.
+   * Absent on orders built before the parts were stored.
+   */
+  delivery?: DeliveryAddress;
+};
+
+export type DeliveryAddress = {
+  company: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postcode: string;
+  country: string;
 };
 
 export type InvoiceDraft = {
@@ -193,6 +208,82 @@ export function orderNotFoundMessage(typed: string, searched: string): string {
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
+
+function spaced(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201C\u201D]/g, "")
+    .replace(/[.,;:'"`()\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Case, whitespace and light punctuation are ignored. */
+function foldComparable(value: string) {
+  return spaced(value).replace(/\s+/g, "");
+}
+
+/** Same as foldComparable, and Ltd / Limited are the same word. */
+function foldOrganisation(value: string) {
+  return spaced(value).replace(/\blimited\b/g, "ltd").replace(/\s+/g, "");
+}
+
+const COUNTRY_ALIASES: Record<string, string> = {
+  unitedkingdom: "gb",
+  uk: "gb",
+  greatbritain: "gb",
+  england: "gb",
+  scotland: "gb",
+  wales: "gb",
+  northernireland: "gb",
+  gb: "gb",
+};
+
+function foldCountry(value: string) {
+  const compact = foldComparable(value);
+  return COUNTRY_ALIASES[compact] ?? compact;
+}
+
+/**
+ * A shipping Company that is blank, or the same as the consignee, is not another recipient.
+ * Any other company has to match. Ltd and Limited are the same.
+ */
+function companyIdentity(company: string, consigneeName: string) {
+  const folded = foldOrganisation(company);
+  if (!folded || folded === foldOrganisation(consigneeName)) return "";
+  return folded;
+}
+
+function sameAddressParts(left: DeliveryAddress, right: DeliveryAddress) {
+  return foldComparable(left.line1) === foldComparable(right.line1)
+    && foldComparable(left.line2) === foldComparable(right.line2)
+    && foldComparable(left.city) === foldComparable(right.city)
+    && foldComparable(left.state) === foldComparable(right.state)
+    && foldComparable(left.postcode) === foldComparable(right.postcode)
+    && foldCountry(left.country) === foldCountry(right.country);
+}
+
+function sameDelivery(orders: InvoiceOrder[]) {
+  const first = orders[0];
+  if (!first?.delivery || orders.some((order) => !order.delivery)) {
+    return orders.every((order) => same(order.consignee.address, first?.consignee.address ?? ""));
+  }
+  const identities = orders.map((order) => companyIdentity(order.delivery!.company, order.consignee.name));
+  const distinct = new Set(identities.filter(Boolean));
+  if (distinct.size > 1) return false;
+  if (distinct.size === 1 && identities.some((value) => !value)) return false;
+  return orders.every((order) => sameAddressParts(order.delivery!, first.delivery!));
+}
+
+/** Printed consignee. A filled shipping company is kept once when another order leaves it blank. */
+export function mergedConsignee(orders: InvoiceOrder[]): InvoiceParty {
+  const first = orders[0];
+  if (!first) return blankParty();
+  if (!sameDelivery(orders)) return { ...first.consignee };
+  const withCompany = orders.find((order) => foldOrganisation(order.delivery?.company ?? ""));
+  return { ...(withCompany ?? first).consignee };
+}
+
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 /** A gap from £0.00 to £10.00 against the Cin7 line totals is accepted. Above that, refuse. */
@@ -303,7 +394,7 @@ export function mergeInvoiceOrders(orders: InvoiceOrder[], seller: InvoiceParty)
   if (orders.some(o => o.currency !== first.currency)) throw new Error("Different currencies cannot be merged.");
   if (orders.some(o => !same(o.buyer.name, first.buyer.name) || !same(o.buyer.address, first.buyer.address)))
     throw new Error("Different legal buyers cannot be merged without manual customs review.");
-  if (orders.some(o => !same(o.consignee.name, first.consignee.name) || !same(o.consignee.address, first.consignee.address)))
+  if (orders.some(o => !same(o.consignee.name, first.consignee.name)) || !sameDelivery(orders))
     throw new Error("Different consignees or delivery addresses cannot be merged.");
   if (orders.some(o => o.country !== first.country)) throw new Error("Different destination countries cannot be merged.");
   const lines = orders.flatMap(o => o.lines);
@@ -311,7 +402,7 @@ export function mergeInvoiceOrders(orders: InvoiceOrder[], seller: InvoiceParty)
   return {
     reference: "", issueDate: new Date().toISOString().slice(0, 10), currency: first.currency,
     orders: orders.map(o => o.orderNumber), seller,
-    buyer: { ...first.buyer }, consignee: { ...first.consignee }, importer: blankParty(),
+    buyer: { ...first.buyer }, consignee: mergedConsignee(orders), importer: blankParty(),
     frenchVatNumber: "", frenchFiscalRepresentativeVat: "",
     ddpModel: "not_applicable", carrier: "Other", entryCountry: "",
     clearanceCountry: "", destinationCountry: first.country,

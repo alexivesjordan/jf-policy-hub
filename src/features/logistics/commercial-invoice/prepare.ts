@@ -4,6 +4,7 @@ import {
   isGoodsLine, mergeInvoiceOrders, normaliseHsCode, shippedLinePence, lineWeightKg, summedNetWeightKg,
   type CustomsProcedure, type EuropaDdpModel, type GoodsLine, type InvoiceDraft, type InvoiceOrder, type InvoiceShipment,
 } from "./rules";
+import { canonicalCountry } from "@/lib/cin7/read-sale";
 import type { Cin7Quote } from "@/lib/cin7/types";
 
 export type CustomsRow = {
@@ -82,6 +83,9 @@ export function ordersFromCin7(quotes: Cin7Quote[], customs: CustomsRow[], alrea
       orderNumber: sale.number,
       buyer: { name: sale.customerName, address: sale.buyerAddress ?? "", vat: sale.buyerVat?.trim() ?? "", eori: "" },
       consignee: { name: sale.customerName, address: sale.consigneeAddress ?? sale.buyerAddress ?? "", vat: "", eori: "" },
+      delivery: sale.shippingAddress
+        ? { ...sale.shippingAddress, country: canonicalCountry(sale.shippingAddress.country) }
+        : undefined,
       country: sale.destinationCountry ?? "",
       currency: sale.currency ?? "",
       warnings: [],

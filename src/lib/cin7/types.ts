@@ -32,6 +32,17 @@ export type Cin7QuoteLine = {
   tilesPerPack?: number | null;
 };
 
+/** Street parts of the sale delivery address. Company is kept separate from the street. */
+export type Cin7ShippingAddress = {
+  company: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postcode: string;
+  country: string;
+};
+
 export type Cin7Quote = {
   id: string;
   number: string;
@@ -45,6 +56,8 @@ export type Cin7Quote = {
   currency?: string | null;
   buyerAddress?: string | null;
   consigneeAddress?: string | null;
+  /** Structured delivery address. The printed consignee line still comes from consigneeAddress. */
+  shippingAddress?: Cin7ShippingAddress | null;
   destinationCountry?: string | null;
   /** Delivery-address city, used to build the Incoterms named place. */
   deliveryCity?: string | null;
