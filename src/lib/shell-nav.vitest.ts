@@ -30,7 +30,7 @@ describe("module nav", () => {
     expect(navItemActive("/sales", "/sales")).toBe(true);
     expect(navItemActive("/sales", "/sales/installs")).toBe(false);
     expect(navItemActive("/sales/installs", "/sales/installs/abc")).toBe(true);
-    expect(navItemActive("/sales/quote", "/sales/quote")).toBe(true);
+    expect(navItemActive("/sales/quotes", "/sales/quotes")).toBe(true);
   });
 
   it("groups office setup and drops the old jobs links", () => {

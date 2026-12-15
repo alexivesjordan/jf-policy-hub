@@ -33,6 +33,9 @@ export function PriceQuoteForm({
   initialInstallDate = "",
   repName = "",
   longCarryThresholdM,
+  presentation = "page",
+  serviceIncluded = false,
+  onCreated,
 }: {
   cin7Connected: boolean;
   initialOrder?: string;
@@ -41,6 +44,9 @@ export function PriceQuoteForm({
   initialInstallDate?: string;
   repName?: string;
   longCarryThresholdM: number;
+  presentation?: "page" | "modal";
+  serviceIncluded?: boolean;
+  onCreated?: (quoteId: string) => void;
 }) {
   const [sold, sellOrder, selling] = useActionState(priceSalesOrder, null);
   const [orderNumber, setOrderNumber] = useState(initialOrder);
@@ -48,7 +54,8 @@ export function PriceQuoteForm({
   const [access, setAccess] = useState<AccessDraft>(() => draftFromStored(initialAccess));
   const [knownCustomer, setKnownCustomer] = useState(initialCustomerName);
   const [knownInstallDate, setKnownInstallDate] = useState(initialInstallDate);
-  const [includeService, setIncludeService] = useState(false);
+  const [includeService, setIncludeService] = useState(serviceIncluded);
+  const modal = presentation === "modal";
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [sitePostcode, setSitePostcode] = useState("");
   const [postcodeTouched, setPostcodeTouched] = useState(false);
@@ -56,6 +63,7 @@ export function PriceQuoteForm({
   const [failureHidden, setFailureHidden] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const filledFor = useRef(initialOrder.trim());
+  const createdFor = useRef<string | null>(null);
   const accessReady = completeAccessAnswers(access) != null;
   const buttons = quoteButtons({
     orderNumber,
@@ -81,13 +89,21 @@ export function PriceQuoteForm({
 
   const toastedSale = useRef<string | null>(null);
   useEffect(() => {
-    if (!sold?.ok || !sold.message || toastedSale.current === sold.message) return;
+    if (modal || !sold?.ok || !sold.message || toastedSale.current === sold.message) return;
     toastedSale.current = sold.message;
     toast.success(sold.message);
   }, [sold]);
 
   const quote = sold?.quote;
   const failure = failureHidden || selling ? null : quoteFailureText(sold);
+
+  useEffect(() => {
+    if (!modal || !sold?.ok) return;
+    const id = sold.quote?.savedQuoteId;
+    if (!id || createdFor.current === id) return;
+    createdFor.current = id;
+    onCreated?.(id);
+  }, [modal, onCreated, sold]);
 
   function choosePdf(file: File) {
     setPdfFile(file);
@@ -96,7 +112,14 @@ export function PriceQuoteForm({
 
   return (
     <div className="space-y-6">
+      {modal && selling ? (
+        <div role="status" className="flex flex-col items-center gap-3 py-16">
+          <span className="size-8 animate-spin rounded-full border-2 border-line border-t-ink" />
+          <p className="font-display text-3xl">Generating</p>
+        </div>
+      ) : null}
       <form
+        hidden={modal && selling}
         ref={formRef}
         action={sellOrder}
         className="space-y-4"
@@ -183,32 +206,34 @@ export function PriceQuoteForm({
           </Field>
         ) : null}
       </form>
-      <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-ink">
-        <Checkbox checked={includeService} onCheckedChange={(checked) => setIncludeService(checked === true)} />
-        <span>Also quote proactive maintenance and extended warranty</span>
-      </label>
-      {selling ? (
+      {modal ? null : (
+        <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-ink">
+          <Checkbox checked={includeService} onCheckedChange={(checked) => setIncludeService(checked === true)} />
+          <span>Also quote proactive maintenance and extended warranty</span>
+        </label>
+      )}
+      {modal ? null : selling ? (
         <div role="status" className="rounded-3xl border border-line bg-card px-6 py-8">
           <p className="font-display text-3xl">{pendingMode === "subcontractor" ? "Drafting" : "Calculating…"}</p>
           {pdfFile ? <p className="mt-2 text-sm text-grey">The file is not kept.</p> : null}
         </div>
       ) : null}
       {failure ? <Banner tone="error">{failure}</Banner> : null}
-      {sold?.ok && sold.access ? <SavedAccess answers={sold.access} kit={sold.kit ?? []} lines={sold.accessLines} /> : null}
-      {sold?.subcontractor ? <SubcontractorQuote offer={sold.subcontractor} /> : null}
-      {!sold?.subcontractor && quote?.customerPrice != null ? <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} installDays={quote.installDays} /> : null}
-      {!sold?.subcontractor && includeService && quote?.service ? (
+      {modal || !(sold?.ok && sold.access) ? null : <SavedAccess answers={sold.access} kit={sold.kit ?? []} lines={sold.accessLines} />}
+      {modal || !sold?.subcontractor ? null : <SubcontractorQuote offer={sold.subcontractor} />}
+      {modal || sold?.subcontractor || quote?.customerPrice == null ? null : <InstallPriceCard price={quote.customerPrice} quoteNumber={quote.quoteNumber} postcode={quote.postcode} addressNote={quote.addressNote} notes={quote.provisionalNotes} installDays={quote.installDays} />}
+      {modal || sold?.subcontractor || !includeService || !quote?.service ? null : (
         <>
           <ServiceQuoteResult service={quote.service} />
           <ProposalButton quoteId={quote.service.id} />
         </>
-      ) : null}
-      {!sold?.subcontractor && quote?.customerPrice != null && !quote.contactEmail ? (
+      )}
+      {modal || sold?.subcontractor || quote?.customerPrice == null || quote.contactEmail ? null : (
         <p className="text-sm">{quote.missingCin7Email ? "Cin7 has no customer email on this order. Add one before booking." : "Add the customer's email before booking."}</p>
-      ) : null}
-      {!sold?.subcontractor && quote?.savedQuoteId ? (
+      )}
+      {modal || sold?.subcontractor || !quote?.savedQuoteId ? null : (
         <BookInstallDialog quoteId={quote.savedQuoteId} contactEmail={quote.contactEmail ?? null} missingCin7Email={quote.missingCin7Email} warranty={includeService ? warrantyPrices(quote.service) : null} installDays={quote.installDays ?? 1} localSite={quote.localSite === true} />
-      ) : null}
+      )}
     </div>
   );
 }

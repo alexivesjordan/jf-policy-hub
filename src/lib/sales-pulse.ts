@@ -10,8 +10,9 @@ const ID = /^[0-9a-f-]{36}$/i;
 
 export function salesPulseHref(row: { kind?: string; id?: string; orderNumber?: string }) {
   if (row.kind === "quote") {
+    if (row.id && ID.test(row.id)) return `/sales/quotes/${row.id}`;
     const order = row.orderNumber?.trim() ?? "";
-    return order ? `/sales/quote?order=${encodeURIComponent(order)}` : "/sales/quote";
+    return order ? `/sales/quotes?q=${encodeURIComponent(order)}` : "/sales/quotes";
   }
   if (row.kind === "install" && row.id && ID.test(row.id)) return `/sales/installs/${row.id}`;
   return "/sales/installs";
