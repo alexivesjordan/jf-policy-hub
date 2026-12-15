@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { BookInstallDialog } from "@/components/book-install-dialog";
 import { SavedAccess } from "@/components/quote-access";
 import { money } from "@/components/install-sales-view";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { deleteQuote } from "@/features/sales/quote-actions";
 import { completeAccessAnswers } from "@/lib/installs/access-answers";
 import { kitForAccess } from "@/lib/installs/access-kit";
 import { quoteStatusLabel } from "@/features/sales/quote-list";
@@ -40,22 +44,63 @@ export function QuoteDetailView({
           {quote.siteAddress ? <Row label="Site" value={quote.siteAddress} /> : null}
           {warrantyRows.map((row) => <Row key={row.label} label={row.label} value={money(row.amount)} />)}
         </dl>
-        {quote.kind !== "ppm" && quote.canBook ? (
-          <div className="mt-4">
-            <BookInstallDialog
-              quoteId={quote.id}
-              contactEmail={quote.contactEmail}
-              missingCin7Email={false}
-              warranty={serviceWarranty(quote)}
-              installDays={quote.installDays}
-              localSite={quote.localSite}
-            />
+        {(quote.kind !== "ppm" && quote.canBook) || quote.canDelete ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {quote.kind !== "ppm" && quote.canBook ? (
+              <BookInstallDialog
+                quoteId={quote.id}
+                contactEmail={quote.contactEmail}
+                missingCin7Email={false}
+                warranty={serviceWarranty(quote)}
+                installDays={quote.installDays}
+                localSite={quote.localSite}
+              />
+            ) : null}
+            {quote.canDelete ? <DeleteQuoteButton quoteId={quote.id} /> : null}
           </div>
         ) : null}
         {quote.kind !== "ppm" && !quote.canBook ? <p className="mt-4 text-sm">You cannot book that quote.</p> : null}
       </section>
       {access ? <SavedAccess answers={access} kit={kit} /> : null}
     </div>
+  );
+}
+
+function DeleteQuoteButton({ quoteId }: { quoteId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function confirm() {
+    setPending(true);
+    const result = await deleteQuote(quoteId);
+    setPending(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setOpen(false);
+    router.push("/sales/quotes");
+    router.refresh();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setMessage(""); }}>
+      <DialogTrigger className="hover-chip inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold">
+        Delete quote
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-sans text-lg font-semibold">Delete quote</DialogTitle>
+        </DialogHeader>
+        {message ? <p role="alert" className="font-sans text-sm">{message}</p> : null}
+        <DialogFooter>
+          <button type="button" className="hover-chip inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-card px-4 text-sm font-semibold" onClick={() => setOpen(false)}>Cancel</button>
+          <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-full bg-red px-4 text-sm font-semibold text-white hover:bg-red-deep disabled:opacity-60" disabled={pending} onClick={() => void confirm()}>Delete</button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

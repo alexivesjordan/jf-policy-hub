@@ -6,6 +6,7 @@ import {
   defaultQuoteListQuery,
   parseQuoteListQuery,
   quoteListHref,
+  quoteTypeLabel,
   resolveQuoteAssignees,
   type QuoteListRow,
 } from "@/features/sales/quote-list";
@@ -81,8 +82,21 @@ describe("quote list filters", () => {
   });
 
   it("reads the list query from the address bar", () => {
-    const query = parseQuoteListQuery({ q: "SO-1", status: "quoted,form_sent", assignee: "me", from: "2026-11-01", sort: "customer_name" }, 50);
-    expect(query).toMatchObject({ q: "SO-1", status: ["quoted", "form_sent"], assignee: ["me"], from: "2026-11-01", sort: "customer_name", size: 50 });
+    const query = parseQuoteListQuery({ q: "SO-1", status: "quoted,form_sent", assignee: "me", kind: "install,ppm", from: "2026-11-01", sort: "customer_name" }, 50);
+    expect(query).toMatchObject({ q: "SO-1", status: ["quoted", "form_sent"], assignee: ["me"], kind: ["install", "ppm"], from: "2026-11-01", sort: "customer_name", size: 50 });
+  });
+
+  it("filters and labels quote type", () => {
+    const rows = [
+      row({ kind: "install" }),
+      row({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", orderNumber: "SO-2002", kind: "ppm", source: "service" }),
+      row({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", orderNumber: "SO-2003", kind: "combined" }),
+    ];
+    const applied = applyQuoteList(rows, { ...defaultQuoteListQuery(), kind: ["ppm", "combined"], sort: "quote_type", dir: "asc" });
+    expect(applied.rows.map((item) => item.orderNumber)).toEqual(["SO-2003", "SO-2002"]);
+    expect(quoteTypeLabel("install")).toBe("Install");
+    expect(quoteTypeLabel("ppm")).toBe("PPM & Warranty");
+    expect(quoteTypeLabel("combined")).toBe("Install, PPM & Warranty");
   });
 
   it("lets every sales reader see the board", () => {
