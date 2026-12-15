@@ -5,6 +5,7 @@ export const PUBLIC_PREFIXES = [
   "/account-inactive",
   "/no-access",
   "/access",
+  "/waiver",
   "/visit",
   "/two-step-preview",
   "/api/access/media",

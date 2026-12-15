@@ -12,10 +12,14 @@ export type AccessAnswers = {
   equipmentLift: "yes" | "no" | null;
   parking: "yes" | "no";
   distance: string;
+  /** Stored meaning is "the customer pays for parking". The screen asks "Is parking free?" */
   paid: "yes" | "no" | null;
   parkingNotes: string;
   accessPoint: AccessPoint;
-  otherMode: "none" | "text";
+  /** Required to save. Null on a quote saved before the question existed. */
+  kitBolted: "yes" | "no" | null;
+  /** Kept when an older quote still has it. The form no longer collects it. */
+  otherMode: "none" | "text" | null;
   otherText: string;
 };
 
@@ -29,13 +33,29 @@ export function accessPointLabel(point: AccessPoint) {
   return ACCESS_LABEL[point];
 }
 
-/** First number in a free-text distance. The quoting page treats it as metres. */
+/** First number in a free-text distance. Quoting, the long-carry price, and install days treat it as metres. */
 export function metresFromDistance(value: string): number | null {
   const match = value.replace(/,/g, "").match(/(\d+(?:\.\d+)?)/);
   if (!match) return null;
   const metres = Number(match[1]);
   if (!Number.isFinite(metres) || metres < 0 || metres > 10000) return null;
   return metres;
+}
+
+/** Prints the parsed metres. A value that already says metres is left as typed. */
+export function parkingDistanceText(value: string) {
+  const metres = metresFromDistance(value);
+  const trimmed = value.trim();
+  if (metres == null) return trimmed;
+  if (/\b(?:m|metre|metres|meter|meters)\b/i.test(trimmed)) return trimmed;
+  return `${metres} m`;
+}
+
+/** `paid` yes means the customer pays. This is the question shown on the quote. */
+export function parkingIsFree(paid: "yes" | "no" | null): "yes" | "no" | null {
+  if (paid === "yes") return "no";
+  if (paid === "no") return "yes";
+  return null;
 }
 
 /** No on-site parking, or a parsed distance above the threshold. An equal distance is not long. */
@@ -57,7 +77,7 @@ function yesNo(value: unknown): "yes" | "no" | null {
   return value === "yes" || value === "no" ? value : null;
 }
 
-/** Null when any required answer is missing. Optional parking notes may be blank. */
+/** Null when a required answer is missing. Kit bolting and other restrictions may be absent on an older quote. */
 export function completeAccessAnswers(value: unknown): AccessAnswers | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
@@ -65,7 +85,7 @@ export function completeAccessAnswers(value: unknown): AccessAnswers | null {
   const parking = yesNo(row.parking);
   const accessPoint = ACCESS_POINTS.find((point) => point === row.accessPoint) ?? null;
   const otherMode = row.otherMode === "none" || row.otherMode === "text" ? row.otherMode : null;
-  if (!groundFloor || !parking || !accessPoint || !otherMode) return null;
+  if (!groundFloor || !parking || !accessPoint) return null;
 
   let floorLevel: number | null = null;
   let steps: number | null = null;
@@ -90,6 +110,7 @@ export function completeAccessAnswers(value: unknown): AccessAnswers | null {
 
   const otherText = otherMode === "text" ? String(row.otherText ?? "").trim() : "";
   if (otherMode === "text" && (!otherText || otherText.length > 500)) return null;
+  const kitBolted = yesNo(row.kitBolted);
 
   return {
     groundFloor,
@@ -101,13 +122,21 @@ export function completeAccessAnswers(value: unknown): AccessAnswers | null {
     paid,
     parkingNotes,
     accessPoint,
+    kitBolted,
     otherMode,
     otherText,
   };
 }
 
+/** Same as a stored quote, and the bolting question has been answered. */
+export function accessAnswersSavable(value: unknown): AccessAnswers | null {
+  const parsed = completeAccessAnswers(value);
+  if (!parsed?.kitBolted) return null;
+  return parsed;
+}
+
 export function accessFromForm(formData: FormData): AccessAnswers | null {
-  return completeAccessAnswers({
+  return accessAnswersSavable({
     groundFloor: formData.get("accessGround"),
     floorLevel: formData.get("accessFloor"),
     steps: formData.get("accessSteps"),
@@ -117,6 +146,7 @@ export function accessFromForm(formData: FormData): AccessAnswers | null {
     paid: formData.get("accessPaid"),
     parkingNotes: formData.get("accessParkingNotes"),
     accessPoint: formData.get("accessPoint"),
+    kitBolted: formData.get("accessKitBolted"),
     otherMode: formData.get("accessOtherMode"),
     otherText: formData.get("accessOther"),
   });
@@ -135,14 +165,13 @@ export function accessSummary(answers: AccessAnswers): AccessSummaryRow[] {
   }
   rows.push({ label: "Parking on site", value: answers.parking === "yes" ? "Yes" : "No" });
   if (answers.parking === "yes") {
-    rows.push({ label: "Distance", value: answers.distance });
-    rows.push({ label: "Paid", value: answers.paid === "yes" ? "Yes" : "No" });
+    rows.push({ label: "Parking distance (metres)", value: parkingDistanceText(answers.distance) });
+    rows.push({ label: "Is parking free?", value: parkingIsFree(answers.paid) === "yes" ? "Yes" : "No" });
     if (answers.parkingNotes) rows.push({ label: "Restrictions", value: answers.parkingNotes });
   }
   rows.push({ label: "Main access", value: accessPointLabel(answers.accessPoint) });
-  rows.push({
-    label: "Other restrictions",
-    value: answers.otherMode === "none" ? "None" : answers.otherText,
-  });
+  if (answers.kitBolted) {
+    rows.push({ label: "Does kit need bolting down?", value: answers.kitBolted === "yes" ? "Yes" : "No" });
+  }
   return rows;
 }

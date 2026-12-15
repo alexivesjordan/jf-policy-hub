@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { draftFromStored } from "@/components/quote-access";
-import { accessFromForm, completeAccessAnswers, isLongCarry, metresFromDistance } from "@/lib/installs/access-answers";
+import { accessAnswersSavable, accessFromForm, accessSummary, completeAccessAnswers, isLongCarry, metresFromDistance, parkingDistanceText, parkingIsFree } from "@/lib/installs/access-answers";
 
 const complete = {
   groundFloor: "yes",
@@ -28,6 +28,9 @@ describe("access answers", () => {
     expect(answers?.parking).toBe("no");
     expect(answers?.accessPoint).toBe("double_door");
     expect(answers?.otherMode).toBe("none");
+    expect(answers?.kitBolted).toBeNull();
+    expect(accessAnswersSavable(complete)).toBeNull();
+    expect(accessAnswersSavable({ ...complete, kitBolted: "yes" })?.kitBolted).toBe("yes");
   });
 
   it("requires a floor, a step count, and a lift answer when it is not the ground floor", () => {
@@ -58,10 +61,26 @@ describe("access answers", () => {
     expect(answers?.parkingNotes).toBe("");
   });
 
-  it("requires an explicit other-restrictions answer", () => {
-    expect(completeAccessAnswers({ ...complete, otherMode: "" })).toBeNull();
+  it("keeps a saved other-restrictions answer and does not require one", () => {
+    expect(completeAccessAnswers({ ...complete, otherMode: "" })?.otherMode).toBeNull();
     expect(completeAccessAnswers({ ...complete, otherMode: "text", otherText: "  " })).toBeNull();
-    expect(completeAccessAnswers({ ...complete, otherMode: "text", otherText: "Timed access" })?.otherText).toBe("Timed access");
+    const kept = completeAccessAnswers({ ...complete, otherMode: "text", otherText: "Timed access" });
+    expect(kept?.otherText).toBe("Timed access");
+    expect(accessSummary({ ...kept!, kitBolted: "no" }).some((row) => row.label === "Other restrictions")).toBe(false);
+    expect(accessSummary({ ...kept!, kitBolted: "no" }).find((row) => row.label === "Does kit need bolting down?")?.value).toBe("No");
+  });
+
+  it("shows parking distance in metres and inverts paid parking on screen", () => {
+    expect(parkingDistanceText("40")).toBe("40 m");
+    expect(parkingDistanceText("about 30m")).toBe("30 m");
+    expect(parkingDistanceText("40 metres")).toBe("40 metres");
+    expect(metresFromDistance("40")).toBe(40);
+    expect(parkingIsFree("yes")).toBe("no");
+    expect(parkingIsFree("no")).toBe("yes");
+    const answers = completeAccessAnswers({ ...complete, parking: "yes", distance: "40", paid: "yes", kitBolted: "yes" });
+    const rows = accessSummary(answers!);
+    expect(rows.find((row) => row.label === "Parking distance (metres)")?.value).toBe("40 m");
+    expect(rows.find((row) => row.label === "Is parking free?")?.value).toBe("No");
   });
 
   it("reads the same fields the quote form submits", () => {
@@ -75,6 +94,7 @@ describe("access answers", () => {
       accessPaid: "no",
       accessParkingNotes: "One-way",
       accessPoint: "fire_exit",
+      accessKitBolted: "yes",
       accessOtherMode: "none",
     }));
     expect(answers?.accessPoint).toBe("fire_exit");

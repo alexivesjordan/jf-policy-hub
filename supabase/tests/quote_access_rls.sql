@@ -20,13 +20,15 @@ declare
     'groundFloor', 'no',
     'floorLevel', 2,
     'steps', 12,
+    'equipmentLift', 'yes',
     'parking', 'yes',
     'distance', '40 m',
     'paid', 'yes',
     'parkingNotes', 'Height barrier',
     'accessPoint', 'single_door',
     'otherMode', 'text',
-    'otherText', 'Timed access'
+    'otherText', 'Timed access',
+    'kitBolted', 'yes'
   );
 begin
   perform set_config('orbit.profile_sync', 'on', true);
@@ -50,6 +52,9 @@ begin
   update public.module_access
   set access_level = 'none', enabled = false
   where profile_id = v_none and module_id = 'sales';
+  insert into public.pulse_grants (profile_id, module_id, level)
+  values (v_owner, 'sales', 'edit'), (v_other, 'sales', 'edit')
+  on conflict (profile_id, module_id) do update set level = excluded.level;
 
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);

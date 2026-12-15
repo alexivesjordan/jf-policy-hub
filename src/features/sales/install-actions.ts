@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { bookingRefusalMessage, messageFromError } from "@/lib/errors";
 import { canCancelInstall, canManageInstall, closedInstallMessage } from "@/lib/installs/access-auth";
+import { issueBoltingWaiver } from "@/lib/installs/issue-bolting-waiver";
+import type { WaiverView } from "@/lib/installs/bolting-waiver";
 import { issueInstallAccess } from "@/lib/installs/issue-access";
 import { notifyInstallBooked, notifyInstallRequested } from "@/lib/installs/notify-install";
 import { kitFollowUpFrom, type KitFollowUp } from "@/lib/installs/kit-follow-up";
@@ -124,6 +126,13 @@ export async function bookInstall(quoteId: string, startDate: string, warrantyOp
       message = "Install booked. The access form was not emailed.";
     }
     try {
+      const waiver = await issueBoltingWaiver(install.id, false);
+      if (waiver.message) message = `${message} ${waiver.message}`.trim();
+    } catch (error) {
+      console.error("Bolting waiver was not sent", error);
+      message = `${message} The waiver email was not sent.`.trim();
+    }
+    try {
       await notifyInstallBooked(install.id);
     } catch {
       console.error("Install booked notification failed");
@@ -187,6 +196,50 @@ export async function resendInstallAccess(installId: string): Promise<InstallAct
     return { ok: false, message: error instanceof Error ? error.message : "Could not send a new access link." };
   }
   return { ok: true, message: "A new access link was sent. The previous link no longer works." };
+}
+
+function waiverPaths(installId: string) {
+  revalidatePath("/sales/installs");
+  revalidatePath(`/sales/installs/${installId}`);
+  revalidatePath("/operations/installs");
+  revalidatePath(`/operations/installs/${installId}`);
+}
+
+export async function readBoltingWaiver(installId: string): Promise<WaiverView | null> {
+  if (!ID.test(installId)) return null;
+  await requireInstallReader();
+  const supabase = await createClient();
+  const loaded = await supabase.rpc("install_bolting_waiver", { p_install: installId });
+  if (loaded.error || !loaded.data || typeof loaded.data !== "object") return null;
+  const row = loaded.data as WaiverView & { documentPath?: string | null };
+  return row.status ? row : null;
+}
+
+export async function boltingWaiverUrl(path: unknown) {
+  await requireInstallReader();
+  if (typeof path !== "string" || !/^[0-9a-f-]{36}\/signed\.pdf$/i.test(path)) return null;
+  const supabase = await createClient();
+  const signed = await supabase.storage.from("bolting-waivers").createSignedUrl(path, 60 * 10);
+  return signed.data?.signedUrl ?? null;
+}
+
+async function sendWaiver(installId: string, resend: boolean): Promise<InstallActionResult> {
+  const managed = await managedInstall(installId);
+  if (!managed.ok) return managed;
+  const closed = closedInstallMessage(managed.row.status);
+  if (closed) return { ok: false, message: closed };
+  const result = await issueBoltingWaiver(installId, resend);
+  waiverPaths(installId);
+  if (!result.ok) return { ok: false, message: result.message };
+  return { ok: true, message: result.message || (resend ? "Waiver sent." : "Waiver sent.") };
+}
+
+export async function sendBoltingWaiver(installId: string): Promise<InstallActionResult> {
+  return sendWaiver(installId, false);
+}
+
+export async function resendBoltingWaiver(installId: string): Promise<InstallActionResult> {
+  return sendWaiver(installId, true);
 }
 
 export async function copyInstallAccessLink(installId: string): Promise<InstallActionResult> {
@@ -341,6 +394,11 @@ export async function setInstallStatus(installId: string, status: string): Promi
       await notifyInstallBooked(install.id);
     } catch {
       console.error("Install booked notification failed");
+    }
+    try {
+      await issueBoltingWaiver(install.id, false);
+    } catch (error) {
+      console.error("Bolting waiver was not sent", error);
     }
   }
   revalidatePath("/operations/installs");

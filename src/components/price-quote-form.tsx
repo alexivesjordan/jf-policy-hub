@@ -14,7 +14,7 @@ import { ProposalButton, ServiceQuoteResult } from "@/components/service-quote-r
 import { Banner, Button, Field, Input, Select } from "@/components/pulse/ui";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadSavedAccess, priceSalesOrder } from "@/features/operations/price-actions";
-import { completeAccessAnswers } from "@/lib/installs/access-answers";
+import { accessAnswersSavable } from "@/lib/installs/access-answers";
 import { quoteButtons, quoteFailureText } from "@/lib/pulse/quote-segment";
 import { QuoteAccessFields, SavedAccess, draftFromStored, type AccessDraft } from "@/components/quote-access";
 
@@ -64,7 +64,7 @@ export function PriceQuoteForm({
   const formRef = useRef<HTMLFormElement>(null);
   const filledFor = useRef(initialOrder.trim());
   const createdFor = useRef<string | null>(null);
-  const accessReady = completeAccessAnswers(access) != null;
+  const accessReady = accessAnswersSavable(access) != null;
   const buttons = quoteButtons({
     orderNumber,
     segment,

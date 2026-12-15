@@ -41,6 +41,7 @@ const answered = {
   accessParking: "no",
   accessPoint: "double_door",
   accessOtherMode: "none",
+  accessKitBolted: "no",
 };
 
 describe("priceSalesOrder access gate", () => {

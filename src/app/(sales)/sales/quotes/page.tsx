@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { CategoryDefaultEditor } from "@/components/effort-table";
 import { PricingForm } from "@/components/operations-forms";
+import { BoltingWaiverSettings } from "@/components/bolting-waiver-settings";
 import { QuoteSettingsButton } from "@/components/quote-settings-button";
 import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
@@ -10,6 +11,7 @@ import { QuoteBoard } from "@/components/sales/quote-board";
 import { listCin7CategoryDefaults, readOwnerSettings } from "@/features/operations/queries";
 import type { PricingSettings } from "@/features/operations/types";
 import { readLongCarryThresholdM } from "@/features/sales/quote-access";
+import { readBoltingWaiverTemplate } from "@/features/sales/waiver-template";
 import { applyQuoteList, parseQuoteListQuery, resolveQuoteAssignees } from "@/features/sales/quote-list";
 import { loadQuoteBoard } from "@/features/sales/quote-queries";
 import { ACCESS_PRICE_PLACEHOLDERS } from "@/lib/installs/access-price";
@@ -72,12 +74,13 @@ async function QuotesScreen({
   const remembered = Number(jar.get("quote_size")?.value);
   const parsed = parseQuoteListQuery(params, Number.isFinite(remembered) ? remembered : null);
   const query = resolveQuoteAssignees(parsed, profile.id);
-  const [board, canEdit, pricing, categories, longCarryThresholdM] = await Promise.all([
+  const [board, canEdit, pricing, categories, longCarryThresholdM, waiverTemplate] = await Promise.all([
     loadQuoteBoard(),
     canEditQuoteSettings(),
     readOwnerSettings().catch(() => null),
     listCin7CategoryDefaults().catch(() => []),
     readLongCarryThresholdM(),
+    readBoltingWaiverTemplate().catch(() => null),
   ]);
   const applied = applyQuoteList(board.rows, query);
   const rates = pricing ?? SEEDED_PRICING;
@@ -122,6 +125,14 @@ async function QuotesScreen({
                 installLongCarryHours={rates.install_long_carry_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.longCarryHours : Number(rates.install_long_carry_hours)}
                 localMaxMiles={rates.local_max_miles == null ? 30 : Number(rates.local_max_miles)}
               />
+            </section>
+            <section className="space-y-3">
+              <h2 className="font-display text-xl">Bolting waiver</h2>
+              {waiverTemplate ? (
+                <BoltingWaiverSettings version={waiverTemplate.version} body={waiverTemplate.body} locked={!canEdit} />
+              ) : (
+                <p className="text-sm text-grey">Waiver template is not available.</p>
+              )}
             </section>
             <section className="space-y-3">
               <h2 className="font-display text-xl">Category effort</h2>

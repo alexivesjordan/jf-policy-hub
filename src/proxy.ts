@@ -78,7 +78,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (user && !isCustomerTrack(path) && !path.startsWith("/guest") && path !== "/settings/account/security") {
+  if (user && !isCustomerTrack(path) && !path.startsWith("/waiver") && !path.startsWith("/guest") && path !== "/settings/account/security") {
     const { data: guest } = await supabase.rpc("guest_home_only");
     if (guest === true) {
       const redirect = NextResponse.redirect(new URL("/guest", request.url));
