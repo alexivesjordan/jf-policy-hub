@@ -12,6 +12,7 @@ import { MEMBER_ACTIVITY_PAGE, pageOfActivity, parseMemberActivity, type MemberA
 import { INVITE_ALREADY_SIGNED_IN, INVITE_NEEDS_EMAIL, INVITE_NOT_SENT, resendInviteEmail, type ResendState } from "@/lib/workspace-invite";
 import { personName } from "@/lib/names";
 import { GRANT_MODULE_IDS, grantsFromLevels, parseTeamMemberType } from "@/lib/pulse-grants";
+import { roleNeedsManager } from "@/lib/workspace-roles";
 
 function clean(value: FormDataEntryValue | null) {
   return typeof value === "string" ? value.trim() : "";
@@ -68,14 +69,28 @@ export async function deleteWorkspaceTeam(formData: FormData) {
 }
 
 export async function saveWorkspaceUser(_prev: WorkspaceFormState, formData: FormData): Promise<WorkspaceFormState> {
-  await requireWorkspaceAdmin();
+  const profile = await requireWorkspaceAdmin();
   const problem = nameProblem(formData) ?? memberTypeProblem(formData);
   if (problem) return { message: problem };
   const names = personName(clean(formData.get("firstName")), clean(formData.get("lastName")));
   if (!names) return { message: "Enter a first and last name." };
   const supabase = await createClient();
+  const userId = clean(formData.get("userId"));
+  const role = clean(formData.get("workspaceRole"));
+  if (profile.workspace_role === "owner" && role) {
+    const manager = roleNeedsManager(role) ? clean(formData.get("managerId")) : "";
+    const roleSave = await supabase.rpc("workspace_set_role", {
+      p_profile: userId,
+      p_role: role,
+      p_manager: manager || null,
+    });
+    if (roleSave.error) {
+      denyWorkspace(roleSave.error);
+      return { message: messageFromError(roleSave.error, "Could not save that role.") };
+    }
+  }
   const { error } = await supabase.rpc("workspace_save_user", {
-    p_profile: clean(formData.get("userId")),
+    p_profile: userId,
     p_active: formData.get("isActive") === "yes",
     p_grants: grantPayload(formData),
     p_team_member_type: clean(formData.get("teamMemberType")),
@@ -85,7 +100,7 @@ export async function saveWorkspaceUser(_prev: WorkspaceFormState, formData: For
     return { message: messageFromError(error, "Could not save that user.") };
   }
   const named = await supabase.rpc("save_person_name", {
-    p_profile: clean(formData.get("userId")),
+    p_profile: userId,
     p_first_name: names.firstName,
     p_last_name: names.lastName,
   });
@@ -94,6 +109,7 @@ export async function saveWorkspaceUser(_prev: WorkspaceFormState, formData: For
   }
   revalidatePath("/settings/workspace/users");
   revalidatePath("/settings/workspace/members");
+  revalidatePath(`/settings/workspace/members/${userId}`);
   return null;
 }
 

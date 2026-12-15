@@ -11,6 +11,7 @@ import { denyWorkspace, requireWorkspaceAdmin } from "@/lib/auth";
 import { formatMemberTimestamp } from "@/lib/format";
 import { MEMBER_ACTIVITY_PAGE, pageOfActivity, parseMemberActivity } from "@/lib/member-activity";
 import { memberName, type MemberAccess, type MemberRow } from "@/lib/members";
+import { deleteUnavailableReason } from "@/lib/workspace-roles";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +45,9 @@ async function MemberBody({
   const query = await searchParams;
   const tab = String(query.tab ?? "Overview");
   const supabase = await createClient();
-  const [memberResult, activityResult] = await Promise.all([
+  const [memberResult, peopleResult, activityResult] = await Promise.all([
     supabase.rpc("workspace_member", { p_id: id }),
+    supabase.rpc("workspace_people"),
     tab === "Activity"
       ? supabase.rpc("workspace_member_activity", { p_id: id, p_limit: MEMBER_ACTIVITY_PAGE + 1 })
       : Promise.resolve(null),
@@ -54,6 +56,10 @@ async function MemberBody({
     denyWorkspace(memberResult.error);
     throw new Error(memberResult.error.message);
   }
+  if (peopleResult.error) {
+    denyWorkspace(peopleResult.error);
+    throw new Error(peopleResult.error.message);
+  }
   if (activityResult?.error) {
     denyWorkspace(activityResult.error);
     throw new Error(activityResult.error.message);
@@ -61,7 +67,11 @@ async function MemberBody({
   const activity = pageOfActivity(parseMemberActivity(activityResult?.data));
   const data = memberResult.data;
   if (!data || typeof data !== "object") notFound();
-  const person = data as MemberRow & { team_member_type?: string };
+  const person = data as MemberRow & { team_member_type?: string; manager_id?: string | null };
+  const people = (Array.isArray(peopleResult.data) ? peopleResult.data : []) as { id: string; name: string; workspace_role: string; is_active: boolean }[];
+  const viewerIsOwner = profile.workspace_role === "owner";
+  const lastOwner = person.workspace_role === "owner" && person.is_active && people.filter((row) => row.workspace_role === "owner" && row.is_active).length <= 1;
+  const deleteReason = deleteUnavailableReason({ viewerIsOwner, isSelf: person.id === profile.id, lastOwner });
   const names = person.teams.map((team) => (typeof team === "string" ? team : team.name));
   const cardPerson: WorkspaceDirectoryUser = {
     id: person.id,
@@ -70,6 +80,7 @@ async function MemberBody({
     last_name: person.last_name ?? undefined,
     full_name: person.full_name ?? null,
     workspace_role: person.workspace_role,
+    manager_id: person.manager_id,
     is_active: person.is_active,
     team_member_type: person.team_member_type,
     effective: Object.fromEntries((person.access ?? []).map((row) => [row.pulse, row.level])),
@@ -130,7 +141,13 @@ async function MemberBody({
         />
       ) : null}
       {tab === "Overview" || !TABS.includes(tab as (typeof TABS)[number]) ? (
-        <WorkspaceUserCard person={cardPerson} />
+        <WorkspaceUserCard
+          person={cardPerson}
+          people={people.map((row) => ({ id: row.id, name: row.name }))}
+          canEditRole={viewerIsOwner}
+          canDelete={viewerIsOwner && !deleteReason}
+          deleteReason={deleteReason}
+        />
       ) : null}
     </div>
   );
