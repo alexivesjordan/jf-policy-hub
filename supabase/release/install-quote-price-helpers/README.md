@@ -38,4 +38,4 @@ The drop was exercised inside the scratch transaction above. After that transact
 
 ## Verdict
 
-NOT READY until CI / verify is green. TEST checks passed. Production was not used.
+READY. On `c762ce2`, CI / verify, the Vercel deployment, and Vercel Preview Comments passed. The branch has no merge conflict with main. Production was not used. Do not merge until review. Rolling back the helpers breaks booking again.
