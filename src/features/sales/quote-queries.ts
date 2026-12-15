@@ -80,6 +80,7 @@ export type QuoteDetail = {
   localSite: boolean;
   siteAddress: string;
   canBook: boolean;
+  canDelete: boolean;
 };
 
 export async function loadQuoteDetail(id: string): Promise<QuoteDetail | null> {
@@ -145,5 +146,6 @@ function detailFrom(value: unknown): QuoteDetail | null {
     localSite: row.localSite === true,
     siteAddress: typeof row.siteAddress === "string" ? row.siteAddress : "",
     canBook: row.canBook === true,
+    canDelete: row.canDelete === true,
   };
 }

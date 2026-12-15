@@ -1208,7 +1208,27 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         kind: "ppm",
         source: "service",
       },
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+        orderNumber: "SO-2194",
+        customerName: "Metro Athletic",
+        orderValue: 22100,
+        installPrice: 3100,
+        orderWeight: 540,
+        createdAt: "2026-12-11T10:00:00.000Z",
+        status: "quoted",
+        assigneeId: USER_ID,
+        assigneeName: "Nik",
+        installId: null,
+        kind: "combined",
+        source: "install",
+      },
     ];
+  }
+  if (fn === "sales_quote_delete") {
+    const id = String(args?.p_id ?? "");
+    if (id.endsWith("aaa2")) throw new Error("app: That quote is already booked.");
+    return null;
   }
   if (fn === "sales_quote_read") {
     const id = String(args?.p_id ?? "");
@@ -1224,7 +1244,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       assigneeId: id.endsWith("aaa1") ? USER_ID : "00000000-0000-4000-8000-000000000002",
       assigneeName: id.endsWith("aaa1") ? "Nik" : "Aislin",
       installId: null,
-      kind: id.endsWith("aaa3") ? "ppm" : "install",
+      kind: id.endsWith("aaa3") ? "ppm" : id.endsWith("aaa4") ? "combined" : "install",
       source: id.endsWith("aaa3") ? "service" : "install",
       access: id.endsWith("aaa3") ? null : {
         groundFloor: "no",
@@ -1249,6 +1269,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
       siteAddress: "1 Harbour Road",
       segment: "independent",
       canBook: !id.endsWith("aaa2") && !id.endsWith("aaa3"),
+      canDelete: process.env.PULSE_FIXTURE_ROLE !== "engineer" && process.env.PULSE_FIXTURE_ROLE !== "lead" && process.env.PULSE_FIXTURE_ROLE !== "viewer",
     };
   }
   if (fn === "install_recent_quotes") {

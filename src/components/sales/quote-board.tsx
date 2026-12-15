@@ -13,10 +13,12 @@ import { priceServiceQuote } from "@/features/sales/service-actions";
 import { quoteCreateDestination, quoteCreateKind, quoteCreateLabel, QUOTE_CREATE_KINDS, type QuoteCreateKind } from "@/features/sales/quote-create";
 import {
   QUOTE_LIST_STATUSES,
+  QUOTE_TYPES,
   activeQuoteFilterCount,
   quoteListHref,
   quoteListParams,
   quoteStatusLabel,
+  quoteTypeLabel,
   type QuoteListQuery,
   type QuoteListRow,
   type QuoteSort,
@@ -81,6 +83,7 @@ export function QuoteBoard({
           </PopoverTrigger>
           <PopoverContent align="start" className="max-h-[70vh] w-80 overflow-auto p-4">
             <div className="space-y-4 text-sm">
+              <CheckGroup title="Quote type" options={QUOTE_TYPES} selected={query.kind} onChange={(kind) => push({ ...query, kind, page: 1 })} />
               <CheckGroup title="Status" options={QUOTE_LIST_STATUSES} selected={query.status} onChange={(status) => push({ ...query, status, page: 1 })} />
               <CheckGroup title="Assigned to" options={[["me", "Me"], ...assignees.map((person): [string, string] => [person.id, person.name])]} selected={query.assignee} onChange={(assignee) => push({ ...query, assignee, page: 1 })} />
               <label className="block font-semibold">From
@@ -108,7 +111,7 @@ export function QuoteBoard({
           </select>
         </label>
         <Popover>
-          <PopoverTrigger className="hover-chip inline-flex h-11 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold">
+          <PopoverTrigger className="inline-flex h-11 items-center gap-2 rounded-full bg-red px-4 text-sm font-semibold text-white hover:bg-red-deep">
             Create
             <ChevronDown className="size-4" aria-hidden="true" />
           </PopoverTrigger>
@@ -133,7 +136,7 @@ export function QuoteBoard({
               <X className="size-3" aria-hidden="true" />
             </button>
           ))}
-          <button type="button" className="hover-link text-xs font-semibold underline" onClick={() => push({ ...query, status: [], assignee: [], from: "", to: "", page: 1 })}>Clear all</button>
+          <button type="button" className="hover-link text-xs font-semibold underline" onClick={() => push({ ...query, status: [], assignee: [], kind: [], from: "", to: "", page: 1 })}>Clear all</button>
         </div>
       ) : null}
       <div className="hidden overflow-x-auto rounded-3xl border border-line bg-card md:block">
@@ -142,6 +145,7 @@ export function QuoteBoard({
             <tr className="border-b border-line text-xs text-grey">
               <SortHead label="Order Number" sort="order_number" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Customer Name" sort="customer_name" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
+              <SortHead label="Quote type" sort="quote_type" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Order Value" sort="order_value" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Install Price" sort="install_price" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
               <SortHead label="Order Weight" sort="order_weight" query={query} onSort={(sort) => push({ ...query, ...nextSort(query, sort) })} />
@@ -157,6 +161,7 @@ export function QuoteBoard({
                   <Link href={quoteListHref(row)} className="hover-surface block truncate rounded-xl px-1 py-1 font-semibold">{row.orderNumber}</Link>
                 </td>
                 <td className="max-w-0 overflow-hidden px-2 py-3"><span className="block truncate">{row.customerName || "—"}</span></td>
+                <td className="px-2 py-3 align-top whitespace-normal">{quoteTypeLabel(row.kind)}</td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-2 py-3">{money(row.orderValue)}</td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-2 py-3">{money(row.installPrice)}</td>
                 <td className="max-w-0 overflow-hidden whitespace-nowrap px-2 py-3">{weight(row.orderWeight)}</td>
@@ -175,7 +180,7 @@ export function QuoteBoard({
             <Link href={quoteListHref(row)} className="hover-card block rounded-3xl border border-line bg-card p-4">
               <span className="font-semibold">{row.orderNumber}</span>
               <span className="mt-1 block text-sm">{row.customerName || "—"}</span>
-              <span className="mt-2 block text-sm text-grey">{quoteStatusLabel(row.status)} · {row.assigneeName || "—"}</span>
+              <span className="mt-2 block text-sm text-grey">{quoteTypeLabel(row.kind)} · {quoteStatusLabel(row.status)} · {row.assigneeName || "—"}</span>
             </Link>
           </li>
         ))}
@@ -277,6 +282,9 @@ function filterChips(query: QuoteListQuery, assignees: { id: string; name: strin
   const chips: { label: string; clear: QuoteListQuery }[] = [];
   for (const status of query.status) {
     chips.push({ label: quoteStatusLabel(status), clear: { ...query, status: query.status.filter((item) => item !== status), page: 1 } });
+  }
+  for (const kind of query.kind) {
+    chips.push({ label: quoteTypeLabel(kind), clear: { ...query, kind: query.kind.filter((item) => item !== kind), page: 1 } });
   }
   for (const assignee of query.assignee) {
     const name = assignee === "me" ? "Me" : assignees.find((item) => item.id === assignee)?.name ?? "Assigned";

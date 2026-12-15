@@ -7,9 +7,16 @@ export const QUOTE_ONLY_STATUSES = [
 
 export const QUOTE_LIST_STATUSES = [...QUOTE_ONLY_STATUSES, ...INSTALL_STATUSES] as const;
 
+export const QUOTE_TYPES = [
+  ["install", "Install"],
+  ["ppm", "PPM & Warranty"],
+  ["combined", "Install, PPM & Warranty"],
+] as const;
+
 export const QUOTE_SORTS = [
   "order_number",
   "customer_name",
+  "quote_type",
   "order_value",
   "install_price",
   "order_weight",
@@ -47,6 +54,7 @@ export type QuoteListQuery = {
   dir: QuoteSortDir;
   status: string[];
   assignee: string[];
+  kind: string[];
   from: string;
   to: string;
 };
@@ -63,6 +71,7 @@ export function defaultQuoteListQuery(size = 20): QuoteListQuery {
     dir: "desc",
     status: [],
     assignee: [],
+    kind: [],
     from: "",
     to: "",
   };
@@ -96,6 +105,7 @@ export function parseQuoteListQuery(
     dir: dir === "asc" || dir === "desc" ? dir : "desc",
     status: many(params.status).filter((status) => QUOTE_LIST_STATUSES.some(([id]) => id === status)),
     assignee: many(params.assignee),
+    kind: many(params.kind).filter((kind) => QUOTE_TYPES.some(([id]) => id === kind)),
     from: DAY.test(from) ? from : "",
     to: DAY.test(to) ? to : "",
   };
@@ -103,6 +113,10 @@ export function parseQuoteListQuery(
 
 export function resolveQuoteAssignees(query: QuoteListQuery, userId: string): QuoteListQuery {
   return { ...query, assignee: query.assignee.map((id) => (id === "me" ? userId : id)) };
+}
+
+export function quoteTypeLabel(kind: string) {
+  return QUOTE_TYPES.find(([id]) => id === kind)?.[1] ?? "Install";
 }
 
 export function quoteStatusLabel(status: string) {
@@ -134,6 +148,7 @@ function sortValue(row: QuoteListRow, sort: QuoteSort) {
   if (sort === "customer_name") return row.customerName;
   if (sort === "assignee_name") return row.assigneeName;
   if (sort === "status") return quoteStatusLabel(row.status);
+  if (sort === "quote_type") return quoteTypeLabel(row.kind);
   if (sort === "created_at") return row.createdAt;
   if (sort === "order_value") return row.orderValue;
   if (sort === "install_price") return row.installPrice;
@@ -149,6 +164,7 @@ export function applyQuoteList(rows: QuoteListRow[], query: QuoteListQuery) {
     }
     if (query.status.length && !query.status.includes(row.status)) return false;
     if (query.assignee.length && !query.assignee.includes(row.assigneeId ?? "")) return false;
+    if (query.kind.length && !query.kind.includes(row.kind)) return false;
     const day = createdDay(row.createdAt);
     if (query.from && day < query.from) return false;
     if (query.to && day > query.to) return false;
@@ -188,13 +204,14 @@ export function quoteListParams(query: QuoteListQuery) {
   if (query.dir !== "desc") params.set("dir", query.dir);
   if (query.status.length) params.set("status", query.status.join(","));
   if (query.assignee.length) params.set("assignee", query.assignee.join(","));
+  if (query.kind.length) params.set("kind", query.kind.join(","));
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);
   return params;
 }
 
 export function activeQuoteFilterCount(query: QuoteListQuery) {
-  return query.status.length + query.assignee.length + (query.from ? 1 : 0) + (query.to ? 1 : 0);
+  return query.status.length + query.assignee.length + query.kind.length + (query.from ? 1 : 0) + (query.to ? 1 : 0);
 }
 
 export function quoteFromBoard(value: unknown): QuoteListRow | null {
