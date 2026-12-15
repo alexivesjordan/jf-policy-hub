@@ -45,6 +45,7 @@ export function accessEmailText(input: {
     "• Is the installation on the ground floor? If it is on the first floor or above, please confirm the floor level, the number of stairs or steps involved, and include photos where possible.",
     "• Is parking available on site? If so, approximately how far is it from the access point? Please also let me know whether parking is paid and if there are any access restrictions, such as one-way roads or height restrictions.",
     "• Is the main access point a single door, double door, or fire exit?",
+    "• Does any of the equipment need to be bolted to the floor or walls?",
     "• Are there any additional site restrictions or requirements that we should be aware of, such as timed access, health, and safety requirements, or booking procedures?",
     "",
     "I look forward to hearing from you.",
