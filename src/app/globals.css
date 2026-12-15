@@ -45,6 +45,12 @@
   --hover-strong: color-mix(in oklab, var(--ink) 9%, transparent);
   --hover-line: color-mix(in oklab, var(--ink) 22%, var(--line));
   --selected: color-mix(in oklab, var(--red) 7%, transparent);
+  --page-pad-x: 1.25rem;
+  --page-pad-y: 1.25rem;
+  --page-read: 48rem;
+  --sidebar-expanded: 16.5rem;
+  --sidebar-rail: 4.5rem;
+  --sidebar-width: var(--sidebar-expanded);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -158,8 +164,199 @@ select {
 }
 
 .policy-prose {
+  max-width: var(--page-read);
   font-size: 1.05rem;
   line-height: 1.65;
+}
+
+.page-pad {
+  width: 100%;
+  padding-inline: var(--page-pad-x);
+  padding-block: var(--page-pad-y);
+}
+
+.page-read {
+  width: 100%;
+  max-width: var(--page-read);
+}
+
+html[data-sidebar="collapsed"] {
+  --sidebar-width: var(--sidebar-rail);
+}
+
+@media (min-width: 768px) {
+  .pulse-sidebar {
+    width: var(--sidebar-width);
+    transition: width 200ms ease;
+  }
+}
+
+.nav-children.is-closed {
+  display: none;
+}
+
+.nav-avatar,
+.nav-tip,
+.nav-flyout-title,
+.sidebar-icon-collapsed,
+.sidebar-label-collapsed,
+.sidebar-tip-collapsed {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-label,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-copy,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-chevron,
+  html[data-sidebar="collapsed"] .pulse-sidebar .switcher-copy,
+  html[data-sidebar="collapsed"] .pulse-sidebar .switcher-chevron,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-icon-expanded,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-label-expanded {
+    display: none;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-icon-collapsed {
+    display: block;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-label-collapsed {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    display: block;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-head {
+    flex-direction: column;
+    align-items: center;
+    padding-inline: 0.35rem;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-item,
+  html[data-sidebar="collapsed"] .pulse-sidebar .user-trigger,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-toggle {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-avatar {
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group.is-current > .nav-item {
+    background: var(--red);
+    color: #fff;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-leaf,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-toggle,
+  html[data-sidebar="collapsed"] .pulse-sidebar .user-trigger {
+    position: relative;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-leaf:hover .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-leaf:focus-visible .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-leaf:focus-within .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-toggle:hover .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .sidebar-toggle:focus-visible .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .user-trigger:hover .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .user-trigger:focus-visible .nav-tip {
+    display: block;
+    position: absolute;
+    left: calc(100% + 0.5rem);
+    top: 50%;
+    z-index: 40;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    border-radius: 0.75rem;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.35rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group > .nav-children {
+    display: none;
+    position: absolute;
+    left: calc(100% + 0.5rem);
+    top: 0;
+    z-index: 40;
+    min-width: 14rem;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--card);
+    padding: 0.4rem;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group:hover > .nav-children,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group:focus-within > .nav-children {
+    display: flex;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-label {
+    display: block;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-item {
+    justify-content: flex-start;
+    padding-inline: 0.75rem;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-leaf:hover .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-leaf:focus-visible .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-leaf:focus-within .nav-tip,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-children .nav-flyout-title {
+    display: none;
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group:hover > .nav-children .nav-flyout-title,
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-group:focus-within > .nav-children .nav-flyout-title {
+    display: block;
+    padding: 0.35rem 0.75rem 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--grey);
+  }
+
+  html[data-sidebar="collapsed"] .pulse-sidebar .nav-count {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    margin: 0;
+    min-width: 1rem;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    padding: 0 0.25rem;
+    font-size: 0.65rem;
+    line-height: 1rem;
+  }
 }
 
 .policy-prose h1,
@@ -369,7 +566,9 @@ select {
   .hover-card,
   .hover-chip,
   .hover-tab,
-  .hover-link {
+  .hover-link,
+  .pulse-sidebar,
+  .sidebar-offset {
     transition: none;
   }
 }

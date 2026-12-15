@@ -94,6 +94,9 @@ export function InstallMonthGrid({
   );
 }
 
+/** Fixed floor so a new column cannot squash the rest. Extra width is shared. */
+export const KANBAN_COLUMN_CLASS = "min-w-64 flex-1 snap-start rounded-3xl bg-muted/50 p-3";
+
 export function InstallKanban({ installs, basePath }: { installs: CalendarInstall[]; basePath: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const first = firstFilledKanban(installs.map((row) => row.status || row.stage));
@@ -108,8 +111,8 @@ export function InstallKanban({ installs, basePath }: { installs: CalendarInstal
       {KANBAN_COLUMNS.map(([id, label]) => {
         const cards = installs.filter((row) => kanbanColumn(row.status || row.stage) === id);
         return (
-          <section key={id} data-column={id} className="w-64 shrink-0 snap-start rounded-3xl bg-muted/50 p-3 md:w-auto">
-            <h2 className="text-sm font-semibold">{label}</h2>
+          <section key={id} data-column={id} className={KANBAN_COLUMN_CLASS}>
+            <h2 className="text-sm font-semibold leading-5">{label}</h2>
             <ul className="mt-3 space-y-2">
               {cards.map((card) => {
                 const chip = kanbanAccessChip(card.stage, card.mediaCount);

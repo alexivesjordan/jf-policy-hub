@@ -2,23 +2,43 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
-import { ChevronRight, ChevronsUpDown, Menu } from "lucide-react";
+import { createElement, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChevronRight, ChevronsUpDown, Menu, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import { NotificationBell, type BellItem } from "@/components/notification-bell";
 import { ModuleGlyph } from "@/components/module-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { navIcon } from "@/lib/nav-icons";
+import { readSidebarMode, writeSidebarMode, type SidebarMode } from "@/lib/sidebar-pref";
 import { navItemActive, visibleNav } from "@/lib/shell-nav";
 import { SETTINGS_NAV, switcherModules } from "@/lib/settings-nav";
 import type { Profile } from "@/lib/types";
-import { moduleFromPath, pulseModules, type ModuleNavItem, type PulseModule } from "@/modules/registry";
+import { moduleFromPath, pulseModules, type ModuleIcon, type ModuleNavItem, type PulseModule } from "@/modules/registry";
 import { OwnerTwoStepBanner } from "@/components/owner-two-step-banner";
 import { cn } from "@/lib/utils";
 
 function pulseLabel(module: PulseModule) {
   return module.name.replace(/^Pulse /, "");
+}
+
+function ItemIcon({ item }: { item: { href: string; label: string } }) {
+  return createElement(navIcon(item), {
+    className: "size-4 shrink-0",
+    "aria-hidden": true,
+    strokeWidth: 1.75,
+  });
+}
+
+function subscribeSidebar(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-sidebar"] });
+  return () => observer.disconnect();
+}
+
+function sidebarCollapsed() {
+  return document.documentElement.dataset.sidebar === "collapsed";
 }
 
 export function AppShell({
@@ -50,12 +70,38 @@ export function AppShell({
   const heading = inSettings ? "Settings" : current ? pulseLabel(current) : "Jordan Pulse";
   const counts = { pending, unread };
   const items = visibleNav(inSettings ? SETTINGS_NAV : (nav ?? current?.nav ?? []), profile, isOwner);
+  const collapsed = useSyncExternalStore(subscribeSidebar, sidebarCollapsed, () => false);
+
+  useLayoutEffect(() => {
+    try {
+      const next = readSidebarMode(localStorage, profile.id);
+      writeSidebarMode(localStorage, profile.id, next);
+      if ((next === "collapsed") !== sidebarCollapsed()) {
+        document.documentElement.dataset.sidebar = next;
+      }
+    } catch {
+      /* ignore private browsing */
+    }
+  }, [profile.id]);
+
+  function toggleSidebar() {
+    const next: SidebarMode = sidebarCollapsed() ? "expanded" : "collapsed";
+    document.documentElement.dataset.sidebar = next;
+    try {
+      writeSidebarMode(localStorage, profile.id, next);
+    } catch {
+      /* ignore private browsing */
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-paper text-ink md:grid md:grid-cols-[16.5rem_1fr]">
-      <aside className="hidden flex-col border-line bg-pine text-ink md:sticky md:top-0 md:flex md:h-screen md:border-r">
-        <div className="px-3 py-4">
-          <PulseSwitcher profile={profile} heading={heading} currentId={current?.id} showLogistics={showLogistics} />
+    <div className="min-h-screen bg-paper text-ink md:flex">
+      <aside id="pulse-sidebar" className="pulse-sidebar hidden flex-col border-line bg-pine text-ink md:sticky md:top-0 md:z-40 md:flex md:h-screen md:shrink-0 md:border-r">
+        <div className="sidebar-head flex items-start gap-1 px-3 py-4">
+          <div className="min-w-0 flex-1">
+            <PulseSwitcher profile={profile} heading={heading} currentId={current?.id} moduleIcon={current?.icon} showLogistics={showLogistics} />
+          </div>
+          <SidebarToggle collapsed={collapsed} onToggle={toggleSidebar} />
         </div>
         <SideNav items={items} counts={counts} />
         <div className="mt-auto border-t border-line px-3 py-3">
@@ -63,14 +109,15 @@ export function AppShell({
           <UserMenu profile={profile} placement="up" fieldEngineer={fieldEngineer} />
         </div>
       </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur">
+      <div className="min-w-0 md:flex-1">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-paper/95 px-[var(--page-pad-x)] py-2 backdrop-blur">
           <MobileNav
             items={items}
             counts={counts}
             title={heading}
             profile={profile}
             currentId={current?.id}
+            moduleIcon={current?.icon}
             showLogistics={showLogistics}
             fieldEngineer={fieldEngineer}
           />
@@ -81,9 +128,27 @@ export function AppShell({
           </div>
         </header>
         <OwnerTwoStepBanner show={ownerNotice} />
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="page-pad">{children}</main>
       </div>
     </div>
+  );
+}
+
+function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="sidebar-toggle hover-surface inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-ink outline-none"
+      aria-expanded={!collapsed}
+      aria-controls="pulse-sidebar"
+      onClick={onToggle}
+    >
+      <PanelLeftClose className="sidebar-icon-expanded size-4" aria-hidden="true" strokeWidth={1.75} />
+      <PanelLeftOpen className="sidebar-icon-collapsed size-4" aria-hidden="true" strokeWidth={1.75} />
+      <span className="sr-only sidebar-label-expanded">Collapse sidebar</span>
+      <span className="sr-only sidebar-label-collapsed">Expand sidebar</span>
+      <span className="nav-tip">Expand</span>
+    </button>
   );
 }
 
@@ -91,25 +156,28 @@ function PulseSwitcher({
   profile,
   heading,
   currentId,
+  moduleIcon,
   showLogistics = false,
 }: {
   profile: Profile;
   heading: string;
   currentId?: string;
+  moduleIcon?: ModuleIcon;
   showLogistics?: boolean;
 }) {
   const choices = switcherModules(pulseModules, profile, showLogistics);
   return (
     <Popover>
-      <PopoverTrigger className="hover-surface flex w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left outline-none">
-        <span className="min-w-0">
+      <PopoverTrigger className="nav-leaf hover-surface flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left outline-none">
+        {moduleIcon ? <ModuleGlyph name={moduleIcon} className="size-4 shrink-0" /> : <Settings className="size-4 shrink-0" aria-hidden="true" strokeWidth={1.75} />}
+        <span className="switcher-copy min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-grey">Jordan Pulse</span>
           <span className="font-display mt-1 block truncate text-xl text-ink">{heading}</span>
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-grey" aria-hidden="true" />
+        <ChevronsUpDown className="switcher-chevron size-4 shrink-0 text-grey" aria-hidden="true" />
+        <span className="nav-tip">{heading}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-1">
-        <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Switch Pulse</p>
         <ul>
           {choices.map((module) => {
             const active = module.id === currentId;
@@ -140,6 +208,7 @@ export function MobileNav({
   title,
   profile,
   currentId,
+  moduleIcon,
   showLogistics = false,
   fieldEngineer = false,
 }: {
@@ -148,6 +217,7 @@ export function MobileNav({
   title: string;
   profile: Profile;
   currentId?: string;
+  moduleIcon?: ModuleIcon;
   showLogistics?: boolean;
   fieldEngineer?: boolean;
 }) {
@@ -179,7 +249,7 @@ export function MobileNav({
         <SheetHeader>
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <SheetDescription className="sr-only">{title}</SheetDescription>
-          <PulseSwitcher profile={profile} heading={title} currentId={currentId} showLogistics={showLogistics} />
+          <PulseSwitcher profile={profile} heading={title} currentId={currentId} moduleIcon={moduleIcon} showLogistics={showLogistics} />
         </SheetHeader>
         <SideNav items={items} counts={counts} onNavigate={() => setOpen(false)} />
         <SheetFooter>
@@ -194,16 +264,20 @@ export function MobileNav({
 function SettingsLink() {
   const path = usePathname();
   const active = path.startsWith("/settings");
+  const item = { href: "/settings", label: "Settings" };
   return (
     <Link
       href="/settings"
+      data-nav="Settings"
       aria-current={active ? "page" : undefined}
       className={cn(
-        "mb-2 flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "nav-leaf nav-item mb-2 flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         active ? "bg-red text-white" : "hover-surface text-ink",
       )}
     >
-      Settings
+      <ItemIcon item={item} />
+      <span className="nav-label">Settings</span>
+      <span className="nav-tip">Settings</span>
     </Link>
   );
 }
@@ -242,23 +316,25 @@ function NavGroup({ item, path, onNavigate }: { item: ModuleNavItem; path: strin
   }
 
   return (
-    <div>
+    <div className={cn("nav-group", childActive && "is-current")}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="hover-surface flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold text-ink outline-none"
+        className="nav-item hover-surface flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold text-ink outline-none"
       >
-        <span>{item.label}</span>
-        <ChevronRight className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")} aria-hidden="true" />
+        <span className="flex min-w-0 items-center gap-2">
+          <ItemIcon item={item} />
+          <span className="nav-label truncate">{item.label}</span>
+        </span>
+        <ChevronRight className={cn("nav-chevron size-4 shrink-0 transition-transform", open && "rotate-90")} aria-hidden="true" />
       </button>
-      {open ? (
-        <div className="ml-3 flex flex-col gap-1 border-l border-line pl-2">
-          {children.map((child) => (
-            <NavLink key={child.href} item={child} path={path} counts={{ pending: 0, unread: 0 }} onNavigate={onNavigate} />
-          ))}
-        </div>
-      ) : null}
+      <div className={cn("nav-children ml-3 flex flex-col gap-1 border-l border-line pl-2", !open && "is-closed")}>
+        <p className="nav-flyout-title">{item.label}</p>
+        {children.map((child) => (
+          <NavLink key={child.href} item={child} path={path} counts={{ pending: 0, unread: 0 }} onNavigate={onNavigate} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -274,11 +350,16 @@ function NavLink({
   counts: { pending: number; unread: number };
   onNavigate?: () => void;
 }) {
+  const tip = item.disabled ? `${item.label} · Soon` : item.label;
   if (item.disabled) {
     return (
-      <span className="flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold text-grey" aria-disabled="true">
-        {item.label}
-        <span className="ml-2 text-[11px] uppercase tracking-wide">Soon</span>
+      <span className="nav-leaf nav-item relative flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-grey" aria-disabled="true">
+        <ItemIcon item={item} />
+        <span className="nav-label">
+          {item.label}
+          <span className="ml-2 text-[11px] uppercase tracking-wide">Soon</span>
+        </span>
+        <span className="nav-tip">{tip}</span>
       </span>
     );
   }
@@ -287,15 +368,20 @@ function NavLink({
   return (
     <Link
       href={item.href}
+      data-nav={item.label}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "nav-leaf nav-item relative flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         active ? "bg-red text-white" : "hover-surface text-ink",
       )}
     >
-      <span>{item.label}</span>
-      {count ? <span className="font-mono text-xs tabular-nums">{count}</span> : null}
+      <span className="flex min-w-0 items-center gap-2">
+        <ItemIcon item={item} />
+        <span className="nav-label truncate">{item.label}</span>
+      </span>
+      {count ? <span className="nav-count font-mono text-xs tabular-nums">{count}</span> : null}
+      <span className="nav-tip">{tip}</span>
     </Link>
   );
 }
