@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { draftFromStored } from "@/components/quote-access";
 import { accessFromForm, completeAccessAnswers, isLongCarry, metresFromDistance } from "@/lib/installs/access-answers";
 
 const complete = {
@@ -29,12 +30,23 @@ describe("access answers", () => {
     expect(answers?.otherMode).toBe("none");
   });
 
-  it("requires a floor and a step count when it is not the ground floor", () => {
+  it("requires a floor, a step count, and a lift answer when it is not the ground floor", () => {
     expect(completeAccessAnswers({ ...complete, groundFloor: "no" })).toBeNull();
     expect(completeAccessAnswers({ ...complete, groundFloor: "no", floorLevel: "2" })).toBeNull();
-    const answers = completeAccessAnswers({ ...complete, groundFloor: "no", floorLevel: "2", steps: "12" });
+    expect(completeAccessAnswers({ ...complete, groundFloor: "no", floorLevel: "2", steps: "12" })).toBeNull();
+    const answers = completeAccessAnswers({ ...complete, groundFloor: "no", floorLevel: "2", steps: "12", equipmentLift: "yes" });
     expect(answers?.floorLevel).toBe(2);
     expect(answers?.steps).toBe(12);
+    expect(answers?.equipmentLift).toBe("yes");
+  });
+
+  it("asks again for a saved quote that has no lift answer, and does not throw", () => {
+    const saved = { ...complete, groundFloor: "no", floorLevel: 45, steps: 0 };
+    expect(() => completeAccessAnswers(saved)).not.toThrow();
+    expect(completeAccessAnswers(saved)).toBeNull();
+    expect(draftFromStored(saved).floorLevel).toBe("45");
+    expect(draftFromStored(saved).equipmentLift).toBe("");
+    expect(completeAccessAnswers({ ...complete, groundFloor: "yes" })?.equipmentLift).toBeNull();
   });
 
   it("requires distance and paid parking, and leaves restrictions optional", () => {
@@ -57,6 +69,7 @@ describe("access answers", () => {
       accessGround: "no",
       accessFloor: "1",
       accessSteps: "8",
+      accessLift: "no",
       accessParking: "yes",
       accessDistance: "about 30m",
       accessPaid: "no",

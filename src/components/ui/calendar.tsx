@@ -12,6 +12,8 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
 
+const DayTitles = React.createContext<((date: Date) => string | undefined) | undefined>(undefined)
+
 function Calendar({
   className,
   classNames,
@@ -21,13 +23,16 @@ function Calendar({
   locale,
   formatters,
   components,
+  dayTitles,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  dayTitles?: (date: Date) => string | undefined
 }) {
   const defaultClassNames = getDefaultClassNames()
 
   return (
+    <DayTitles.Provider value={dayTitles}>
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
@@ -177,6 +182,7 @@ function Calendar({
       }}
       {...props}
     />
+    </DayTitles.Provider>
   )
 }
 
@@ -190,9 +196,11 @@ function CalendarDayButton({
   const defaultClassNames = getDefaultClassNames()
 
   const ref = React.useRef<HTMLButtonElement>(null)
+  const dayTitles = React.useContext(DayTitles)
   React.useEffect(() => {
     if (modifiers.focused) ref.current?.focus()
   }, [modifiers.focused])
+  const title = dayTitles?.(day.date)
 
   return (
     <Button
@@ -214,6 +222,7 @@ function CalendarDayButton({
         className
       )}
       {...props}
+      title={title}
     />
   )
 }

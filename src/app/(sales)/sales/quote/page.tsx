@@ -10,6 +10,7 @@ import type { PricingSettings } from "@/features/operations/types";
 import { loadSavedAccess } from "@/features/operations/price-actions";
 import { readLongCarryThresholdM } from "@/features/sales/quote-access";
 import { ACCESS_PRICE_PLACEHOLDERS } from "@/lib/installs/access-price";
+import { INSTALL_LENGTH_PLACEHOLDERS } from "@/lib/installs/install-length";
 import { canEditQuoteSettings, requireSalesUser } from "@/lib/auth";
 import { cin7IsConnected } from "@/lib/cin7/client";
 import { Suspense } from "react";
@@ -38,6 +39,11 @@ const SEEDED_PRICING: PricingSettings = {
   access_step_uplift: ACCESS_PRICE_PLACEHOLDERS.stepUplift,
   access_long_carry_threshold_m: ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM,
   access_long_carry_uplift: ACCESS_PRICE_PLACEHOLDERS.longCarryUplift,
+  install_hours_per_day: INSTALL_LENGTH_PLACEHOLDERS.hoursPerDay,
+  install_floor_hours: INSTALL_LENGTH_PLACEHOLDERS.floorHours,
+  install_step_hours: INSTALL_LENGTH_PLACEHOLDERS.stepHours,
+  install_long_carry_hours: INSTALL_LENGTH_PLACEHOLDERS.longCarryHours,
+  local_max_miles: 30,
   change_reason: null,
   created_at: "",
 };
@@ -103,6 +109,11 @@ async function QuoteBody({
                 accessStepUplift={rates.access_step_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.stepUplift : Number(rates.access_step_uplift)}
                 accessLongCarryThresholdM={rates.access_long_carry_threshold_m == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryThresholdM : Number(rates.access_long_carry_threshold_m)}
                 accessLongCarryUplift={rates.access_long_carry_uplift == null ? ACCESS_PRICE_PLACEHOLDERS.longCarryUplift : Number(rates.access_long_carry_uplift)}
+                installHoursPerDay={rates.install_hours_per_day == null ? INSTALL_LENGTH_PLACEHOLDERS.hoursPerDay : Number(rates.install_hours_per_day)}
+                installFloorHours={rates.install_floor_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.floorHours : Number(rates.install_floor_hours)}
+                installStepHours={rates.install_step_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.stepHours : Number(rates.install_step_hours)}
+                installLongCarryHours={rates.install_long_carry_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.longCarryHours : Number(rates.install_long_carry_hours)}
+                localMaxMiles={rates.local_max_miles == null ? 30 : Number(rates.local_max_miles)}
               />
             </section>
             <section className="space-y-3">

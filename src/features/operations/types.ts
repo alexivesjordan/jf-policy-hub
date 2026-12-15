@@ -96,6 +96,12 @@ export type PricingSettings = {
   access_step_uplift?: number | null;
   access_long_carry_threshold_m?: number | null;
   access_long_carry_uplift?: number | null;
+  /** PLACEHOLDER install-length and local-site settings. */
+  install_hours_per_day?: number | null;
+  install_floor_hours?: number | null;
+  install_step_hours?: number | null;
+  install_long_carry_hours?: number | null;
+  local_max_miles?: number | null;
   change_reason: string | null;
   created_at: string;
 };

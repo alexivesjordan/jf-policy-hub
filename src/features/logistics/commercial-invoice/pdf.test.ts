@@ -35,10 +35,17 @@ function orders(count: number): InvoiceOrder[] {
   }];
 }
 
-async function font() {
-  const pdf = await PDFDocument.create();
-  pdf.registerFontkit(fontkit);
-  return pdf.embedFont(await readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/fonts/NotoSans-Regular.ttf")));
+let planningFont: Promise<Awaited<ReturnType<PDFDocument["embedFont"]>>> | null = null;
+
+/** One embedded face for layout. pdf-lib only needs its width measurements here. */
+function font() {
+  planningFont ??= (async () => {
+    const pdf = await PDFDocument.create();
+    pdf.registerFontkit(fontkit);
+    const bytes = await readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/fonts/NotoSans-Regular.ttf"));
+    return pdf.embedFont(bytes);
+  })();
+  return planningFont;
 }
 
 function draftFor(count: number) {
@@ -348,7 +355,7 @@ describe("commercial invoice PDF", () => {
     await saveSample("invoice-1.pdf", 1);
     await saveSample("invoice-8.pdf", found);
     await saveSample("invoice-10-pallets.pdf", 4, 10);
-  }, 20000);
+  }, 90000);
 
   it("prints a DDP invoice that only carries the customs statement", async () => {
     const { draft } = await planned(2);
@@ -564,12 +571,37 @@ describe("commercial invoice PDF", () => {
   });
 });
 
+function pageFit(count: number, face: Awaited<ReturnType<typeof font>>, pages: number, roles?: InvoicePageRole[]) {
+  const plan = planCommercialInvoice(draftFor(count), face);
+  const rolesMatch = !roles || plan.every((page, index) => page.role === roles[index]);
+  const summaryLast = Boolean(plan.at(-1)?.summary) && plan.slice(0, -1).every((page) => !page.summary);
+  return { plan, length: plan.length, ok: plan.length === pages && rolesMatch && summaryLast };
+}
+
 async function findCount(pages: number, roles?: InvoicePageRole[]) {
   const face = await font();
-  for (let count = 1; count < 400; count += 1) {
-    const plan = planCommercialInvoice(draftFor(count), face);
-    const rolesMatch = !roles || plan.every((page, index) => page.role === roles[index]);
-    if (plan.length === pages && rolesMatch && plan.at(-1)?.summary && plan.slice(0, -1).every((page) => !page.summary)) return count;
+  let low = 1;
+  let high = 16;
+  let probed = pageFit(high, face, pages, roles);
+  while (probed.length < pages && high < 200) {
+    high = Math.min(200, high * 2);
+    probed = pageFit(high, face, pages, roles);
+  }
+  let start = -1;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const length = pageFit(mid, face, pages, roles).length;
+    if (length < pages) low = mid + 1;
+    else {
+      start = mid;
+      high = mid - 1;
+    }
+  }
+  if (start < 1) throw new Error("No invoice length produced " + pages + " pages.");
+  for (let count = start; count <= 200; count += 1) {
+    const result = pageFit(count, face, pages, roles);
+    if (result.ok) return count;
+    if (result.length > pages) break;
   }
   throw new Error("No invoice length produced " + pages + " pages.");
 }

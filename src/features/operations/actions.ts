@@ -82,6 +82,11 @@ export async function savePricing(_state: ActionState, formData: FormData): Prom
       p_access_step_uplift: requiredNumber(formData.get("accessStepUplift"), "the step uplift"),
       p_access_long_carry_threshold_m: requiredNumber(formData.get("accessLongCarryThreshold"), "the long-carry threshold"),
       p_access_long_carry_uplift: requiredNumber(formData.get("accessLongCarryUplift"), "the long-carry uplift"),
+      p_install_hours_per_day: requiredNumber(formData.get("installHoursPerDay"), "the hours in an install day"),
+      p_install_floor_hours: requiredNumber(formData.get("installFloorHours"), "the hours per floor"),
+      p_install_step_hours: requiredNumber(formData.get("installStepHours"), "the hours per step"),
+      p_install_long_carry_hours: requiredNumber(formData.get("installLongCarryHours"), "the long-carry hours"),
+      p_local_max_miles: requiredNumber(formData.get("localMaxMiles"), "the local mileage"),
     });
     revalidatePath("/operations/settings");
     return { ok: true, message: "Saved a new pricing version. The previous version is unchanged." };

@@ -43,6 +43,15 @@ describe("service classification", () => {
     assert.deepEqual(result.reasons, []);
   });
 
+  it("classifies a sled track by SKU so it is not an unknown product", () => {
+    const result = classifyLine({
+      sku: "JF-TT-SST",
+      description: "JORDAN Solo Sled Track/Gym Astro Turf - Per Square Metre",
+    });
+    assert.equal(result.category, "sled_track");
+    assert.deepEqual(result.reasons, []);
+  });
+
   it("flags unresolved DHZ with the skill reason", () => {
     const result = classifyLine({ description: "DHZ item missing model 1" });
     assert.equal(result.category, "unresolved_dhz");
