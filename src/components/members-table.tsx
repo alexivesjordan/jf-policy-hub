@@ -37,7 +37,7 @@ export function MembersTable({ people, teams }: { people: MemberRow[]; teams: st
             <option value="admin">Admin</option>
             <option value="manager">Manager</option>
             <option value="member">Member</option>
-            <option value="viewer">Viewer</option>
+            <option value="guest">Guest</option>
           </Select>
         </label>
         <label className="text-sm font-semibold">

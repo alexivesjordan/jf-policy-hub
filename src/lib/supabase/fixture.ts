@@ -677,6 +677,9 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     if (process.env.PULSE_FIXTURE_ROLE === "viewer") {
       return { role: "member", mode: "custom", people: "none", service: "view", supply: "none", operations: "none", sales: "none", finance: "none", logistics: "none" };
     }
+    if (process.env.PULSE_FIXTURE_ROLE === "admin") {
+      return { role: "admin", mode: "custom", people: "edit", service: "view", supply: "none", operations: "edit", sales: "view", finance: "none", logistics: "none" };
+    }
     return { role: "owner", mode: "follow", people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit", logistics: "edit" };
   }
   if (fn === "two_step_owner_notice") return process.env.PULSE_FIXTURE_ROLE == null;
@@ -894,6 +897,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         last_name: "Ives",
         full_name: profile.full_name,
         workspace_role: "owner",
+        manager_id: null,
         access_mode: "follow",
         team_member_type: "not_field_engineer",
         is_active: true,
@@ -907,6 +911,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         last_name: "Cole",
         full_name: "Sam Cole",
         workspace_role: "member",
+        manager_id: USER_ID,
         access_mode: "follow",
         team_member_type: "not_field_engineer",
         is_active: true,
@@ -920,6 +925,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         last_name: "Hart",
         full_name: "Riley Hart",
         workspace_role: "member",
+        manager_id: null,
         access_mode: "custom",
         team_member_type: "primary_field_engineer",
         is_active: true,
@@ -927,6 +933,15 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
         effective: { people: "none", service: "view", supply: "none", operations: "none", sales: "edit", finance: "none" },
       },
     ];
+  }
+  if (fn === "workspace_people") {
+    const rows = rpcData("workspace_directory") as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.full_name,
+      workspace_role: row.workspace_role,
+      is_active: row.is_active,
+    }));
   }
   if (fn === "workspace_member_list") {
     const rows = rpcData("workspace_directory") as Array<Record<string, unknown>>;
