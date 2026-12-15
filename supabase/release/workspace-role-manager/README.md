@@ -1,6 +1,6 @@
 # Role and line manager
 
-Migration `20261215170000_workspace_role_manager.sql`.
+Migration `20261215171000_workspace_role_manager.sql`.
 
 Each person's page has a Role: Owner, Admin, Manager, Member, or Guest. Manager is a role again. It does not open any pulse. Per-person grants from `20261215143000_pulse_person_grants` still decide View and Edit. Owners already have every pulse, and that stays.
 
@@ -13,13 +13,13 @@ Delete user stays on the person page for an owner, with a confirm step, and stil
 ## Apply
 
 1. Run `01-prechecks.sql`. It only reads.
-2. Apply `supabase/migrations/20261215170000_workspace_role_manager.sql` on TEST `jqdhkrlopmgbwbjebgxy`.
+2. Apply `supabase/migrations/20261215171000_workspace_role_manager.sql` on TEST `jqdhkrlopmgbwbjebgxy`.
 
 Do not apply this to production `betcmpiriodyqvwgnoip`.
 
 ## Rollback
 
-`supabase/rollbacks/20261215170000_workspace_role_manager_down.sql`.
+`supabase/rollbacks/20261215171000_workspace_role_manager_down.sql`.
 
 Destructive parts:
 

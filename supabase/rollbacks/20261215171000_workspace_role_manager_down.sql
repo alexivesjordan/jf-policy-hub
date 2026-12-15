@@ -1,4 +1,4 @@
--- Removes the line manager and the manager role added by 20261215170000.
+-- Removes the line manager and the manager role added by 20261215171000.
 -- DESTRUCTIVE: anyone whose role is manager becomes member.
 -- Line manager values stored in profiles.manager_id are dropped.
 -- Pulse grants are left as they are.

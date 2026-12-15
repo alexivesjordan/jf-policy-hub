@@ -1,6 +1,6 @@
 -- Role and line manager. Raises RESULTS and rolls back. Last TEST run: ok=12 fail=0.
 -- A second owner named Nik Elphik is created only inside this transaction.
--- Run on TEST after 20261215170000_workspace_role_manager.sql. Not production.
+-- Run on TEST after 20261215171000_workspace_role_manager.sql. Not production.
 
 do $$
 declare
