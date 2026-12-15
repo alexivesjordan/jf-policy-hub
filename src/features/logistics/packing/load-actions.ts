@@ -14,8 +14,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type LoadSaveResult = { ok: true; message: string; id: string } | { ok: false; message: string };
 
-async function logisticsClient() {
-  const gate = await requireLogisticsApi();
+async function logisticsClient(need: "view" | "edit" = "view") {
+  const gate = await requireLogisticsApi(need);
   if (gate.error || !gate.profile) throw new Error(gate.error ?? "Sign in required.");
   return { supabase: await createClient(), profile: gate.profile };
 }
@@ -50,7 +50,7 @@ export async function saveLoadPlan(input: {
   lines: unknown;
 }): Promise<LoadSaveResult> {
   try {
-    const { supabase, profile } = await logisticsClient();
+    const { supabase, profile } = await logisticsClient("edit");
     const name = input.name.trim() || "Load plan";
     if (name.length > 120) return { ok: false, message: "Name must be 120 characters or fewer." };
     const reference = input.reference.trim();
@@ -109,7 +109,7 @@ export async function saveLoadSpace(input: {
   creating: boolean;
 }): Promise<{ ok: boolean; message: string }> {
   try {
-    const { supabase } = await logisticsClient();
+    const { supabase } = await logisticsClient("edit");
     if (!(await canAdminLoadSpaces())) return { ok: false, message: "Load spaces are for logistics admins." };
     const parsed = readLoadSpace(input);
     if (!parsed.ok) return parsed;
@@ -153,7 +153,7 @@ export async function saveLoadSpace(input: {
 
 export async function setLoadSpaceActive(code: string, active: boolean): Promise<{ ok: boolean; message: string }> {
   try {
-    const { supabase } = await logisticsClient();
+    const { supabase } = await logisticsClient("edit");
     if (!(await canAdminLoadSpaces())) return { ok: false, message: "Load spaces are for logistics admins." };
     const current = await loadPlannerSpace(code);
     if (!current) return { ok: false, message: "That load space cannot be edited." };

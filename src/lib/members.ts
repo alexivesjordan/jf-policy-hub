@@ -18,8 +18,11 @@ export type MemberRow = {
 
 const PULSE_LABELS: Record<string, string> = {
   people: "People",
+  service: "Service",
+  supply: "Supply",
   operations: "Operations",
   sales: "Sales",
+  finance: "Finance",
   logistics: "Logistics",
 };
 

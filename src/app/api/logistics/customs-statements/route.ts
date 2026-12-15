@@ -35,7 +35,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const gate = await requireLogisticsApi();
+  const gate = await requireLogisticsApi("edit");
   if (gate.error || !gate.profile) return Response.json({ error: gate.error ?? "Sign in required." }, { status: gate.status });
   const parsed = writeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "That rule could not be read." }, { status: 400 });

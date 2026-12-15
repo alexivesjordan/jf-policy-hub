@@ -46,11 +46,12 @@ async function ServiceShell({ children }: { children: ReactNode }) {
   }
   const engineer = role === "engineer";
   const job = path.startsWith("/service/job");
-  const plannerRedirect = engineerPlannerRedirect(role, path);
+  const fieldOnly = engineer && !canUseService(profile);
+  const plannerRedirect = fieldOnly ? engineerPlannerRedirect(role, path) : null;
   if (plannerRedirect) redirect(plannerRedirect);
   const allowed = canUseService(profile) || engineer || path.startsWith("/service/day") || job;
   if (!allowed) redirect("/no-access");
-  if (engineer && path.startsWith("/service") && !path.startsWith("/service/day") && !job) redirect("/service/day");
+  if (fieldOnly && path.startsWith("/service") && !path.startsWith("/service/day") && !job) redirect("/service/day");
   const audience = visitAudience(role);
   let notifications: BellItem[] = [];
   try {
@@ -84,7 +85,7 @@ async function ServiceShell({ children }: { children: ReactNode }) {
   } catch {
     notifications = [];
   }
-  const nav = engineer ? ENGINEER_NAV : (pulseModules.find((module) => module.id === "service")?.nav ?? []);
+  const nav = canUseService(profile) ? (pulseModules.find((module) => module.id === "service")?.nav ?? []) : ENGINEER_NAV;
   return (
     <AppShell
       profile={profile}
@@ -93,7 +94,7 @@ async function ServiceShell({ children }: { children: ReactNode }) {
       isOwner={profile.workspace_role === "owner"}
       nav={nav}
       notifications={notifications}
-      showLogistics={canUseLogistics(profile) && !engineer}
+      showLogistics={canUseLogistics(profile)}
       fieldEngineer={engineer}
       ownerNotice={await ownerTwoStepNotice()}
     >

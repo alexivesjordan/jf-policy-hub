@@ -15,7 +15,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const gate = await logisticsGate();
+  const gate = await logisticsGate("edit");
   if (gate.response || !gate.profile) return gate.response;
   const parsed = rateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Check the rate and try again." }, 400);
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 const removeSchema = z.object({ id: z.string().uuid() }).strict();
 
 export async function DELETE(request: Request) {
-  const gate = await logisticsGate();
+  const gate = await logisticsGate("edit");
   if (gate.response) return gate.response;
   const parsed = removeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "That rate could not be deleted." }, 400);

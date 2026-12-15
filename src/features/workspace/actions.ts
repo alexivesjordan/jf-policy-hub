@@ -10,16 +10,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { MEMBER_ACTIVITY_PAGE, pageOfActivity, parseMemberActivity, type MemberActivityEvent } from "@/lib/member-activity";
 import { INVITE_ALREADY_SIGNED_IN, INVITE_NEEDS_EMAIL, INVITE_NOT_SENT, resendInviteEmail, type ResendState } from "@/lib/workspace-invite";
-import { PULSE_MODULE_IDS } from "@/lib/types";
 import { personName } from "@/lib/names";
-import { newEngineerProblem } from "@/lib/installs/new-engineer";
-import { createFieldEngineer, discardFieldEngineer } from "@/features/installs/engineer-resource";
+import { GRANT_MODULE_IDS, grantsFromLevels, parseTeamMemberType } from "@/lib/pulse-grants";
 
 function clean(value: FormDataEntryValue | null) {
   return typeof value === "string" ? value.trim() : "";
 }
-
-const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type WorkspaceFormState = { message: string } | null;
 
@@ -33,24 +29,16 @@ function nameProblem(formData: FormData) {
   return null;
 }
 
-function installsChoiceProblem(formData: FormData) {
-  const installsTeamId = clean(formData.get("installsTeamId"));
-  const selected = formData.getAll("teamId").map(String).filter(Boolean);
-  if (!installsTeamId || !selected.includes(installsTeamId)) return null;
-  const choice = clean(formData.get("fieldResource"));
-  if (choice === "office" || choice === "new" || RESOURCE_ID.test(choice)) return null;
-  return "Choose a field engineer resource, or mark them as office staff.";
+function grantPayload(formData: FormData) {
+  const levels: Record<string, string> = {};
+  for (const moduleId of GRANT_MODULE_IDS) {
+    levels[moduleId] = clean(formData.get(`level-${moduleId}`)) || "none";
+  }
+  return grantsFromLevels(levels);
 }
 
-async function openNewEngineer(formData: FormData) {
-  const choice = clean(formData.get("fieldResource"));
-  if (choice !== "new") return { choice, createdId: null as string | null };
-  const created = await createFieldEngineer({
-    name: clean(formData.get("engineerName")),
-    role: clean(formData.get("engineerRole")),
-  });
-  if (!created.ok) return { choice, createdId: null as string | null, message: created.message };
-  return { choice: created.id, createdId: created.id };
+function memberTypeProblem(formData: FormData) {
+  return parseTeamMemberType(clean(formData.get("teamMemberType"))) ? null : "Choose a team member type.";
 }
 
 export async function saveWorkspaceTeam(formData: FormData) {
@@ -81,28 +69,19 @@ export async function deleteWorkspaceTeam(formData: FormData) {
 
 export async function saveWorkspaceUser(_prev: WorkspaceFormState, formData: FormData): Promise<WorkspaceFormState> {
   await requireWorkspaceAdmin();
-  const problem = nameProblem(formData) ?? engineerDraftProblem(formData) ?? installsChoiceProblem(formData);
+  const problem = nameProblem(formData) ?? memberTypeProblem(formData);
   if (problem) return { message: problem };
   const names = personName(clean(formData.get("firstName")), clean(formData.get("lastName")));
   if (!names) return { message: "Enter a first and last name." };
-  const opened = await openNewEngineer(formData);
-  if (opened.message) return { message: opened.message };
-  const custom: Record<string, string> = {};
-  for (const moduleId of PULSE_MODULE_IDS) {
-    custom[moduleId] = clean(formData.get(`level-${moduleId}`)) || "none";
-  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("workspace_save_user", {
     p_profile: clean(formData.get("userId")),
-    p_workspace_role: clean(formData.get("workspaceRole")),
-    p_access_mode: clean(formData.get("accessMode")),
-    p_team_ids: formData.getAll("teamId").map(String).filter(Boolean),
-    p_custom: custom,
     p_active: formData.get("isActive") === "yes",
+    p_grants: grantPayload(formData),
+    p_team_member_type: clean(formData.get("teamMemberType")),
   });
   if (error) {
     denyWorkspace(error);
-    if (opened.createdId) await discardFieldEngineer(opened.createdId);
     return { message: messageFromError(error, "Could not save that user.") };
   }
   const named = await supabase.rpc("save_person_name", {
@@ -111,62 +90,33 @@ export async function saveWorkspaceUser(_prev: WorkspaceFormState, formData: For
     p_last_name: names.lastName,
   });
   if (named.error) {
-    if (opened.createdId) await discardFieldEngineer(opened.createdId);
     return { message: messageFromError(named.error, "Could not save that name.") };
   }
-  if (formData.has("fieldResource")) {
-    const linked = await supabase.rpc("install_set_field_resource", {
-      p_profile: clean(formData.get("userId")),
-      p_choice: opened.choice,
-    });
-    if (linked.error) {
-      if (opened.createdId) await discardFieldEngineer(opened.createdId);
-      return { message: messageFromError(linked.error, "Could not link that engineer.") };
-    }
-  }
   revalidatePath("/settings/workspace/users");
+  revalidatePath("/settings/workspace/members");
   return null;
-}
-
-function engineerDraftProblem(formData: FormData) {
-  if (clean(formData.get("fieldResource")) !== "new") return null;
-  return newEngineerProblem({
-    name: clean(formData.get("engineerName")),
-    role: clean(formData.get("engineerRole")),
-  }, []);
 }
 
 export async function inviteWorkspaceUser(_prev: WorkspaceFormState, formData: FormData): Promise<WorkspaceFormState> {
   await requireWorkspaceAdmin();
-  const problem = nameProblem(formData) ?? engineerDraftProblem(formData) ?? installsChoiceProblem(formData);
+  const problem = nameProblem(formData) ?? memberTypeProblem(formData);
   if (problem) return { message: problem };
   const email = clean(formData.get("email"));
   const names = personName(clean(formData.get("firstName")), clean(formData.get("lastName")));
   if (!names) return { message: "Enter a first and last name." };
-  const opened = await openNewEngineer(formData);
-  if (opened.message) return { message: opened.message };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("workspace_prepare_invite", {
     p_email: email,
     p_first_name: names.firstName,
     p_last_name: names.lastName,
-    p_workspace_role: clean(formData.get("workspaceRole")),
+    p_grants: grantPayload(formData),
+    p_team_member_type: clean(formData.get("teamMemberType")),
   });
   if (error) {
     denyWorkspace(error);
-    if (opened.createdId) await discardFieldEngineer(opened.createdId);
     return { message: messageFromError(error, "We could not save that invite.") };
   }
   const prepared = (data ?? {}) as { already_registered?: boolean; user_id?: string | null };
-  const applied = await supabase.rpc("install_apply_invite", {
-    p_email: email,
-    p_team_ids: formData.getAll("teamId").map(String).filter(Boolean),
-    p_choice: opened.choice,
-  });
-  if (applied.error) {
-    if (opened.createdId) await discardFieldEngineer(opened.createdId);
-    return { message: messageFromError(applied.error, "Could not link that engineer.") };
-  }
   if (!prepared.already_registered) {
     if (!hasServiceRole()) return { message: "Their access is saved, but sending the invite email needs SUPABASE_SERVICE_ROLE_KEY on the server." };
     const service = createAdminClient();
@@ -180,6 +130,7 @@ export async function inviteWorkspaceUser(_prev: WorkspaceFormState, formData: F
     }
   }
   revalidatePath("/settings/workspace/users");
+  revalidatePath("/settings/workspace/members");
   return null;
 }
 
