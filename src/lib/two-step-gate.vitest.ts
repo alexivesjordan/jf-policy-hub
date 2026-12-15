@@ -27,6 +27,7 @@ describe("two-step gate", () => {
       "/api/orbit/inbound-email",
       "/two-step-preview",
       "/visit/token",
+      "/waiver/token",
     ]) {
       expect(isTwoStepExemptPath(pathname), pathname).toBe(true);
       expect(shouldDenyTwoStepRequest({ pathname, nextAction: true }), pathname).toBe(false);

@@ -7,11 +7,12 @@ import { SubcontractorInstallSection } from "@/components/subcontractor-install-
 import { PageSkeleton } from "@/components/pulse/states";
 import { InstallVisitPhotos } from "@/components/install-visit-photos";
 import { KitFollowUpPanel } from "@/components/kit-follow-up";
-import { installProposalUrl, listVisitPhotos, readInstall, readKitFollowUp } from "@/features/sales/install-actions";
+import { boltingWaiverUrl, installProposalUrl, listVisitPhotos, readBoltingWaiver, readInstall, readKitFollowUp } from "@/features/sales/install-actions";
+import { InstallWaiverPanel } from "@/components/install-waiver-panel";
 import { OwnerPicker } from "@/components/owner-picker";
 import { listPeople } from "@/features/policies/queries";
 import { requireSalesUser } from "@/lib/auth";
-import { canCancelInstall } from "@/lib/installs/access-auth";
+import { canCancelInstall, canManageInstall } from "@/lib/installs/access-auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Install" };
@@ -36,6 +37,7 @@ async function SalesInstall({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const office = await supabase.rpc("orbit_office_context");
   const engineer = (office.data as { ops_role?: string } | null)?.ops_role === "installer";
+  const waiver = await readBoltingWaiver(id);
   const canCancel = canCancelInstall({
     profile,
     bookingRepId: typeof loaded.install.bookingRepId === "string" ? loaded.install.bookingRepId : null,
@@ -59,6 +61,12 @@ async function SalesInstall({ params }: { params: Promise<{ id: string }> }) {
           people={(await listPeople().catch(() => [])).map((person) => ({ id: person.id, name: person.full_name || person.email }))}
         />
       ) : null}
+      <InstallWaiverPanel
+        installId={id}
+        waiver={waiver}
+        canSend={canManageInstall(profile, typeof loaded.install.bookingRepId === "string" ? loaded.install.bookingRepId : null) && !["cancelled", "completed"].includes(String(loaded.install.status ?? ""))}
+        documentUrl={await boltingWaiverUrl(waiver?.documentPath)}
+      />
       <KitFollowUpPanel followUp={await readKitFollowUp(id)} />
       <InstallAccessPanel install={loaded.install} />
       <InstallVisitPhotos photos={photos} />

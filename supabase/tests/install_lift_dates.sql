@@ -15,9 +15,9 @@ declare
   v_mon5 text;
   v_mon6 text;
 begin
-  v_lift_missing := ops.access_answers_ready('{"groundFloor":"no","floorLevel":"45","steps":"0","parking":"no","accessPoint":"double_door","otherMode":"none"}'::jsonb);
-  v_lift_yes := ops.access_answers_ready('{"groundFloor":"yes","parking":"no","accessPoint":"double_door","otherMode":"none"}'::jsonb)
-    and ops.access_answers_ready('{"groundFloor":"no","floorLevel":"45","steps":"0","equipmentLift":"yes","parking":"no","accessPoint":"double_door","otherMode":"none"}'::jsonb);
+  v_lift_missing := ops.access_answers_ready('{"groundFloor":"no","floorLevel":"45","steps":"0","parking":"no","accessPoint":"double_door","otherMode":"none","kitBolted":"no"}'::jsonb);
+  v_lift_yes := ops.access_answers_ready('{"groundFloor":"yes","parking":"no","accessPoint":"double_door","otherMode":"none","kitBolted":"yes"}'::jsonb)
+    and ops.access_answers_ready('{"groundFloor":"no","floorLevel":"45","steps":"0","equipmentLift":"yes","parking":"no","accessPoint":"double_door","otherMode":"none","kitBolted":"yes"}'::jsonb);
   if v_lift_missing = false and v_lift_yes then
     v_ok := v_ok + 1;
   else

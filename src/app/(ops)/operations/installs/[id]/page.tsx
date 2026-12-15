@@ -6,7 +6,8 @@ import { SubcontractorInstallSection } from "@/components/subcontractor-install-
 import { PageSkeleton } from "@/components/pulse/states";
 import { InstallVisitPhotos } from "@/components/install-visit-photos";
 import { KitFollowUpPanel } from "@/components/kit-follow-up";
-import { installProposalUrl, listInstallChoices, listInstallWork, listVisitPhotos, readInstall, readKitFollowUp } from "@/features/sales/install-actions";
+import { boltingWaiverUrl, installProposalUrl, listInstallChoices, listInstallWork, listVisitPhotos, readBoltingWaiver, readInstall, readKitFollowUp } from "@/features/sales/install-actions";
+import { InstallWaiverPanel } from "@/components/install-waiver-panel";
 import { requireOperationsUser } from "@/lib/auth";
 import { moduleAllows } from "@/lib/access";
 
@@ -29,7 +30,7 @@ async function OpsInstall({ params }: { params: Promise<{ id: string }> }) {
   }
   const proposalUrl = await installProposalUrl(loaded.install.proposalPath);
   const photos = await listVisitPhotos(id);
-  const [tasks, choices] = await Promise.all([listInstallWork(id), listInstallChoices()]);
+  const [tasks, choices, waiver] = await Promise.all([listInstallWork(id), listInstallChoices(), readBoltingWaiver(id)]);
   return (
     <div className="space-y-4">
       <Link href="/operations/installs" className="hover-link text-sm font-semibold underline decoration-primary">All installs</Link>
@@ -40,6 +41,12 @@ async function OpsInstall({ params }: { params: Promise<{ id: string }> }) {
         tasks={tasks}
         installers={choices.installers}
         vansChoices={choices.vans}
+      />
+      <InstallWaiverPanel
+        installId={id}
+        waiver={waiver}
+        canSend={moduleAllows(profile, "operations", "edit") && !["cancelled", "completed"].includes(String(loaded.install.status ?? ""))}
+        documentUrl={await boltingWaiverUrl(waiver?.documentPath)}
       />
       <KitFollowUpPanel followUp={await readKitFollowUp(id)} />
       <InstallAccessPanel install={loaded.install} />

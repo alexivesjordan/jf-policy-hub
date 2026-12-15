@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Clipboard } from "lucide-react";
 import {
+  accessAnswersSavable,
   accessSummary,
   completeAccessAnswers,
   type AccessAnswers,
@@ -23,8 +24,7 @@ export type AccessDraft = {
   paid: "" | "yes" | "no";
   parkingNotes: string;
   accessPoint: "" | AccessPoint;
-  otherMode: "" | "none" | "text";
-  otherText: string;
+  kitBolted: "" | "yes" | "no";
 };
 
 export const EMPTY_ACCESS: AccessDraft = {
@@ -37,24 +37,25 @@ export const EMPTY_ACCESS: AccessDraft = {
   paid: "",
   parkingNotes: "",
   accessPoint: "",
-  otherMode: "",
-  otherText: "",
+  kitBolted: "",
 };
 
 function yesNoDraft(value: unknown): "" | "yes" | "no" {
   return value === "yes" || value === "no" ? value : "";
 }
 
-/** Keeps a saved quote on screen. A missing lift stays blank so the form asks for it. */
+/** Keeps a saved quote on screen. A missing lift or bolting answer stays blank. */
 export function draftFromStored(value: unknown): AccessDraft {
-  const complete = completeAccessAnswers(value);
+  const complete = accessAnswersSavable(value);
   if (complete) return draftFromAccess(complete);
   if (!value || typeof value !== "object") return { ...EMPTY_ACCESS };
-  const row = value as Record<string, unknown>;
+  return draftFromPartial(value as Record<string, unknown>);
+}
+
+function draftFromPartial(row: Record<string, unknown>): AccessDraft {
   const groundFloor = yesNoDraft(row.groundFloor);
   const parking = yesNoDraft(row.parking);
   const accessPoint = (["single_door", "double_door", "fire_exit"] as const).find((point) => point === row.accessPoint) ?? "";
-  const otherMode = row.otherMode === "none" || row.otherMode === "text" ? row.otherMode : "";
   return {
     groundFloor,
     floorLevel: groundFloor === "no" && row.floorLevel != null ? String(row.floorLevel) : "",
@@ -65,8 +66,7 @@ export function draftFromStored(value: unknown): AccessDraft {
     paid: parking === "yes" ? yesNoDraft(row.paid) : "",
     parkingNotes: parking === "yes" ? String(row.parkingNotes ?? "") : "",
     accessPoint,
-    otherMode,
-    otherText: otherMode === "text" ? String(row.otherText ?? "") : "",
+    kitBolted: yesNoDraft(row.kitBolted),
   };
 }
 
@@ -82,8 +82,7 @@ export function draftFromAccess(answers: AccessAnswers | null | undefined): Acce
     paid: answers.paid ?? "",
     parkingNotes: answers.parkingNotes,
     accessPoint: answers.accessPoint,
-    otherMode: answers.otherMode,
-    otherText: answers.otherText,
+    kitBolted: answers.kitBolted ?? "",
   };
 }
 
@@ -129,8 +128,7 @@ export function QuoteAccessFields({
       <input type="hidden" name="accessPaid" value={draft.parking === "yes" ? draft.paid : ""} />
       <input type="hidden" name="accessParkingNotes" value={draft.parking === "yes" ? draft.parkingNotes : ""} />
       <input type="hidden" name="accessPoint" value={draft.accessPoint} />
-      <input type="hidden" name="accessOtherMode" value={draft.otherMode} />
-      <input type="hidden" name="accessOther" value={draft.otherMode === "text" ? draft.otherText : ""} />
+      <input type="hidden" name="accessKitBolted" value={draft.kitBolted} />
       <div className="grid gap-3 md:grid-cols-2">
         <Choice
           label="Ground floor"
@@ -165,14 +163,14 @@ export function QuoteAccessFields({
       ) : null}
       {draft.parking === "yes" ? (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <Labelled label="Distance">
-            <input className={controlClass} value={draft.distance} onChange={(event) => patch({ distance: event.target.value })} />
+          <Labelled label="Parking distance (metres)">
+            <input className={controlClass} inputMode="decimal" value={draft.distance} onChange={(event) => patch({ distance: event.target.value })} />
           </Labelled>
           <Choice
-            label="Paid"
-            value={draft.paid}
+            label="Is parking free?"
+            value={draft.paid === "yes" ? "no" : draft.paid === "no" ? "yes" : ""}
             options={[["yes", "Yes"], ["no", "No"]]}
-            onChange={(paid) => patch({ paid: paid as AccessDraft["paid"] })}
+            onChange={(free) => patch({ paid: free === "yes" ? "no" : "yes" })}
           />
         </div>
       ) : null}
@@ -187,26 +185,12 @@ export function QuoteAccessFields({
         options={[["single_door", "Single door"], ["double_door", "Double door"], ["fire_exit", "Fire exit"]]}
         onChange={(accessPoint) => patch({ accessPoint: accessPoint as AccessDraft["accessPoint"] })}
       />
-      <div className="space-y-1.5">
-        <span className="block text-sm font-semibold">Other restrictions</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={draft.otherMode === "none"}
-            className={draft.otherMode === "none" ? choiceOn : choiceOff}
-            onClick={() => patch({ otherMode: draft.otherMode === "none" ? "" : "none", otherText: "" })}
-          >
-            None
-          </button>
-          {draft.otherMode !== "none" ? (
-            <input
-              className={`${controlClass} min-w-0 flex-1`}
-              value={draft.otherText}
-              onChange={(event) => patch({ otherMode: event.target.value.trim() ? "text" : "", otherText: event.target.value })}
-            />
-          ) : null}
-        </div>
-      </div>
+      <Choice
+        label="Does kit need bolting down?"
+        value={draft.kitBolted}
+        options={[["yes", "Yes"], ["no", "No"]]}
+        onChange={(kitBolted) => patch({ kitBolted: kitBolted as AccessDraft["kitBolted"] })}
+      />
       {showKit && kit.length > 0 ? (
         <p className="text-sm">
           <span className="font-semibold">Kit to bring.</span> {kit.join(", ")}
