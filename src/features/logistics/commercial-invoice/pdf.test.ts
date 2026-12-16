@@ -85,6 +85,22 @@ async function pagesOf(count: number) {
 }
 
 describe("commercial invoice PDF", () => {
+  it("embeds Noto Sans and the Jordan wordmark", async () => {
+    const bytes = await renderCommercialInvoicePdf(draftFor(1));
+    const raw = Buffer.from(bytes).toString("latin1");
+    expect(raw.startsWith("%PDF-")).toBe(true);
+    expect(raw.includes("/Subtype /Image")).toBe(true);
+    expect(raw.includes("/Width 1277") && raw.includes("/Height 436")).toBe(true);
+    expect(raw.includes("/Width 167")).toBe(true);
+    expect(raw.includes("/Width 265")).toBe(true);
+    expect(raw.includes("/Width 170")).toBe(true);
+    const text = await extractText(bytes, { mergePages: true });
+    const joined = Array.isArray(text.text) ? text.text.join("\n") : text.text;
+    expect(joined).toMatch(/Αθήνα/);
+    expect(joined).toMatch(/Ελληνικά/);
+    expect(joined).toMatch(/Jordan Fitness/);
+  });
+
   it("prints the Cin7 shipping note even when the form sends a blank", async () => {
     const source = orders(1);
     source[0]!.specialInstructions = "Tail lift required";

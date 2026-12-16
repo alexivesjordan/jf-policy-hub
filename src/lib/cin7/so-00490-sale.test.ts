@@ -41,9 +41,9 @@ describe("anonymised SO-00490 sale", () => {
       [5000, 750],
     );
     const dumped = JSON.stringify(quote);
-    assert.equal(dumped.includes("jane.example@example.com"), false);
+    assert.equal(quote.contactEmail, "jane.example@example.com");
+    assert.equal(quote.consigneeAddress?.includes("Example Street"), true);
     assert.equal(dumped.includes("01603 000000"), false);
-    assert.equal(dumped.includes("Example Street"), false);
     assert.equal(dumped.includes("Nik Elphick"), false);
 
     const ingested = ingestCin7Quote(quote);

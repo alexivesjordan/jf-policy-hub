@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { requireLogisticsApi } from "@/features/logistics/commercial-invoice/access";
+import { csvAttachment } from "@/lib/download-response";
 import { PACKAGE_CSV_HEADER, packagesToCsv, type PackageCsvRow } from "@/lib/packing/csv";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,13 +26,7 @@ export async function GET(request: Request) {
     if (page.length < 1000) break;
   }
   const csv = rows.length ? packagesToCsv(rows) : `${PACKAGE_CSV_HEADER.join(",")}\n`;
-  return new Response(csv, {
-    headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": "attachment; filename=\"packaging.csv\"",
-      "cache-control": "no-store",
-    },
-  });
+  return csvAttachment(csv, "packaging.csv", "no-store");
 }
 
 function csvRow(row: Record<string, unknown>): PackageCsvRow {

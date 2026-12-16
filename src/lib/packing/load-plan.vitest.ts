@@ -150,7 +150,11 @@ describe("container load plan", () => {
     expect(collectLoadLines(saved.pieces).lines).toEqual(lines);
     expect(reopenPlan(saved.summary)).toEqual(plan);
     expect(planLoad(lines, container, label)).toEqual(plan);
-    expect(loadPlanCsv(plan).split("\n")[0]).toBe("container,load_order,sku,name,from_back_cm,from_left_cm,from_floor_cm,length_cm,width_cm,height_cm,kg");
+    const csv = loadPlanCsv(plan);
+    expect(csv.split("\n")[0]).toBe("container,load_order,sku,name,from_back_cm,from_left_cm,from_floor_cm,length_cm,width_cm,height_cm,kg");
+    expect(csv.charCodeAt(0)).not.toBe(0x1f);
+    expect(csv).toContain("RACK");
+    expect(csv.endsWith("\n")).toBe(true);
   });
 
   it("turns catalogue packages into one line per box", () => {

@@ -24,7 +24,8 @@ export function EquipmentTab({ item, canEdit }: { item: OpportunityDetail; canEd
 export function ResearchTab({ item, canEdit }: { item: OpportunityDetail; canEdit: boolean }) {
   const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const stale = !item.lastVerifiedAt || Date.now() - Date.parse(item.lastVerifiedAt) > 30 * 86_400_000;
+  const [checkedAt] = useState(() => Date.now());
+  const stale = !item.lastVerifiedAt || checkedAt - Date.parse(item.lastVerifiedAt) > 30 * 86_400_000;
   return (
     <div className="space-y-4">
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5">
