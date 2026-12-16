@@ -213,6 +213,33 @@ describe("customer email ladder", () => {
   });
 });
 
+describe("Cin7 customer name", () => {
+  it("keeps a trailing apostrophe that Cin7 stored on the customer", async () => {
+    const quote = await readCin7Sale(saleId, async (pathName) => {
+      if (pathName === "sale") {
+        return {
+          ID: saleId,
+          Customer: "Holohan Fitness ULC'",
+          CustomerID: customerId,
+          BillingAddress: { Line1: "Unit 1", City: "Maynooth", Country: "Ireland" },
+          ShippingAddress: { Line1: "Anytime Fitness", City: "Maynooth", Country: "Ireland" },
+          Order: {
+            SaleOrderNumber: "SO-00435",
+            Lines: [{ SKU: "JF-1", Name: "Gym bench", Quantity: 1, Price: 10, Tax: 0, Total: 10 }],
+            TotalBeforeTax: 10,
+            Tax: 0,
+            Total: 10,
+          },
+        };
+      }
+      if (pathName === "customer") return { CustomerList: [{ ID: customerId, Name: "Holohan Fitness ULC'", Addresses: [] }] };
+      if (pathName === "product") return { Products: [] };
+      throw new Error(pathName);
+    });
+    expect(quote?.customerName).toBe("Holohan Fitness ULC'");
+  });
+});
+
 describe("elite cardio migration", () => {
   it("does not overwrite a confirmed effort row", () => {
     const sql = readFileSync(path.join(process.cwd(), "supabase/migrations/20261121090100_elite_cardio_hq.sql"), "utf8");

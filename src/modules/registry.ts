@@ -137,6 +137,7 @@ export const pulseModules: PulseModule[] = [
           { href: "/logistics/commercial-invoices/search", label: "Search Commercial Invoices" },
         ],
       },
+      { href: "/logistics/customer-details", label: "Customer details" },
       { href: "/logistics/pack-estimate", label: "Pack estimate" },
       { href: "/logistics/load-plan", label: "Load plan" },
       { href: "/logistics/packaging", label: "Packaging" },

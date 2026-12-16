@@ -2,7 +2,8 @@ import { z } from "zod";
 import { requireLogisticsApi } from "@/features/logistics/commercial-invoice/access";
 import { clientError, stillAQuoteMessage } from "@/features/logistics/commercial-invoice/errors";
 import { readSalesSkippingProducts, withLocalCustoms } from "@/features/logistics/commercial-invoice/load-sales";
-import { buyerTaxFromHistory, customsFromRpc, ordersFromCin7 } from "@/features/logistics/commercial-invoice/prepare";
+import { customsFromRpc, ordersFromCin7 } from "@/features/logistics/commercial-invoice/prepare";
+import { autofillBuyerTax, soleCustomer, type TradeDb } from "@/features/logistics/commercial-invoice/trade-details";
 import { orderNotFoundMessage, parseOrderNumberInputs, type OrderNumberInput } from "@/features/logistics/commercial-invoice/rules";
 import { connectedCin7Get } from "@/lib/cin7/client";
 import type { Cin7Quote } from "@/lib/cin7/types";
@@ -53,20 +54,35 @@ export async function POST(request: Request) {
   const customsRows = customsFromRpc(customs.data);
   const orders = ordersFromCin7(quotes, customsRows, []);
   const customerName = orders[0]?.buyer.name ?? "";
-  if (customerName) {
+  if (customerName && orders[0]) {
     const history = await supabase.schema("logistics").from("commercial_invoices")
       .select("buyer")
       .eq("status", "issued")
       .filter("buyer->>name", "eq", customerName)
       .order("issued_at", { ascending: false })
       .limit(5);
-    if (!history.error && Array.isArray(history.data)) {
-      const remembered = buyerTaxFromHistory(customerName, orders[0]?.buyer.vat ?? "", history.data.map((row) => {
+    const customer = soleCustomer(quotes);
+    const saved = customer
+      ? await (supabase as unknown as TradeDb).schema("logistics").from("customer_trade_details")
+        .select("vat_number, eori_number")
+        .eq("cin7_customer_id", customer.id)
+        .maybeSingle()
+      : null;
+    const prior = !history.error && Array.isArray(history.data)
+      ? history.data.map((row) => {
         const buyer = row.buyer as { name?: string; vat?: string; eori?: string } | null;
         return { name: buyer?.name, vat: buyer?.vat, eori: buyer?.eori };
-      }));
-      if (orders[0]) orders[0].buyer = { ...orders[0].buyer, vat: remembered.vat, eori: remembered.eori };
-    }
+      })
+      : [];
+    const remembered = autofillBuyerTax({
+      customerName,
+      cin7Vat: orders[0].buyer.vat,
+      saved: saved && !saved.error && saved.data
+        ? { vat: saved.data.vat_number, eori: saved.data.eori_number }
+        : null,
+      history: prior,
+    });
+    orders[0].buyer = { ...orders[0].buyer, vat: remembered.vat, eori: remembered.eori };
   }
   return Response.json({ orders }, { headers: { "Cache-Control": "no-store" } });
 }

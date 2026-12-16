@@ -8,6 +8,7 @@ import { storeInvoicePdf, type StoredInvoice } from "@/features/logistics/commer
 import { inspectPallets } from "@/features/logistics/commercial-invoice/pallets";
 import { parseOrderNumbers, validateCommercialInvoice, type InvoiceDraft } from "@/features/logistics/commercial-invoice/rules";
 import { matchCustomsStatement, prepareCustomsStatement, rulesFromRows } from "@/features/logistics/commercial-invoice/statements";
+import { saveBuyerTrade } from "@/features/logistics/commercial-invoice/trade-details";
 import type { Profile } from "@/lib/types";
 import { connectedCin7Get } from "@/lib/cin7/client";
 import type { Cin7Quote } from "@/lib/cin7/types";
@@ -177,6 +178,7 @@ export async function POST(request: Request) {
     return Response.json({ error: clientError(issued.error?.message, "That invoice could not be saved.") }, { status: 422 });
   }
   const saved = storedFromRpc(issued.data as StoredInvoice & { pdfPath?: string | null; pdfFilename?: string | null; issuedBy: string });
+  await saveBuyerTrade(supabase, loaded, { vat: draft.buyer.vat, eori: draft.buyer.eori });
   try {
     const filename = await storeInvoicePdf(saved);
     return Response.json({ id: saved.id, number: saved.number, filename }, { headers: { "Cache-Control": "no-store" } });

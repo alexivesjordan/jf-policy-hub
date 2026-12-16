@@ -426,6 +426,14 @@ const FIXTURE_PACKING_SETTINGS: Record<string, unknown>[] = [
 ];
 const fixturePackEstimates: Record<string, unknown>[] = ((globalThis as { __jfFixturePackEstimates?: Record<string, unknown>[] }).__jfFixturePackEstimates ??= []);
 const fixtureLoadPlans: Record<string, unknown>[] = ((globalThis as { __jfFixtureLoadPlans?: Record<string, unknown>[] }).__jfFixtureLoadPlans ??= []);
+const fixtureCustomerTradeDetails: Record<string, unknown>[] = ((globalThis as { __jfFixtureCustomerTrade?: Record<string, unknown>[] }).__jfFixtureCustomerTrade ??= [
+  {
+    cin7_customer_id: "22222222-2222-4222-8222-222222222222",
+    customer_name: "Holohan Fitness ULC",
+    vat_number: "IE3638889AH",
+    eori_number: "IE3638889AH001",
+  },
+]);
 
 const FIXTURE_SKU_PACKAGES: Record<string, unknown>[] = [
   { id: 1, sku: "JF-RACK", product_name: "Rig upright", cin7_category: "Rigs", package_no: 1, length_cm: 110, width_cm: 40, height_cm: 25, gross_weight_kg: 48, stackable: true, max_stack: 3, can_be_on_side: false, ships_on_pallet_only: false },
@@ -650,6 +658,92 @@ function tables(): Record<string, Record<string, unknown>[]> {
     radar_outreach_drafts: fixtureRadarDrafts,
     radar_team_members: fixtureRadarTeam,
     radar_tasks: fixtureRadarTasks,
+    customer_trade_details: fixtureCustomerTradeDetails,
+    commercial_invoices: [fixtureCommercialInvoice()],
+  };
+}
+
+function fixtureCommercialInvoice() {
+  return {
+    id: "c1000000-0000-4000-8000-000000000057",
+    status: "issued",
+    cin7_orders: [{ number: "SO-00435" }],
+    document: {
+      reference: "CI-2026-0057",
+      issueDate: "2026-12-16",
+      currency: "EUR",
+      orders: ["SO-00435"],
+      seller: { name: "Jordan Fitness Ltd", address: "King's Lynn", vat: "GB385438070", eori: "GB385438070001" },
+      buyer: {
+        name: "Holohan Fitness ULC",
+        address: "Unit 1, M4 Business Park, Maynooth, Co. Kildare, W23 KX80, Ireland",
+        vat: "IE3638889AH",
+        eori: "IE3638889AH001",
+      },
+      consignee: {
+        name: "Anytime Fitness Maynooth",
+        address: "Anytime Fitness, Maynooth, Co. Kildare, Ireland",
+        vat: "",
+        eori: "",
+      },
+      importer: { name: "", address: "", vat: "", eori: "" },
+      frenchVatNumber: "",
+      frenchFiscalRepresentativeVat: "",
+      ddpModel: "not_applicable",
+      carrier: "Other",
+      entryCountry: "",
+      clearanceCountry: "",
+      destinationCountry: "IE",
+      incoterm: "DDP",
+      namedPlace: "Maynooth, Ireland",
+      deliveryCity: "Maynooth",
+      procedure: "unconfirmed",
+      approvedStatement: "",
+      statementApprovedBy: "",
+      reasonForExport: "Sale of goods",
+      packages: 1,
+      packageType: "Pallet",
+      netWeightKg: 12,
+      grossWeightKg: 14,
+      freightValue: 0,
+      insuranceValue: 0,
+      otherChargesValue: 0,
+      shipmentRef: "",
+      signatory: "Jordan Fitness Ltd",
+      notes: "",
+      physicalShipmentConfirmed: true,
+      lines: [{
+        id: "line-1",
+        orderNumber: "SO-00435",
+        sku: "JF-1",
+        productName: "Gym bench",
+        orderedQuantity: 1,
+        shippedQuantity: 1,
+        unitNetValue: 10,
+        lineNetPence: 1000,
+        hsCode: "9506919000",
+        originCountry: "CN",
+        unitWeightKg: 12,
+      }],
+      shipment: {
+        fao: "",
+        courier: "",
+        despatchDate: "2026-12-16",
+        deliveryAddress: "Anytime Fitness, Maynooth, Co. Kildare, Ireland",
+        contactName: "",
+        contactEmail: "",
+        specialInstructions: "",
+        parcels: 0,
+        pallets: 1,
+        palletLines: [{ lengthCm: 120, widthCm: 80, depthCm: 100, weightKg: 14, kind: "pallet" }],
+        deliveryPence: 0,
+        surchargePence: 0,
+        vatPence: 0,
+        customsStatementId: "matched",
+        customsStatementText: "",
+        issuedAt: "2026-12-16T09:00:00.000Z",
+      },
+    },
   };
 }
 
@@ -1805,7 +1899,7 @@ class FixtureQuery implements PromiseLike<{ data: unknown; error: null; count: n
       this.pending = values ?? {};
       return this;
     }
-    if (values && ["sku_packages", "packing_settings", "pack_estimates"].includes(this.table)) {
+    if (values && ["sku_packages", "packing_settings", "pack_estimates", "customer_trade_details"].includes(this.table)) {
       for (const row of this.matched()) Object.assign(row, values);
       return this;
     }
