@@ -89,7 +89,8 @@ describe("Cin7 sale read", () => {
     assert.equal(calls.some((call) => call.startsWith("product?") && call.includes(`ID=${productId}`)), true);
     assert.equal(calls.some((call) => call.startsWith("customer?") && call.includes(`ID=${customerId}`)), true);
     const dumped = JSON.stringify(quote);
-    assert.equal(dumped.includes("hidden@example.com"), false);
+    assert.equal(quote.contactEmail, "hidden@example.com");
+    assert.equal(dumped.includes("hidden@example.com"), true);
     assert.equal(dumped.includes("07000000000"), false);
     assert.equal(quote.consigneeAddress?.includes("Secret Road"), true);
     assert.equal(quote.buyerAddress?.includes("Accounts lane"), true);

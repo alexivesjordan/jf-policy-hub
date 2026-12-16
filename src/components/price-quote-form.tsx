@@ -59,8 +59,15 @@ export function PriceQuoteForm({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [sitePostcode, setSitePostcode] = useState("");
   const [postcodeTouched, setPostcodeTouched] = useState(false);
-  const [pendingMode, setPendingMode] = useState<"jordan" | "subcontractor" | null>(null);
   const [failureHidden, setFailureHidden] = useState(false);
+  const [pendingMode, setPendingMode] = useState<"jordan" | "subcontractor" | null>(null);
+  const [trackedSold, setTrackedSold] = useState(sold);
+  if (sold !== trackedSold) {
+    setTrackedSold(sold);
+    setFailureHidden(false);
+    setPostcodeTouched(false);
+    if (sold?.postcodeEditable || sold?.needsPostcode) setSitePostcode(sold.postcode || sold.quote?.postcode || "");
+  }
   const formRef = useRef<HTMLFormElement>(null);
   const filledFor = useRef(initialOrder.trim());
   const createdFor = useRef<string | null>(null);
@@ -80,12 +87,6 @@ export function PriceQuoteForm({
     transfer.items.add(pdfFile);
     input.files = transfer.files;
   }, [pdfFile, sold]);
-
-  useEffect(() => {
-    setFailureHidden(false);
-    setPostcodeTouched(false);
-    if (sold?.postcodeEditable || sold?.needsPostcode) setSitePostcode(sold.postcode || sold.quote?.postcode || "");
-  }, [sold]);
 
   const toastedSale = useRef<string | null>(null);
   useEffect(() => {

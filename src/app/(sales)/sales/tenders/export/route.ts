@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { requireRadarUser } from "@/features/radar/access";
+import { csvAttachment } from "@/lib/download-response";
 import { tendersToCsv } from "@/features/tenders/csv";
 import { parseTenderFilters } from "@/features/tenders/filters";
 import { dateLabel, moneyLabel } from "@/features/tenders/format";
@@ -26,11 +27,5 @@ export async function GET(request: Request) {
     source: SOURCE_LABEL[row.sourceKind],
     outcome: row.outcomeNotes ?? "",
   })));
-  return new Response(csv, {
-    headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": "attachment; filename=\"tenders.csv\"",
-      "cache-control": "no-store",
-    },
-  });
+  return csvAttachment(csv, "tenders.csv", "no-store");
 }

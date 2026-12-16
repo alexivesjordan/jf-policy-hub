@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { csvAttachment } from "@/lib/download-response";
 import { pulseSession, requireOpsOwner } from "@/lib/pulse/session";
 
 export async function GET(request: Request) {
@@ -26,12 +27,7 @@ export async function GET(request: Request) {
   for (const row of rows) {
     lines.push(header.map((key) => csvCell(row[key])).join(","));
   }
-  return new Response(lines.join("\n"), {
-    headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": "attachment; filename=\"sku-effort.csv\"",
-    },
-  });
+  return csvAttachment(lines.join("\n"), "sku-effort.csv");
 }
 
 function csvCell(value: unknown) {

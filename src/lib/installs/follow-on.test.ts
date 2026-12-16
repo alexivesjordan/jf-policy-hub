@@ -170,7 +170,7 @@ describe("install follow-on", () => {
         attachments: [{ filename: "note.txt", contentBase64: "aGVsbG8=" }],
       },
       {
-        env: { RESEND_API_KEY: "re_test", EMAIL_REDIRECT_TO: "qa@jordanfitness.com" },
+        env: { RESEND_API_KEY: "re_test", EMAIL_REDIRECT_TO: "qa@jordanfitness.com", EMAIL_ALLOWLIST: "qa@jordanfitness.com" },
         fetch: async (_url, init) => {
           deliveredTo = JSON.parse(String(init?.body)).to[0];
           return new Response(JSON.stringify({ id: "email_1" }), { status: 200 });

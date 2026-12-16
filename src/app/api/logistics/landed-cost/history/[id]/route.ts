@@ -4,6 +4,7 @@ import { readHistory } from "@/features/logistics/landed-cost/store";
 import type { QuoteView } from "@/features/logistics/landed-cost/quote";
 import type { ShipmentQuote } from "@/features/logistics/landed-cost/shipment";
 import { quoteCsv, shipmentCsv } from "@/features/logistics/landed-cost/csv";
+import { csvAttachment } from "@/lib/download-response";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,7 @@ export async function GET(request: Request, { params }: Params) {
     const heading = saved.document_number ? String(saved.document_number) : "Landed cost";
     if (format === "csv") {
       const body = saved.mode === "shipment" ? shipmentCsv(saved.result as ShipmentQuote) : quoteCsv(saved.result as QuoteView);
-      return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="landed-cost-${id}.csv"`, "Cache-Control": "no-store" } });
+      return csvAttachment(body, `landed-cost-${id}.csv`, "no-store");
     }
     if (format === "pdf") {
       const bytes = saved.mode === "shipment" ? await shipmentPdf(saved.result as ShipmentQuote, heading) : await quotePdf(saved.result as QuoteView, heading);

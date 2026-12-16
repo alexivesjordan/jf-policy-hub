@@ -1,10 +1,10 @@
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { originSummary } from "./origin";
 import { dimensionCounts, dimensionLabel, dimensionSummary, palletGrossKg } from "./pallets";
-import { COMMERCIAL_INVOICE_MARKS, COMMERCIAL_INVOICE_SELLER, resolveCustomsStatement } from "./seller";
+import { COMMERCIAL_INVOICE_SELLER, resolveCustomsStatement } from "./seller";
 import {
   chargedLinePence, countryName, lineWeightKg, normaliseHsCode, shippedLines, validateCommercialInvoice,
   type GoodsLine, type InvoiceDraft, type InvoiceShipment,
@@ -516,11 +516,9 @@ function roundBox(page: PDFPage, x: number, top: number, w: number, h: number) {
   page.drawSvgPath(path, { x, y: top, borderColor: line, borderWidth: 0.6 });
 }
 
-async function optionalImage(pdf: PDFDocument, file: string) {
+async function embedPng(pdf: PDFDocument, load: () => Promise<Buffer>) {
   try {
-    await access(path.join(process.cwd(), file));
-    const bytes = await readFile(path.join(process.cwd(), file));
-    return file.endsWith(".png") ? pdf.embedPng(bytes) : pdf.embedJpg(bytes);
+    return await pdf.embedPng(await load());
   } catch {
     return null;
   }
@@ -534,13 +532,12 @@ export async function renderCommercialInvoicePdf(draft: InvoiceDraft): Promise<U
   const preview = draft.reference === "PREVIEW";
   pdf.setTitle((preview ? "Preview " : "") + "Commercial Invoice " + draft.reference);
   pdf.setAuthor(COMMERCIAL_INVOICE_SELLER.name);
-  const fontDir = path.join(process.cwd(), "src/features/logistics/commercial-invoice/fonts");
-  const regular = await pdf.embedFont(await readFile(path.join(fontDir, "NotoSans-Regular.ttf")), { subset: true });
-  const bold = await pdf.embedFont(await readFile(path.join(fontDir, "NotoSans-Bold.ttf")), { subset: true });
+  const regular = await pdf.embedFont(await readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/fonts/NotoSans-Regular.ttf")), { subset: true });
+  const bold = await pdf.embedFont(await readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/fonts/NotoSans-Bold.ttf")), { subset: true });
   const logo = await pdf.embedPng(await readFile(path.join(process.cwd(), "public/brand/jordan-wordmark.png")));
-  const signature = await optionalImage(pdf, COMMERCIAL_INVOICE_MARKS.signatureFile);
-  const printedName = await optionalImage(pdf, COMMERCIAL_INVOICE_MARKS.printedNameFile);
-  const stamp = await optionalImage(pdf, COMMERCIAL_INVOICE_MARKS.stampFile);
+  const signature = await embedPng(pdf, () => readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/assets/signature.png")));
+  const printedName = await embedPng(pdf, () => readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/assets/printed-name.png")));
+  const stamp = await embedPng(pdf, () => readFile(path.join(process.cwd(), "src/features/logistics/commercial-invoice/assets/stamp.png")));
   const plan = planCommercialInvoice(draft, regular);
   const rows = measure(shippedLines(draft), regular);
   const shipment = shipmentOf(draft);
