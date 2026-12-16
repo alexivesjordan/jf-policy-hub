@@ -176,18 +176,41 @@ const HEADER_BLOCK = 8 + 2 * 8 + 4;
 /** Footer text plus a gap, so the last item-price line stays clear of it. */
 const ROW_BOTTOM = FOOTER + 12;
 
+function addressParts(address: string | null | undefined) {
+  return (address ?? "").split(/\n|, /).map((part) => part.trim()).filter(Boolean);
+}
+
+function taxLines(vat: string | null | undefined, eori: string | null | undefined) {
+  const vatText = vat?.trim() ?? "";
+  const eoriText = eori?.trim() ?? "";
+  return [
+    vatText ? "VAT No: " + vatText : "",
+    eoriText ? "EORI No: " + eoriText : "",
+  ].filter(Boolean);
+}
+
+/** Customer block. VAT and EORI stay on the block whenever they are filled in. */
+export function customerBlockLines(buyer: { name: string; address: string; vat: string; eori: string }) {
+  return [buyer.name, ...addressParts(buyer.address), ...taxLines(buyer.vat, buyer.eori)].filter(Boolean);
+}
+
+/** Delivery block. Consignee VAT and EORI print only when that party has them. */
+export function deliveryBlockLines(
+  shipment: { fao?: string | null; deliveryAddress?: string | null },
+  consignee: { vat?: string | null; eori?: string | null },
+) {
+  const fao = shipment.fao?.trim() ?? "";
+  return [
+    fao ? "FAO " + fao : "",
+    ...addressParts(shipment.deliveryAddress),
+    ...taxLines(consignee.vat, consignee.eori),
+  ].filter(Boolean);
+}
+
 function addressBoxHeight(draft: InvoiceDraft) {
   const shipment = shipmentOf(draft);
-  const customer = [
-    draft.buyer.name,
-    ...draft.buyer.address.split(/\n|, /).map((part) => part.trim()).filter(Boolean),
-    draft.buyer.vat ? "vat" : "",
-    draft.buyer.eori ? "eori" : "",
-  ].filter(Boolean).length;
-  const delivery = [
-    shipment.fao ? "fao" : "",
-    ...shipment.deliveryAddress.split(/\n|, /).map((part) => part.trim()).filter(Boolean),
-  ].filter(Boolean).length;
+  const customer = customerBlockLines(draft.buyer).length;
+  const delivery = deliveryBlockLines(shipment, draft.consignee).length;
   return Math.max(118, 30 + Math.max(customer, delivery) * 10);
 }
 
@@ -628,16 +651,8 @@ export async function renderCommercialInvoicePdf(draft: InvoiceDraft): Promise<U
     const gap = 8;
     const rightW = 176;
     const leftW = (CONTENT_W - rightW - gap * 2) / 2;
-    const customer = [
-      draft.buyer.name,
-      ...draft.buyer.address.split(/\n|, /).map((part) => part.trim()).filter(Boolean),
-      draft.buyer.vat ? "VAT No: " + draft.buyer.vat : "",
-      draft.buyer.eori ? "EORI No: " + draft.buyer.eori : "",
-    ].filter(Boolean);
-    const delivery = [
-      shipment.fao ? "FAO " + shipment.fao : "",
-      ...shipment.deliveryAddress.split(/\n|, /).map((part) => part.trim()).filter(Boolean),
-    ].filter(Boolean);
+    const customer = customerBlockLines(draft.buyer);
+    const delivery = deliveryBlockLines(shipment, draft.consignee);
     const invoiceBand = 26;
     const boxH = Math.max(118, 30 + Math.max(customer.length, delivery.length) * 10);
     const boxes: [number, number, string, string[]][] = [
@@ -647,7 +662,7 @@ export async function renderCommercialInvoicePdf(draft: InvoiceDraft): Promise<U
     for (const [x, w, title, body] of boxes) {
       roundBox(page, x, boxTop, w, boxH);
       text(page, title, x + 8, boxTop - 16, 8, bold);
-      body.slice(0, 8).forEach((part, index) => text(page, part, x + 8, boxTop - 30 - index * 10, 7.5, regular, ink, w - 16));
+      body.forEach((part, index) => text(page, part, x + 8, boxTop - 30 - index * 10, 7.5, regular, ink, w - 16));
     }
     const rx = A4[0] - MARGIN - rightW;
     roundBox(page, rx, boxTop, rightW, boxH);

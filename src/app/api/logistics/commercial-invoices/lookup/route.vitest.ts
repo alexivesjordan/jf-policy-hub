@@ -12,8 +12,11 @@ const fixture = vi.hoisted(() => ({
   country: "Latvia",
   withAddress: true,
   quote: false,
+  taxNumber: "",
   customs: [] as unknown[],
   calls: [] as string[],
+  trade: null as { vat_number: string | null; eori_number: string | null } | null,
+  history: [] as { buyer: { name?: string; vat?: string; eori?: string } }[],
 }));
 
 const latviaGet: Cin7Getter = async (path, query) => {
@@ -51,7 +54,7 @@ const latviaGet: Cin7Getter = async (path, query) => {
     };
   }
   if (path === "product") return { Products: [{ ID: productId, SKU: "JF-EX1", Name: "Gym bench" }] };
-  if (path === "customer") return { CustomerList: [{ ID: customerId, Name: "Wynn Ltd", Addresses: [] }] };
+  if (path === "customer") return { CustomerList: [{ ID: customerId, Name: "Wynn Ltd", TaxNumber: fixture.taxNumber, Addresses: [] }] };
   throw new Error("unexpected " + path);
 };
 
@@ -68,17 +71,28 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     rpc: async () => ({ data: fixture.customs, error: null }),
     schema: () => ({
-      from: () => ({
-        select: () => ({
-          eq: () => ({
-            filter: () => ({
-              order: () => ({
-                limit: async () => ({ data: [], error: null }),
+      from: (table: string) => {
+        if (table === "customer_trade_details") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: fixture.trade, error: null }),
+              }),
+            }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              filter: () => ({
+                order: () => ({
+                  limit: async () => ({ data: fixture.history, error: null }),
+                }),
               }),
             }),
           }),
-        }),
-      }),
+        };
+      },
     }),
   }),
 }));
@@ -98,6 +112,9 @@ describe("commercial invoice Cin7 lookup", () => {
     fixture.quote = false;
     fixture.customs = [];
     fixture.calls = [];
+    fixture.taxNumber = "";
+    fixture.trade = null;
+    fixture.history = [];
   });
 
   it("returns 200 with destination country LV for 00871 and SO-00871", async () => {
@@ -137,6 +154,24 @@ describe("commercial invoice Cin7 lookup", () => {
     const body = await response.json() as { orders: InvoiceOrder[] };
     expect(body.orders[0]?.lines[0]).toMatchObject({ hsCode: "9506919000", originCountry: "ES", unitWeightKg: 12 });
     expect(fixture.calls.includes("product")).toBe(false);
+  });
+
+  it("fills VAT and EORI from the saved customer, ahead of Cin7 and an older invoice", async () => {
+    fixture.taxNumber = "IE-CIN7";
+    fixture.trade = { vat_number: "IE3638889AH", eori_number: "IE3638889AH" };
+    fixture.history = [{ buyer: { name: "Wynn Ltd", vat: "IE-OLD", eori: "IE-OLD-EORI" } }];
+    const response = await lookup("SO-00871");
+    expect(response.status).toBe(200);
+    const body = await response.json() as { orders: InvoiceOrder[] };
+    expect(body.orders[0]?.buyer).toMatchObject({ vat: "IE3638889AH", eori: "IE3638889AH" });
+  });
+
+  it("uses the last issued invoice when nothing is saved for that customer", async () => {
+    fixture.history = [{ buyer: { name: "Wynn Ltd", vat: "IE-OLD", eori: "IE-OLD-EORI" } }];
+    const response = await lookup("SO-00871");
+    expect(response.status).toBe(200);
+    const body = await response.json() as { orders: InvoiceOrder[] };
+    expect(body.orders[0]?.buyer).toMatchObject({ vat: "IE-OLD", eori: "IE-OLD-EORI" });
   });
 
   it("says when Cin7 has no destination country", async () => {

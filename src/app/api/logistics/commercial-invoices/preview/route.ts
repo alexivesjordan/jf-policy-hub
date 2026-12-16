@@ -8,6 +8,7 @@ import { previewBodySchema, schemaIssuePaths } from "@/features/logistics/commer
 import { inspectPallets } from "@/features/logistics/commercial-invoice/pallets";
 import { parseOrderNumbers, validateCommercialInvoice } from "@/features/logistics/commercial-invoice/rules";
 import { matchCustomsStatement, prepareCustomsStatement, rulesFromRows } from "@/features/logistics/commercial-invoice/statements";
+import { saveBuyerTrade } from "@/features/logistics/commercial-invoice/trade-details";
 import { connectedCin7Get } from "@/lib/cin7/client";
 import type { Cin7Getter } from "@/lib/cin7/read-sale";
 import { createClient } from "@/lib/supabase/server";
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     const errors = validateCommercialInvoice(draft);
     if (errors.length) return Response.json({ error: "Invoice requires review.", details: errors }, { status: 422 });
     const bytes = await renderCommercialInvoicePdf(draft);
+    await saveBuyerTrade(supabase, loaded, { vat: draft.buyer.vat, eori: draft.buyer.eori });
     const filename = commercialInvoiceFileName({ buyer: draft.buyer.name, number: "PREVIEW", incoterm: draft.incoterm });
     return new Response(Buffer.from(bytes), {
       headers: {

@@ -7,7 +7,7 @@ import { extractText } from "unpdf";
 import { DDP_FISCAL_STATEMENTS } from "./ddp-statements";
 import { applyBuyerVat } from "./statements";
 import { applyShipment, draftFromOrders } from "./prepare";
-import { commercialInvoicePageRoom, commercialInvoiceTrio, planCommercialInvoice, renderCommercialInvoicePdf, type InvoicePageRole } from "./pdf";
+import { commercialInvoicePageRoom, commercialInvoiceTrio, customerBlockLines, deliveryBlockLines, planCommercialInvoice, renderCommercialInvoicePdf, type InvoicePageRole } from "./pdf";
 import type { InvoiceOrder } from "./rules";
 
 function orders(count: number): InvoiceOrder[] {
@@ -587,6 +587,31 @@ describe("commercial invoice PDF", () => {
     expect(new Set(wrapped.map((box) => box.h)).size).toBe(1);
     expect(wrapped[0]!.x).toBe(short[0]!.x);
     expect(wrapped[2]!.x + wrapped[2]!.w).toBeCloseTo(short[2]!.x + short[2]!.w);
+  });
+
+  it("prints customer and consignee VAT and EORI when the address is longer than the old eight-line cap", async () => {
+    const draft = draftFor(1);
+    const address = "Holohan Fitness ULC, Unit 1, M4 Business Park, Maynooth, Co. Kildare, W23 KX80, Ireland, Building 2, Floor 3, Bay 4";
+    draft.buyer = { ...draft.buyer, name: "Holohan Fitness ULC", address, vat: "IE3638889AH", eori: "IE3638889AH001" };
+    draft.consignee = { ...draft.consignee, vat: "IE9999999X", eori: "IE9999999X001" };
+    draft.shipment = { ...draft.shipment!, deliveryAddress: address, fao: "Reception" };
+    expect(customerBlockLines(draft.buyer).slice(-2)).toEqual(["VAT No: IE3638889AH", "EORI No: IE3638889AH001"]);
+    expect(customerBlockLines(draft.buyer).length).toBeGreaterThan(8);
+    expect(deliveryBlockLines(draft.shipment!, draft.consignee).slice(-2)).toEqual(["VAT No: IE9999999X", "EORI No: IE9999999X001"]);
+    const extracted = await extractText(await renderCommercialInvoicePdf(draft), { mergePages: true });
+    const text = Array.isArray(extracted.text) ? extracted.text.join("\n") : extracted.text;
+    expect(text).toMatch(/VAT No: IE3638889AH/);
+    expect(text).toMatch(/EORI No: IE3638889AH001/);
+    expect(text).toMatch(/VAT No: IE9999999X/);
+    expect(text).toMatch(/EORI No: IE9999999X001/);
+    const blank = draftFor(1);
+    blank.buyer = { ...blank.buyer, vat: "", eori: "" };
+    blank.consignee = { ...blank.consignee, vat: "  ", eori: "" };
+    const blankLines = customerBlockLines(blank.buyer).concat(deliveryBlockLines(blank.shipment!, blank.consignee));
+    expect(blankLines.join("\n")).not.toMatch(/VAT No:|EORI No:/);
+    const blankPdf = await extractText(await renderCommercialInvoicePdf(blank), { mergePages: true });
+    const blankText = Array.isArray(blankPdf.text) ? blankPdf.text.join("\n") : blankPdf.text;
+    expect(blankText).not.toMatch(/VAT No:|EORI No:/);
   });
 });
 
