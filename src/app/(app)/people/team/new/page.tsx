@@ -24,7 +24,7 @@ async function NewJoiner() {
   if (home.checklistScope === "mfa") {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Jordan Pulse" title="Add a joiner" />
+        <PageHeader eyebrow="Pulse People" title="Add a joiner" />
         <p className="text-sm font-semibold">Turn on two-step sign-in to open this.</p>
       </div>
     );
@@ -32,7 +32,7 @@ async function NewJoiner() {
   if (home.checklistScope !== "all") {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Jordan Pulse" title="Add a joiner" />
+        <PageHeader eyebrow="Pulse People" title="Add a joiner" />
         <p className="text-sm font-semibold">You cannot add a joiner.</p>
       </div>
     );
@@ -40,8 +40,10 @@ async function NewJoiner() {
   const [managers, canAddEngineer] = await Promise.all([loadManagerOptions(), loadCanAddEngineer()]);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Jordan Pulse" title="Add a joiner" />
-      <JoinerForm managers={managers} canAddEngineer={canAddEngineer} startDate={londonToday()} />
+      <PageHeader eyebrow="Pulse People" title="Add a joiner" />
+      <section className="rounded-3xl border border-line bg-card p-5">
+        <JoinerForm managers={managers} canAddEngineer={canAddEngineer} startDate={londonToday()} />
+      </section>
     </div>
   );
 }

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { PageHeader } from "@/components/pulse/page-header";
-import { EmptyState, PageSkeleton } from "@/components/pulse/states";
 import { DecisionButtons } from "@/components/hr/decision-buttons";
+import { Directory } from "@/components/people/directory";
+import { PageHeader } from "@/components/pulse/page-header";
+import { PageSkeleton } from "@/components/pulse/states";
 import { TextLink } from "@/components/pulse/ui";
 import { loadHrHome, loadTeam } from "@/features/hr/queries";
 import { requireUser } from "@/lib/auth";
@@ -25,7 +25,7 @@ async function Team() {
   if (home.mfaRequired) {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Jordan Pulse" title="Team" />
+        <PageHeader eyebrow="Pulse People" title="Team" />
         <p className="text-sm font-semibold">Turn on two-step sign-in to open this.</p>
       </div>
     );
@@ -33,34 +33,32 @@ async function Team() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Jordan Pulse"
+        eyebrow="Pulse People"
         title="Team"
         actions={home.checklistScope === "all" ? <TextLink href="/people/team/new">Add a joiner</TextLink> : null}
       />
-      {people.length === 0 ? <EmptyState title="No one on your team" /> : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {people.map((person) => (
-            <li key={person.id}>
-              <Link href={`/people/team/${person.id}`} className="hover-card flex min-h-11 items-center gap-3 rounded-3xl border border-line bg-card p-4">
-                <span className="grid size-11 place-items-center rounded-full bg-mist text-sm font-semibold">{person.initials}</span>
-                <span>
-                  <span className="block font-semibold">{person.name}</span>
-                  <span className="block text-sm text-grey">{person.role}</span>
-                </span>
-                <span className="ml-auto text-sm">{person.status}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Directory
+        noun="people"
+        singular="person"
+        empty="No one on your team"
+        rows={people.map((person) => ({
+          id: person.id,
+          href: `/people/team/${person.id}`,
+          cells: [
+            { label: "Person", value: person.name },
+            { label: "Role", value: person.role },
+            { label: "Status", value: person.status, badge: true },
+          ],
+        }))}
+      />
       <section className="space-y-3">
-        <h2 className="font-display text-2xl">Approvals</h2>
-        {home.waiting.length === 0 ? <EmptyState title="No requests waiting" /> : (
-          <ul className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-grey">Approvals</h2>
+        {home.waiting.length === 0 ? <p className="rounded-3xl border border-dashed border-line bg-card px-5 py-8 font-display text-xl">No requests waiting</p> : (
+          <ul className="overflow-hidden rounded-3xl border border-line bg-card">
             {home.waiting.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line px-4 py-2">
-                <Link className="hover-surface font-semibold" href={item.href}>{item.label}</Link>
-                <DecisionButtons id={item.id} kind={item.kind} />
+              <li key={item.id} className="flex flex-col gap-3 border-b border-line px-4 py-4 last:border-0">
+                <p className="font-semibold">{item.label}</p>
+                <DecisionButtons id={item.id} kind={item.kind} warning={item.warning} />
               </li>
             ))}
           </ul>

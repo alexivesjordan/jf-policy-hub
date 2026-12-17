@@ -1,12 +1,19 @@
 export const sampleHome = {
   name: "Quinn Ellis",
+  department: "Installs",
   allowance: { entitlement: 20, taken: 4, booked: 2, left: 14 },
   pending: [
-    { id: "leave-1", label: "12 May – 13 May", status: "Requested", href: "/people/time-off" },
-    { id: "change-1", label: "Phone", status: "Pending", href: "/people/me" },
+    { id: "leave-1", label: "12 May – 13 May", status: "Requested", href: "/people/time-off", warning: null as string | null },
+    { id: "change-1", label: "Phone", status: "Pending", href: "/people/me", warning: null as string | null },
   ],
   waiting: [
-    { id: "11111111-1111-4111-8111-111111111111", kind: "leave" as const, label: "Avery Quinn · time off", href: "/people/time-off" },
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      kind: "leave" as const,
+      label: "Avery Quinn · time off",
+      href: "/people/time-off",
+      warning: "Overlaps Peak install season (1 Dec 2026 – 24 Dec 2026). You can still approve it.",
+    },
   ],
   manager: true,
   director: true,

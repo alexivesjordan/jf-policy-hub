@@ -24,7 +24,7 @@ async function CaseFile({ params }: { params: Promise<{ id: string }> }) {
   if (!item) notFound();
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Jordan Pulse" title={item.title} />
+      <PageHeader eyebrow="Pulse People" title={item.title} />
       {item.due ? <p className="text-sm font-semibold">Decision due {item.due}</p> : null}
       <ol className="flex flex-wrap gap-2">
         {item.stages.map((stage) => (
@@ -32,10 +32,10 @@ async function CaseFile({ params }: { params: Promise<{ id: string }> }) {
         ))}
       </ol>
       <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
-        <ol className="space-y-3">
+        <ol className="overflow-hidden rounded-3xl border border-line bg-card">
           {item.entries.map((entry) => (
-            <li key={entry.id} className="rounded-3xl border border-line bg-card p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-grey">{entry.kind} · {entry.when}</p>
+            <li key={entry.id} className="border-b border-line px-4 py-4 last:border-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-grey">{entry.kind} · {entry.when}</p>
               <p className="mt-2">{entry.body}</p>
             </li>
           ))}

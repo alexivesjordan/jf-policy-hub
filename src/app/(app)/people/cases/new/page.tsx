@@ -22,8 +22,10 @@ async function Open() {
   const people = await loadTeam();
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Jordan Pulse" title="Open a case" />
-      <OpenCaseForm people={people.map((person) => ({ id: person.id, name: person.name }))} />
+      <PageHeader eyebrow="Pulse People" title="Open a case" />
+      <section className="max-w-xl rounded-3xl border border-line bg-card p-5">
+        <OpenCaseForm people={people.map((person) => ({ id: person.id, name: person.name }))} />
+      </section>
     </div>
   );
 }

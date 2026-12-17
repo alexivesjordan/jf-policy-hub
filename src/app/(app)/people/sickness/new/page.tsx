@@ -20,8 +20,10 @@ async function Report() {
   await requireUser();
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Jordan Pulse" title="Report sickness" />
-      <SicknessForm />
+      <PageHeader eyebrow="Pulse People" title="Report sickness" />
+      <section className="rounded-3xl border border-line bg-card p-5">
+        <SicknessForm />
+      </section>
     </div>
   );
 }
