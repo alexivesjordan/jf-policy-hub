@@ -23,7 +23,7 @@ async function Record() {
   const me = await loadMyRecord();
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Jordan Pulse" title={me.preferredName} />
+      <PageHeader eyebrow="Pulse People" title={me.preferredName} />
       <Tabs defaultValue="details">
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
@@ -45,7 +45,7 @@ async function Record() {
             {me.changes.map((change) => (
               <li key={change.id} className="flex min-h-11 items-center justify-between rounded-2xl border border-line px-3">
                 <span>{change.field}</span>
-                <span className="text-sm font-semibold">{change.status}</span>
+                <span className="inline-flex rounded-full border border-line px-2.5 py-1 text-xs font-semibold">{change.status}</span>
               </li>
             ))}
           </ul>
@@ -71,7 +71,7 @@ async function Record() {
           {me.leave.length === 0 ? <EmptyState title="No requests waiting" /> : me.leave.map((item) => (
             <p key={item.id} className="flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4">
               <span>{item.label}</span>
-              <span className="text-sm">{item.status}</span>
+              <span className="inline-flex rounded-full border border-line px-2.5 py-1 text-xs font-semibold">{item.status}</span>
             </p>
           ))}
         </TabsContent>

@@ -3,6 +3,8 @@ import "server-only";
 import { isFixtureMode } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { sampleCase, sampleCases, sampleHome, sampleMe, samplePerson, sampleSettings, sampleTeam } from "@/features/hr/sample";
+import { loadBlackouts } from "@/features/people/blackouts";
+import { blackoutWarning, matchingBlackouts } from "@/lib/hr/blackouts";
 import { checklistScope, type ChecklistView, type OpenChecklistCard } from "@/lib/hr/checklists";
 
 async function hr() {
@@ -21,17 +23,25 @@ export async function loadHrHome() {
   const mine = await supabase.rpc("hr_ensure_self");
   const selfId = typeof mine.data === "string" ? mine.data : "";
   const self = selfId
-    ? await db.from("employees").select("id, preferred_name, full_name, manager_id").eq("id", selfId).maybeSingle()
+    ? await db.from("employees").select("id, preferred_name, full_name, manager_id, department").eq("id", selfId).maybeSingle()
     : { data: null, error: mine.error };
-  if (self.error || !self.data) return { ...sampleHome, name: "My HR", pending: [], waiting: [], manager: false, director: false, allowance: { entitlement: 0, taken: 0, booked: 0, left: 0 }, checklistScope: "none" as const, checklists: [] };
+  if (self.error || !self.data) return { ...sampleHome, name: "My HR", department: "", pending: [], waiting: [], manager: false, director: false, allowance: { entitlement: 0, taken: 0, booked: 0, left: 0 }, checklistScope: "none" as const, checklists: [] };
   const person = self.data;
-  const [leave, changes, reports, scopeResult, openResult] = await Promise.all([
-    db.from("leave_requests").select("id, employee_id, starts_on, ends_on, status, days"),
+  const [leave, changes, reports, scopeResult, openResult, blackouts, staff] = await Promise.all([
+    db.from("leave_requests").select("id, employee_id, starts_on, ends_on, status, days, kind"),
     db.from("change_requests").select("id, employee_id, field_key, status"),
     db.from("employees").select("id").eq("manager_id", person.id),
     supabase.rpc("hr_checklist_access", { p_employee: null }),
     supabase.rpc("hr_open_checklists"),
+    loadBlackouts(),
+    db.from("employees").select("id, department, preferred_name, full_name"),
   ]);
+  const departments = new Map((staff.data ?? []).map((row) => [String(row.id), String(row.department ?? "")]));
+  const names = new Map((staff.data ?? []).map((row) => [String(row.id), String(row.preferred_name || row.full_name || "")]));
+  const leaveWarning = (row: { employee_id?: string; starts_on?: string; ends_on?: string; kind?: string }, audience: "request" | "review") => {
+    if (row.kind && row.kind !== "annual") return null;
+    return blackoutWarning(matchingBlackouts(String(row.starts_on ?? ""), String(row.ends_on ?? ""), departments.get(String(row.employee_id ?? "")) ?? "", blackouts), audience);
+  };
   const openRows = Array.isArray(openResult.data) ? openResult.data : [];
   const checklists: OpenChecklistCard[] = openRows.map((row) => ({
     id: String(row.id),
@@ -49,24 +59,28 @@ export async function loadHrHome() {
     ...rows.filter((row) => row.employee_id !== person.id && row.status === "requested").map((row) => ({
       id: String(row.id),
       kind: "leave" as const,
-      label: `${row.starts_on} – ${row.ends_on}`,
+      label: `${names.get(String(row.employee_id)) || "Request"} · ${row.starts_on} – ${row.ends_on}`,
       href: "/people/time-off",
+      warning: leaveWarning(row, "review"),
     })),
     ...(Array.isArray(changes.data) ? changes.data : []).filter((row) => row.employee_id !== person.id && row.status === "pending").map((row) => ({
       id: String(row.id),
       kind: "change" as const,
       label: String(row.field_key),
       href: `/people/team/${row.employee_id}`,
+      warning: null,
     })),
   ];
   return {
     name: person.preferred_name || person.full_name,
+    department: String(person.department ?? ""),
     allowance: { entitlement: 20, taken, booked, left: Math.max(0, 20 - taken - booked) },
     pending: mineRows.filter((row) => row.status === "requested").map((row) => ({
       id: String(row.id),
       label: `${row.starts_on} – ${row.ends_on}`,
       status: "Requested",
       href: "/people/time-off",
+      warning: leaveWarning(row, "request"),
     })),
     waiting,
     manager: (reports.data ?? []).length > 0,

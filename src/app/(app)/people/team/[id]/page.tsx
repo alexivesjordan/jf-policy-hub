@@ -42,14 +42,18 @@ async function Person({
   if ("blocked" in person) {
     return (
       <div className="space-y-4">
-        <PageHeader eyebrow="Jordan Pulse" title="Team" />
+        <PageHeader eyebrow="Pulse People" title="Team" />
         <p className="text-sm font-semibold">Turn on two-step sign-in to open this.</p>
       </div>
     );
   }
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Jordan Pulse" title={person.name} />
+      <PageHeader
+        eyebrow="Pulse People"
+        title={person.name}
+        actions={<span className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-semibold">{person.status === "leaver" ? "Leaver" : "Active"}</span>}
+      />
       <Tabs defaultValue={tab === "checklist" ? "checklist" : "details"}>
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
@@ -97,7 +101,7 @@ async function Person({
         <TabsContent value="sickness" className="space-y-2">
           {person.review ? <p className="text-sm font-semibold">Absence review</p> : null}
           {person.sickness.length === 0 ? <EmptyState title="No sickness recorded" /> : person.sickness.map((row) => (
-            <p key={row.id} className="rounded-2xl border border-line bg-card px-4 py-3 text-sm">{row.from} – {row.to} · {row.status}</p>
+            <p key={row.id} className="flex min-h-14 items-center justify-between rounded-3xl border border-line bg-card px-4 text-sm"><span>{row.from} – {row.to}</span><span className="inline-flex rounded-full border border-line px-2.5 py-1 text-xs font-semibold">{row.status}</span></p>
           ))}
         </TabsContent>
         <TabsContent value="changes">
