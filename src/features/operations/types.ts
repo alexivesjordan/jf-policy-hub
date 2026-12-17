@@ -102,6 +102,7 @@ export type PricingSettings = {
   install_step_hours?: number | null;
   install_long_carry_hours?: number | null;
   local_max_miles?: number | null;
+  rate_card?: unknown;
   change_reason: string | null;
   created_at: string;
 };

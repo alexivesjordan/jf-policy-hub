@@ -1,3 +1,4 @@
+import { accessPointLabel, parkingDistanceText, parkingIsFree, type AccessAnswers } from "@/lib/installs/access-answers";
 import { formatKitQty, formatOrderWeight } from "@/lib/subcontractors/quote-kit";
 
 export function isWeekday(iso: string) {
@@ -12,14 +13,35 @@ export function formatUkDate(iso: string) {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+export function siteAccessBlock(answers: AccessAnswers) {
+  const rows = [`Ground floor: ${answers.groundFloor === "yes" ? "Yes" : "No"}`];
+  if (answers.groundFloor === "no") {
+    rows.push(`Floor: ${answers.floorLevel}`);
+    rows.push(`Steps: ${answers.steps}`);
+    rows.push(`Lift suitable for equipment: ${answers.equipmentLift === "yes" ? "Yes" : "No"}`);
+  }
+  rows.push(`Parking on site: ${answers.parking === "yes" ? "Yes" : "No"}`);
+  if (answers.parking === "yes") {
+    rows.push(`Parking distance: ${parkingDistanceText(answers.distance)}`);
+    rows.push(`Parking: ${parkingIsFree(answers.paid) === "yes" ? "Free" : "Paid"}`);
+    if (answers.parkingNotes) rows.push(`Parking notes: ${answers.parkingNotes}`);
+  }
+  rows.push(`Door: ${accessPointLabel(answers.accessPoint)}`);
+  if (answers.kitBolted) rows.push(`Bolting: ${answers.kitBolted === "yes" ? "Yes" : "No"}`);
+  if (answers.otherText) rows.push(`Site notes: ${answers.otherText}`);
+  return ["Site access", ...rows].join("\n");
+}
+
 export function buildSubcontractorDraft(input: {
   postcode: string;
   lines: { qty: number; description: string }[];
   weightKg: number | null;
   timeframe?: string;
   repFirstName?: string;
+  access?: AccessAnswers | null;
 }) {
   const kit = input.lines.map((line) => `${formatKitQty(line.qty)}x ${line.description}`).join("\n");
+  const access = input.access ? siteAccessBlock(input.access) : "";
   const text = [
     "Hello, hope you're well.",
     "",
@@ -28,6 +50,7 @@ export function buildSubcontractorDraft(input: {
     kit,
     "",
     `The install postcode is ${input.postcode.trim() || "[POSTCODE]"}.`,
+    ...(access ? ["", access] : []),
     "",
     `We're currently looking at installing this kit ${input.timeframe?.trim() || "[TIMEFRAME]"}`,
     "",

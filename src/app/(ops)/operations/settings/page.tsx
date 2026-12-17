@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CategoryDefaultEditor, CategoryGapEditor, SkuEffortEditor, SyncProductsButton } from "@/components/effort-table";
 import { NotifyRecipientsForm, PricingForm, TermsForm } from "@/components/operations-forms";
+import { RateCardSettings } from "@/components/rate-card-settings";
 import { Card } from "@/components/pulse/ui";
 import { PageHeader } from "@/components/pulse/page-header";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/pulse/states";
@@ -127,6 +128,10 @@ async function SettingsBody({
           ) : (
             <EmptyState title="Pricing settings are not configured" description="Ask the owner to apply the pricing migration, then reload this page." />
           )}
+          <h2 className="mt-8 font-sans text-2xl font-semibold">Rate card</h2>
+          <div className="mt-4">
+            <RateCardSettings stored={pricing?.rate_card} locked={!pricing} />
+          </div>
         </div>
         {pricing ? (
           <p className="mt-4 text-sm text-grey">

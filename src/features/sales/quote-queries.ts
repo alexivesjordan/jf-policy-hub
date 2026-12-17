@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cin7IsConnected, getCin7Client } from "@/lib/cin7/client";
+import type { FitKitQuote } from "@/lib/pricer/rate-card";
 import { serviceReconcileFromCin7 } from "@/lib/quotes/ingest";
 import { orderWeightKg } from "@/lib/subcontractors/quote-kit";
 import { createClient } from "@/lib/supabase/server";
@@ -79,6 +80,10 @@ export type QuoteDetail = {
   installDays: number;
   localSite: boolean;
   siteAddress: string;
+  postcode: string;
+  quoteMode: "in_house" | "subcontractor";
+  lines: { sku: string; description: string; qty: number; category: string | null; unitWeightKg: number | null }[];
+  rateCard: FitKitQuote | null;
   canBook: boolean;
   canDelete: boolean;
 };
@@ -88,6 +93,32 @@ export async function loadQuoteDetail(id: string): Promise<QuoteDetail | null> {
   const loaded = await supabase.rpc("sales_quote_read", { p_id: id });
   if (loaded.error || !loaded.data || typeof loaded.data !== "object") return null;
   return detailFrom(loaded.data);
+}
+
+function quoteLines(value: unknown): QuoteDetail["lines"] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const line = item as Record<string, unknown>;
+    const qty = Number(line.qty);
+    const description = String(line.description ?? line.productName ?? "").trim();
+    if (!description || !Number.isFinite(qty)) return [];
+    const weight = line.unitWeightKg == null ? null : Number(line.unitWeightKg);
+    return [{
+      sku: String(line.sku ?? ""),
+      description,
+      qty,
+      category: line.category == null ? null : String(line.category),
+      unitWeightKg: weight != null && Number.isFinite(weight) ? weight : null,
+    }];
+  });
+}
+
+function rateCardFrom(value: unknown): FitKitQuote | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as FitKitQuote;
+  if (typeof row.total !== "number" || !Array.isArray(row.groups) || !Array.isArray(row.extras)) return null;
+  return row;
 }
 
 function detailFrom(value: unknown): QuoteDetail | null {
@@ -145,6 +176,10 @@ function detailFrom(value: unknown): QuoteDetail | null {
     installDays: Math.max(1, Number(row.installDays) || 1),
     localSite: row.localSite === true,
     siteAddress: typeof row.siteAddress === "string" ? row.siteAddress : "",
+    postcode: typeof row.postcode === "string" ? row.postcode : "",
+    quoteMode: row.quoteMode === "subcontractor" ? "subcontractor" : "in_house",
+    lines: quoteLines(row.lines),
+    rateCard: rateCardFrom(row.rateCard),
     canBook: row.canBook === true,
     canDelete: row.canDelete === true,
   };

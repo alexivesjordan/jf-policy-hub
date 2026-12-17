@@ -2,6 +2,7 @@ import { INSTALL_STATUSES, installStatusLabel } from "@/lib/installs/status";
 
 export const QUOTE_ONLY_STATUSES = [
   ["quoted", "Quoted"],
+  ["awaiting_subcontractor", "Awaiting subcontractor quote"],
   ["expired", "Expired"],
 ] as const;
 

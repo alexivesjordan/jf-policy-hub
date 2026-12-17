@@ -30,6 +30,10 @@ describe("SO-00189 sale order PDF", () => {
     expect(addressUsedNote({ source: "delivery", postcode: quote.postcode ?? "", address: quote.siteAddress })).toBe(
       "Delivery address · HU12 8QN · Paul Crouch, Peak Health & Fitness - Ryehill, 2nd Floor, St Augustines Park, Hull Rd, Hedon, Hull",
     );
-    expect(estimateMilesFromKingsLynn("HU12 8QN")).toMatchObject({ miles: 110, speedMph: 42 });
+    const hull = estimateMilesFromKingsLynn("HU12 8QN");
+    expect(hull.verified).toBe(true);
+    expect(hull.miles).toBeGreaterThan(70);
+    expect(hull.miles).toBeLessThan(140);
+    expect(hull.method).not.toContain("120 miles");
   });
 });

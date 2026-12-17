@@ -1008,9 +1008,9 @@ export function priceInstall(request: PriceRequest): PriceResult {
   const postcode = (request.postcode ?? "").trim();
   const missingPostcode = request.miles == null && postcode === "";
   const distance = missingPostcode
-    ? { miles: null, method: null, speedMph: request.speedMph ?? RATES.effectiveSpeedMph }
+    ? { miles: null, minutes: null, method: null as string | null, speedMph: request.speedMph ?? RATES.effectiveSpeedMph, verified: false }
     : request.miles != null
-      ? { miles: request.miles, method: "miles supplied with the request", speedMph: request.speedMph ?? RATES.effectiveSpeedMph }
+      ? { miles: request.miles, minutes: null, method: "miles supplied with the request", speedMph: request.speedMph ?? RATES.effectiveSpeedMph, verified: true }
       : estimateMilesFromKingsLynn(postcode);
   const resolved = request.lines.map((line) => applyLineWeight(line, matchLine(line, request.table, request.categoryDefaults ?? [])));
   const unpriced = resolved.filter((line) => lineHasUnpricedBuild(line));
@@ -1046,8 +1046,19 @@ export function priceInstall(request: PriceRequest): PriceResult {
     variation: null,
   };
 
-  if (missingPostcode || distance.miles == null) {
+  if (missingPostcode) {
     return { ...base, blockedReason: "Enter the postcode.", cost: null, customerPrice: null, miles: null, milesMethod: null };
+  }
+  if (distance.miles == null) {
+    return {
+      ...base,
+      finality: "provisional",
+      flags: distance.method ? [distance.method] : [],
+      miles: null,
+      milesMethod: distance.method,
+      cost: null,
+      customerPrice: null,
+    };
   }
 
   if (!request.segment) {
@@ -1095,7 +1106,7 @@ export function priceInstall(request: PriceRequest): PriceResult {
     bigInstallTriggers: costed.bigInstallTriggers,
     crew: costed.crew,
     requirements: requirementsFor(resolved, costed.crew),
-    breakdown: describeBreakdown(resolved, costed, distance, request, flags, paymentGate(request.customerType ?? null, request.orderValue ?? null, pricing.largeOrderThreshold)),
+    breakdown: describeBreakdown(resolved, costed, { miles: distance.miles, method: distance.method ?? "", speedMph: distance.speedMph }, request, flags, paymentGate(request.customerType ?? null, request.orderValue ?? null, pricing.largeOrderThreshold)),
     manualPricing: request.mode === "B" && costed.manualReasons.length > 0,
     manualReasons: costed.manualReasons,
   };
@@ -1108,8 +1119,8 @@ export function priceVariation(request: Omit<PriceRequest, "mode" | "profile"> &
     return { ...actual, mode: "B", notice: null, variation: null };
   }
 
-  const bestCostedMinutes = personMinutes(request.lines, request.table, BEST_CASE_PROFILE, request.miles ?? estimateMilesFromKingsLynn(request.postcode).miles);
-  const actualMinutes = personMinutes(request.lines, request.table, request.profile, request.miles ?? estimateMilesFromKingsLynn(request.postcode).miles);
+  const bestCostedMinutes = personMinutes(request.lines, request.table, BEST_CASE_PROFILE, suppliedMiles(request.postcode, request.miles));
+  const actualMinutes = personMinutes(request.lines, request.table, request.profile, suppliedMiles(request.postcode, request.miles));
   const extraPersonHours = Math.max(0, (actualMinutes.personMinutes - bestCostedMinutes.personMinutes) / 60);
   const crew = Math.max(1, actual.crew ?? 1);
   const perInstaller = extraPersonHours / crew;
@@ -1137,6 +1148,11 @@ export function priceVariation(request: Omit<PriceRequest, "mode" | "profile"> &
       roundingNote: `Rounded up to the next ${increment} h per installer. The T&Cs do not state a billing increment; this rounding is proposed.`,
     },
   };
+}
+
+function suppliedMiles(postcode: string, miles: number | undefined) {
+  if (miles != null) return miles;
+  return estimateMilesFromKingsLynn(postcode).miles ?? 0;
 }
 
 function personMinutes(lines: QuoteLineInput[], table: EffortRow[], profile: SiteProfile, miles: number) {

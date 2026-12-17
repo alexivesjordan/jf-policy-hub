@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { canUseOperations, canUseSales, moduleAllows } from "@/lib/access";
 import type { ActionState } from "@/lib/action-state";
@@ -10,6 +11,7 @@ import { messageFromError } from "@/lib/errors";
 import { closedInstallMessage } from "@/lib/installs/access-auth";
 import { issueInstallAccess, refusedClosedInstall } from "@/lib/installs/issue-access";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { AccessAnswers } from "@/lib/installs/access-answers";
 import { buildSubcontractorDraft, draftHtml, isWeekday } from "@/lib/subcontractors/draft";
 import { orderWeightKg, subcontractorKitLines } from "@/lib/subcontractors/quote-kit";
 import { inboundDomain, newReplyToken, replyAddress } from "@/lib/subcontractors/inbound";
@@ -20,6 +22,45 @@ import { createClient } from "@/lib/supabase/server";
 import { listSubcontractorRecords } from "@/features/subcontractors/queries";
 
 const ID = /^[0-9a-f-]{36}$/i;
+
+export async function offerForQuote(input: {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  postcode: string;
+  lines: { qty: number; description: string; category?: string | null; sku?: string | null; unitWeightKg?: number | null }[];
+  access: AccessAnswers | null;
+}) {
+  await connection();
+  const profile = await getCurrentProfile();
+  if (!profile) return null;
+  const directory = await listSubcontractorRecords().catch(() => []);
+  const kit = subcontractorKitLines(input.lines);
+  const jobTypes = jobTypesForKit(input.lines.map((line) => ({ category: line.category, description: line.description })));
+  const email = buildSubcontractorDraft({
+    postcode: input.postcode,
+    lines: kit,
+    weightKg: orderWeightKg(input.lines),
+    repFirstName: profile.first_name || profile.full_name?.split(" ")[0] || "",
+    access: input.access,
+  });
+  return {
+    savedQuoteId: input.id,
+    quoteNumber: input.orderNumber,
+    customerName: input.customerName,
+    postcode: input.postcode,
+    addressNote: "",
+    jobTypes,
+    subject: email.subject,
+    draft: email.text,
+    choices: rankSubcontractors(directory, {
+      postcode: input.postcode,
+      jobTypes,
+      crew: null,
+      today: new Date().toISOString().slice(0, 10),
+    }),
+  };
+}
 
 export async function sendSubcontractorQuote(_state: ActionState, formData: FormData): Promise<ActionState> {
   await requireSalesUser();

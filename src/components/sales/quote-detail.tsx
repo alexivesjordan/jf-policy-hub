@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { BookInstallDialog } from "@/components/book-install-dialog";
 import { SavedAccess } from "@/components/quote-access";
 import { money } from "@/components/install-sales-view";
+import { RateCardPanel } from "@/components/sales/rate-card-panel";
+import { SubcontractorQuote } from "@/components/subcontractor-quote";
+import type { FitKitQuote } from "@/lib/pricer/rate-card";
+import type { QuoteChoice } from "@/lib/subcontractors/capability";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { deleteQuote } from "@/features/sales/quote-actions";
 import { completeAccessAnswers } from "@/lib/installs/access-answers";
@@ -23,22 +27,42 @@ const WARRANTY = [
 export function QuoteDetailView({
   quote,
   longCarryThresholdM,
+  rateCard = null,
+  offer = null,
 }: {
   quote: QuoteDetail;
   longCarryThresholdM: number;
+  rateCard?: FitKitQuote | null;
+  offer?: {
+    savedQuoteId: string;
+    quoteNumber: string;
+    customerName: string;
+    postcode: string;
+    addressNote?: string;
+    jobTypes: string[];
+    subject: string;
+    draft: string;
+    choices: QuoteChoice[];
+  } | null;
 }) {
   const access = completeAccessAnswers(quote.access);
   const kit = access ? kitForAccess(access, longCarryThresholdM) : [];
   const warrantyRows = pricedWarranty(quote);
+  const awaiting = quote.quoteMode === "subcontractor" && quote.installPrice == null;
+  const [ask, setAsk] = useState(awaiting);
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-line bg-card px-6 py-6">
-        <p className="text-sm text-grey">Order {quote.orderNumber || "—"}</p>
-        <h1 className="font-display mt-1 text-3xl">{quote.customerName || "Quote"}</h1>
-        <p className="mt-2 font-sans text-sm font-semibold">{quoteStatusLabel(quote.status)}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Install quote</p>
+        <h1 className="mt-2 font-sans text-4xl font-semibold tracking-tight">{quote.customerName || "Quote"}</h1>
+        <p className="mt-3">
+          <span className={awaiting ? "inline-flex rounded-full bg-red px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white" : "font-sans text-sm font-semibold"}>
+            {quote.orderNumber ? `${quote.orderNumber} · ` : ""}{quoteStatusLabel(quote.status)}
+          </span>
+        </p>
         <dl className="mt-4 divide-y divide-border text-sm">
           <Row label="Order value" value={money(quote.orderValue)} />
-          <Row label="Install price" value={quote.kind === "ppm" || quote.installPrice == null ? "—" : money(quote.installPrice)} />
+          <Row label="Install price" value={quote.kind === "ppm" ? "—" : awaiting ? "Awaiting subcontractor quote" : quote.installPrice == null ? "—" : money(quote.installPrice)} />
           <Row label="Order weight" value={quote.orderWeight == null ? "—" : `${quote.orderWeight} kg`} />
           <Row label="Assigned to" value={quote.assigneeName || "—"} />
           {quote.siteAddress ? <Row label="Site" value={quote.siteAddress} /> : null}
@@ -59,9 +83,16 @@ export function QuoteDetailView({
             {quote.canDelete ? <DeleteQuoteButton quoteId={quote.id} /> : null}
           </div>
         ) : null}
-        {quote.kind !== "ppm" && !quote.canBook ? <p className="mt-4 text-sm">You cannot book that quote.</p> : null}
+        {quote.kind !== "ppm" && !quote.canBook && !awaiting ? <p className="mt-4 text-sm">You cannot book that quote.</p> : null}
+        {offer && !ask ? (
+          <button type="button" className="hover-chip mt-4 inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold" onClick={() => setAsk(true)}>
+            Subcontractor quote
+          </button>
+        ) : null}
       </section>
+      {rateCard && !awaiting ? <RateCardPanel card={rateCard} /> : null}
       {access ? <SavedAccess answers={access} kit={kit} /> : null}
+      {offer && ask ? <SubcontractorQuote offer={offer} /> : null}
     </div>
   );
 }

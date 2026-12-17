@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { RATE_CATEGORIES } from "@/lib/pricer/rate-card";
 import { getOfficeContext } from "@/features/operations/queries";
 import { canAdminOperations } from "@/lib/access";
 import { requireOperationsUser } from "@/lib/auth";
@@ -92,6 +93,49 @@ export async function savePricing(_state: ActionState, formData: FormData): Prom
     return { ok: true, message: "Saved a new pricing version. The previous version is unchanged." };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Could not save pricing." };
+  }
+}
+
+export async function saveRateCard(_state: ActionState, formData: FormData): Promise<ActionState> {
+  await requireOperationsUser();
+  try {
+    const ids = formData.getAll("rateId").map(String);
+    const grounds = formData.getAll("ground");
+    const uppers = formData.getAll("upper");
+    const categories: Record<string, { ground: number; upper: number }> = {};
+    ids.forEach((id, index) => {
+      if (!RATE_CATEGORIES.some(([key]) => key === id)) return;
+      const ground = Number(grounds[index]);
+      const upper = Number(uppers[index]);
+      if (!Number.isFinite(ground) || ground < 0 || !Number.isFinite(upper) || upper < 0) {
+        throw new Error("Enter each rate as a number from zero.");
+      }
+      categories[id] = { ground, upper };
+    });
+    const number = (name: string, label: string) => {
+      const value = Number(String(formData.get(name) ?? "").trim());
+      if (!Number.isFinite(value) || value < 0) throw new Error(`Enter ${label} as a number from zero.`);
+      return value;
+    };
+    await callRpc("orbit_save_rate_card", {
+      p_card: {
+        categories,
+        travelFlat: number("travelFlat", "the travel flat"),
+        travelIncludedMiles: number("travelIncludedMiles", "the included miles"),
+        travelPerMile: number("travelPerMile", "the mileage rate"),
+        hotelPerPersonNight: number("hotelPerPersonNight", "the hotel rate"),
+        hotelDriveHours: number("hotelDriveHours", "the hotel drive hours"),
+        hotelDayHours: number("hotelDayHours", "the hotel day hours"),
+        rigMaterials: number("rigMaterials", "the rig materials"),
+        bolting: number("bolting", "the bolting charge"),
+      },
+      p_reason: requiredText(formData, "reason", "a short reason"),
+    });
+    revalidatePath("/operations/settings");
+    revalidatePath("/sales/quotes");
+    return { ok: true, message: "Saved a new rate card. The previous version is unchanged." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Could not save the rate card." };
   }
 }
 
