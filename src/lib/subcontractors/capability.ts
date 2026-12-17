@@ -1,3 +1,4 @@
+import { isUkWide, regionForPostcode, regionsNamed, ukPostcodeArea, type UkRegion } from "@/lib/pricer/regions";
 import { CHECK_EMAILS } from "@/lib/subcontractors/seed-data";
 
 export type SubcontractorStatus = "active" | "preferred" | "on_hold" | "inactive";
@@ -41,9 +42,6 @@ export type QuoteChoice = SubcontractorRecord & {
   reason: string | null;
 };
 
-const SCOTLAND = new Set(["AB", "DD", "DG", "EH", "FK", "G", "HS", "IV", "KA", "KW", "KY", "ML", "PA", "PH", "TD", "ZE"]);
-const WEST_COUNTRY = new Set(["BA", "BS", "DT", "EX", "PL", "TA", "TQ", "TR"]);
-
 export function insuranceInDate(documents: { expiresOn: string }[], today: string) {
   return documents.some((doc) => /^\d{4}-\d{2}-\d{2}/.test(doc.expiresOn) && doc.expiresOn.slice(0, 10) >= today);
 }
@@ -66,16 +64,18 @@ export function deliverableEmails(emails: readonly string[]) {
 
 /** A blank region list means the sheet stated no limit, so UK postcodes match and Ireland does not. */
 export function coversRegion(regions: readonly string[], postcode: string) {
-  const area = postcodeArea(postcode);
-  if (!area.kind) return false;
-  const named = regions.map((region) => region.trim().toLowerCase()).filter(Boolean);
-  if (named.length === 0) return area.kind !== "ireland";
-  const ukWide = named.some((region) => region === "uk" || region === "united kingdom" || region === "nationwide");
-  if (area.kind === "ireland") return named.some((region) => region.includes("ireland"));
-  if (ukWide) return true;
-  if (area.kind === "scotland") return named.some((region) => region.includes("scotland"));
-  if (area.kind === "west_country") return named.some((region) => region.includes("west country"));
-  return false;
+  const region = regionForPostcode(postcode);
+  if (!region) return false;
+  const named = regionsNamed(regions);
+  if (region === "ireland") return named.has("ireland");
+  if (isUkWide(regions)) return true;
+  return named.has(region);
+}
+
+export function explicitRegionMatch(regions: readonly string[], postcode: string) {
+  const region = regionForPostcode(postcode);
+  if (!region) return false;
+  return regionsNamed(regions).has(region);
 }
 
 export function coversJobTypes(offered: readonly string[], required: readonly string[]) {
@@ -90,12 +90,14 @@ export function jobTypesForKit(lines: { category?: string | null; description?: 
   return types;
 }
 
+export const INSURANCE_WARNING = "No in-date insurance on file";
+
 export function selectionGate(row: Pick<SubcontractorRecord, "status" | "emails" | "insurance">, today: string) {
   if (row.status === "inactive") return { ok: false as const, reason: "Inactive" };
-  if (!insuranceInDate(row.insurance, today)) return { ok: false as const, reason: "No in-date insurance" };
   if (deliverableEmails(row.emails).length === 0) {
     return { ok: false as const, reason: emailNeedsCheck(row.emails) ? "Check email" : "No email" };
   }
+  if (!insuranceInDate(row.insurance, today)) return { ok: true as const, reason: INSURANCE_WARNING };
   return { ok: true as const, reason: null };
 }
 
@@ -108,9 +110,10 @@ export function markAlreadyEmailed(choices: readonly QuoteChoice[], emailedIds: 
 }
 
 export function rankSubcontractors(rows: readonly SubcontractorRecord[], need: QuoteNeed): QuoteChoice[] {
-  return rows.map((row) => {
+  const ranked = rows.map((row) => {
     const gate = selectionGate(row, need.today);
     const checkEmail = emailNeedsCheck(row.emails);
+    const insured = insuranceInDate(row.insurance, need.today);
     let reason = gate.reason;
     let capable = gate.ok && (row.status === "active" || row.status === "preferred");
     if (capable && !coversJobTypes(row.jobTypes, need.jobTypes)) {
@@ -125,26 +128,39 @@ export function rankSubcontractors(rows: readonly SubcontractorRecord[], need: Q
     } else if (gate.ok && row.status === "on_hold") {
       reason = "On hold";
     }
+    const specialist = capable && row.status === "preferred" && explicitRegionMatch(row.regions, need.postcode);
     return {
       ...row,
-      insuranceInDate: insuranceInDate(row.insurance, need.today),
+      insuranceInDate: insured,
       checkEmail,
       selectable: gate.ok,
-      preselected: capable,
-      reason: capable ? null : reason,
+      capable,
+      specialist,
+      reason,
     };
   });
+  const preferredSpecialists = ranked.some((choice) => choice.specialist);
+  return ranked
+    .sort((left, right) => Number(right.specialist) - Number(left.specialist) || left.name.localeCompare(right.name, "en-GB"))
+    .map(({ capable, specialist, ...choice }) => {
+      const preselected = preferredSpecialists
+        ? specialist
+        : capable && choice.status === "preferred" && (isUkWide(choice.regions) || specialist);
+      const blocked = choice.reason && choice.reason !== INSURANCE_WARNING ? choice.reason : null;
+      return {
+        ...choice,
+        preselected,
+        reason: preselected ? null : blocked,
+      };
+    });
 }
 
-export function postcodeArea(postcode: string): { kind: "ireland" | "scotland" | "west_country" | "uk" | ""; area: string } {
-  const compact = postcode.toUpperCase().replace(/\s+/g, "");
-  if (!compact) return { kind: "", area: "" };
-  if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(compact)) {
-    const area = compact.match(/^([A-Z]{1,2})/)?.[1] ?? "";
-    if (SCOTLAND.has(area)) return { kind: "scotland", area };
-    if (WEST_COUNTRY.has(area)) return { kind: "west_country", area };
-    return { kind: "uk", area };
-  }
-  if (/^[AC-FHKNPRTV-Y]\d{2}[A-Z0-9]{4}$/.test(compact)) return { kind: "ireland", area: compact.slice(0, 3) };
-  return { kind: "", area: "" };
+export function postcodeArea(postcode: string): { kind: "ireland" | "scotland" | "west_country" | "uk" | ""; area: string; region: UkRegion | "" } {
+  const region = regionForPostcode(postcode);
+  const area = ukPostcodeArea(postcode);
+  if (!region) return { kind: "", area: "", region: "" };
+  if (region === "ireland") return { kind: "ireland", area: area || postcode.toUpperCase().replace(/\s+/g, "").slice(0, 3), region };
+  if (region === "scotland") return { kind: "scotland", area, region };
+  if (region === "south_west") return { kind: "west_country", area, region };
+  return { kind: "uk", area, region };
 }

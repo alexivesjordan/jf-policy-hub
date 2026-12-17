@@ -5,6 +5,7 @@ import { CategoryDefaultEditor } from "@/components/effort-table";
 import { PricingForm } from "@/components/operations-forms";
 import { BoltingWaiverSettings } from "@/components/bolting-waiver-settings";
 import { QuoteSettingsButton } from "@/components/quote-settings-button";
+import { RateCardSettings } from "@/components/rate-card-settings";
 import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
 import { QuoteBoard } from "@/components/sales/quote-board";
@@ -125,6 +126,10 @@ async function QuotesScreen({
                 installLongCarryHours={rates.install_long_carry_hours == null ? INSTALL_LENGTH_PLACEHOLDERS.longCarryHours : Number(rates.install_long_carry_hours)}
                 localMaxMiles={rates.local_max_miles == null ? 30 : Number(rates.local_max_miles)}
               />
+            </section>
+            <section className="space-y-3">
+              <h2 className="font-sans text-xl font-semibold">Rate card</h2>
+              <RateCardSettings stored={rates.rate_card} locked={!canEdit} />
             </section>
             <section className="space-y-3">
               <h2 className="font-display text-xl">Bolting waiver</h2>

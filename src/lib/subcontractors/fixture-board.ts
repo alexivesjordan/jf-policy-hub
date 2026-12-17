@@ -22,7 +22,7 @@ const rows: Row[] = SEEDED_SUBCONTRACTORS.map((row) => ({
   name: row.name,
   contactName: row.contactName,
   phone: row.phone,
-  emails: row.email ? [row.email] : [],
+  emails: row.name === "Power Leisure" ? ["darren@powerleisure.co.uk"] : row.email ? [row.email] : [],
   regions: [...row.regions],
   jobTypes: [...row.jobTypes],
   maxCrew: row.maxCrew,

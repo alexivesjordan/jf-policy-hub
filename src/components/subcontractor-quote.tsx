@@ -34,35 +34,34 @@ export function SubcontractorQuote({
   }
 
   return (
-    <form action={action} className={embedded ? "space-y-5 pt-4" : "space-y-5 rounded-3xl border border-line bg-card px-5 py-5"}>
+    <form action={action} className={embedded ? "space-y-5 pt-4" : "space-y-5 rounded-3xl border border-line bg-card px-6 py-6"}>
       <input type="hidden" name="savedQuoteId" value={offer.savedQuoteId} />
       <input type="hidden" name="timeframe" value={timeframe} />
       {embedded ? null : (
         <div>
-          <h2 className="font-display text-2xl">Subcontractor quote</h2>
-          <p className="mt-1 text-sm text-grey">{offer.customerName} · {offer.addressNote || offer.postcode || "No postcode"} · {offer.jobTypes.join(", ")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Subcontractors</p>
+          <h2 className="mt-2 font-sans text-3xl font-semibold tracking-tight">Subcontractor quote</h2>
         </div>
       )}
-      <Field label="When" hint="For example, w/c 7 December.">
+      <Field label="When">
         <Input name="when" required value={timeframe} onChange={(event) => setWhen(event.target.value)} />
       </Field>
       <Field label="Subject"><Input name="subject" defaultValue={offer.subject} required /></Field>
       <Field label="Email"><TextArea name="body" value={body} onChange={(event) => setBody(event.target.value)} required className="min-h-64" /></Field>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">Subcontractors</legend>
-        {embedded ? null : <p className="text-sm text-grey">Capable ones are ticked. A subcontractor with no in-date insurance cannot be selected or emailed.</p>}
+        <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Checklist</legend>
         <ul className="space-y-2">
           {offer.choices.map((choice) => (
             <li key={choice.id} className="rounded-2xl border border-line px-3 py-3">
               <label className="flex items-start gap-3">
-                <input type="checkbox" name="subcontractorId" value={choice.id} defaultChecked={choice.preselected} disabled={!choice.selectable} className="mt-1 size-5 accent-primary" />
+                <input type="checkbox" name="subcontractorId" value={choice.id} defaultChecked={choice.preselected} disabled={!choice.selectable} className="mt-1 size-5 accent-[#ce0037]" />
                 <span className="text-sm">
                   <span className="font-semibold">{choice.name}</span>
-                  <span className="mt-1 block text-grey">{[statusLabel(choice.status), choice.regions.join(", ") || "No area limit", choice.jobTypes.join(", "), choice.maxCrew ? `up to ${choice.maxCrew}` : ""].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-1 block text-grey">{[statusLabel(choice.status), choice.regions.join(", ") || "UK", choice.jobTypes.join(", "), choice.maxCrew ? `up to ${choice.maxCrew}` : ""].filter(Boolean).join(" · ")}</span>
                   {choice.emails[0] ? <span className="mt-1 block">{choice.emails.join(", ")}</span> : null}
-                  {!choice.insuranceInDate ? <span className="mt-1 block font-semibold">No in-date insurance</span> : null}
-                  {choice.checkEmail ? <span className="mt-1 block font-semibold">Check email</span> : null}
-                  {choice.reason && choice.insuranceInDate ? <span className="mt-1 block text-grey">{choice.reason}</span> : null}
+                  {!choice.insuranceInDate ? <span className="mt-2 inline-flex rounded-full bg-red px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">No in-date insurance on file</span> : null}
+                  {choice.checkEmail ? <span className="mt-2 ml-2 inline-flex rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide">Check email</span> : null}
+                  {choice.reason ? <span className="mt-1 block text-grey">{choice.reason}</span> : null}
                 </span>
               </label>
             </li>

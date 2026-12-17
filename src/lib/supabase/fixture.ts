@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effortRowForSku, priceInstall } from "@/lib/pricer/engine";
+import { estimateMilesFromKingsLynn } from "@/lib/pricer/postcode";
+import { priceFitKit } from "@/lib/pricer/rate-card";
 import { buildDemoSchedule } from "@/lib/pulse/schedule-demo";
 import { fixtureSubcontractorRpc } from "@/lib/subcontractors/fixture-board";
 
@@ -747,6 +749,116 @@ function fixtureCommercialInvoice() {
   };
 }
 
+function fixtureNikQuote(id: string) {
+  const lines = [
+    { sku: "JF-DBR-V", description: "Vertical dumbbell rack", qty: 6, category: "Rigs & Racks", unitWeightKg: 32 },
+    { sku: "JLC-HEX-PR", description: "Hex rubber dumbbell pair", qty: 60, category: "Dumbbells", unitWeightKg: 10 },
+    { sku: "JF-BP-10", description: "10kg bumper plate", qty: 114, category: "Bumper Plates", unitWeightKg: 10 },
+    { sku: "JF-COL", description: "Collar", qty: 45, category: "Accessories", unitWeightKg: 0.2 },
+  ];
+  const card = priceFitKit({
+    lines: lines.map((line) => ({ sku: line.sku, productName: line.description, category: line.category, qty: line.qty })),
+    tier: "ground",
+    distance: estimateMilesFromKingsLynn("SO51 8PJ"),
+    installDays: 1,
+    crew: 2,
+    onSiteHours: 4,
+    localMaxMiles: 30,
+    kitBolted: false,
+  });
+  return {
+    id,
+    orderNumber: "SO-01563",
+    customerName: "Romsey Gym",
+    orderValue: 8400,
+    installPrice: card.total,
+    orderWeight: 1860,
+    createdAt: "2026-12-16T10:00:00.000Z",
+    status: "quoted",
+    assigneeId: USER_ID,
+    assigneeName: "Nik",
+    installId: null,
+    kind: "install",
+    source: "install",
+    access: {
+      groundFloor: "yes",
+      floorLevel: null,
+      steps: null,
+      equipmentLift: null,
+      parking: "yes",
+      distance: "15 m",
+      paid: "no",
+      parkingNotes: "",
+      accessPoint: "double_door",
+      kitBolted: "no",
+      otherMode: "none",
+      otherText: "",
+    },
+    warranty: null,
+    service: null,
+    contactEmail: "buyer@example.com",
+    installDays: 1,
+    localSite: false,
+    siteAddress: "Romsey, SO51 8PJ",
+    postcode: "SO51 8PJ",
+    quoteMode: "in_house",
+    lines,
+    rateCard: card,
+    segment: "independent",
+    canBook: true,
+    canDelete: true,
+  };
+}
+
+function fixtureSubcontractorQuote(id: string) {
+  const lines = [
+    { sku: "JF-PR-1", description: "Power rack", qty: 2, category: "Rigs & Racks", unitWeightKg: 140 },
+    { sku: "JF-BN-1", description: "Adjustable bench", qty: 4, category: "Benches", unitWeightKg: 40 },
+  ];
+  return {
+    id,
+    orderNumber: "SO-01610",
+    customerName: "Edinburgh Leisure",
+    orderValue: 6200,
+    installPrice: null,
+    orderWeight: 440,
+    createdAt: "2026-12-16T11:00:00.000Z",
+    status: "awaiting_subcontractor",
+    assigneeId: USER_ID,
+    assigneeName: "Nik",
+    installId: null,
+    kind: "install",
+    source: "install",
+    access: {
+      groundFloor: "no",
+      floorLevel: 2,
+      steps: 18,
+      equipmentLift: "no",
+      parking: "yes",
+      distance: "40 m",
+      paid: "yes",
+      parkingNotes: "Pay and display",
+      accessPoint: "double_door",
+      kitBolted: "yes",
+      otherMode: "text",
+      otherText: "Loading from the lane at the rear.",
+    },
+    warranty: null,
+    service: null,
+    contactEmail: "buyer@example.com",
+    installDays: 1,
+    localSite: false,
+    siteAddress: "Edinburgh, EH1 1YZ",
+    postcode: "EH1 1YZ",
+    quoteMode: "subcontractor",
+    lines,
+    rateCard: null,
+    segment: "independent",
+    canBook: false,
+    canDelete: true,
+  };
+}
+
 function rpcData(fn: string, args?: Record<string, unknown>) {
   const subcontractor = fixtureSubcontractorRpc(fn, args);
   if (subcontractor.handled) return subcontractor.data;
@@ -1341,6 +1453,8 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   }
   if (fn === "sales_quote_read") {
     const id = String(args?.p_id ?? "");
+    if (id.endsWith("aaa6")) return fixtureNikQuote(id);
+    if (id.endsWith("aaa5")) return fixtureSubcontractorQuote(id);
     return {
       id,
       orderNumber: id.endsWith("aaa3") ? "SO-2170" : "SO-2201",

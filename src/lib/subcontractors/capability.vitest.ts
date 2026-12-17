@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { coversJobTypes, coversRegion, emailNeedsCheck, insuranceInDate, jobTypesForKit, markAlreadyEmailed, rankSubcontractors, selectionGate, type SubcontractorRecord } from "@/lib/subcontractors/capability";
+import { INSURANCE_WARNING, coversJobTypes, coversRegion, emailNeedsCheck, insuranceInDate, jobTypesForKit, markAlreadyEmailed, rankSubcontractors, selectionGate, type SubcontractorRecord } from "@/lib/subcontractors/capability";
 import { isWeekday } from "@/lib/subcontractors/draft";
 import { CHECK_EMAILS, SEEDED_SUBCONTRACTORS } from "@/lib/subcontractors/seed-data";
 import { INSURANCE_MAX_BYTES, insuranceBytesMatch, insurancePathOk, planInsuranceUpload } from "@/lib/pulse/access-upload";
@@ -30,10 +30,12 @@ describe("insurance gate", () => {
     expect(insuranceInDate([], today)).toBe(false);
     expect(insuranceInDate([{ expiresOn: "2026-11-12" }], today)).toBe(false);
     expect(insuranceInDate([{ expiresOn: today }], today)).toBe(true);
-    expect(selectionGate(row({ insurance: [] }), today).reason).toBe("No in-date insurance");
-    const blocked = rankSubcontractors([row({ insurance: [] })], { postcode: "LS1 4DY", jobTypes: ["install"], crew: 2, today })[0];
-    expect(blocked.selectable).toBe(false);
-    expect(blocked.preselected).toBe(false);
+    expect(selectionGate(row({ insurance: [] }), today).reason).toBe(INSURANCE_WARNING);
+    expect(selectionGate(row({ insurance: [] }), today).ok).toBe(true);
+    const warned = rankSubcontractors([row({ insurance: [] })], { postcode: "LS1 4DY", jobTypes: ["install"], crew: 2, today })[0];
+    expect(warned.selectable).toBe(true);
+    expect(warned.preselected).toBe(true);
+    expect(warned.insuranceInDate).toBe(false);
   });
 
   it("plans a direct storage path and refuses a file over the insurance bucket limit", () => {
@@ -83,6 +85,14 @@ describe("capability filter", () => {
     expect(coversRegion([], "LS1 4DY")).toBe(true);
     expect(coversRegion([], "D02 AF30")).toBe(false);
     expect(coversRegion(["Scotland"], "GL1 1AA")).toBe(false);
+    expect(coversRegion(["West Country"], "GL1 1AA")).toBe(true);
+    expect(coversRegion(["West Country"], "SN1 1AA")).toBe(true);
+    expect(coversRegion(["Ireland"], "BT1 1AA")).toBe(true);
+    expect(coversRegion([], "BT1 1AA")).toBe(false);
+    expect(coversRegion(["London"], "EC1A 1BB")).toBe(true);
+    expect(coversRegion(["Wales"], "CF10 1EP")).toBe(true);
+    expect(coversRegion(["North East"], "NE1 1AA")).toBe(true);
+    expect(coversRegion(["Yorkshire"], "LS1 4DY")).toBe(true);
     expect(jobTypesForKit([{ description: "FID Bench", category: "bench" }])).toEqual(["install"]);
     expect(coversJobTypes(["install"], ["install", "flooring"])).toBe(false);
   });
@@ -109,6 +119,29 @@ describe("seed and draft", () => {
   });
 });
 
+describe("regional pre-tick", () => {
+  it("ticks Scottish specialists ahead of untagged UK-wide companies", () => {
+    const choices = rankSubcontractors([
+      row({ id: "fit", name: "FitKit", regions: [], status: "preferred" }),
+      row({ id: "power", name: "Power Leisure", emails: ["darren@powerleisure.co.uk"], regions: ["Scotland", "UK"], status: "preferred" }),
+      row({ id: "gym", name: "Gym Logistics", regions: [], status: "preferred", insurance: [] }),
+    ], { postcode: "EH1 1YZ", jobTypes: ["install"], crew: 2, today });
+    expect(choices.map((choice) => choice.name)[0]).toBe("Power Leisure");
+    expect(choices.find((choice) => choice.name === "Power Leisure")).toMatchObject({ preselected: true, selectable: true });
+    expect(choices.find((choice) => choice.name === "FitKit")).toMatchObject({ preselected: false, selectable: true });
+    expect(choices.find((choice) => choice.name === "Gym Logistics")).toMatchObject({ preselected: false, selectable: true, insuranceInDate: false });
+  });
+
+  it("ticks preferred UK-wide companies when nobody names the region", () => {
+    const choices = rankSubcontractors([
+      row({ name: "FitKit", regions: [] }),
+      row({ name: "Globalise", regions: ["West Country"], status: "preferred" }),
+    ], { postcode: "LS1 4DY", jobTypes: ["install"], crew: 2, today });
+    expect(choices.find((choice) => choice.name === "FitKit")?.preselected).toBe(true);
+    expect(choices.find((choice) => choice.name === "Globalise")?.preselected).toBe(false);
+  });
+});
+
 describe("ask another subcontractor", () => {
   it("keeps the insurance, area, and job-type filters and refuses anyone already emailed", () => {
     const need = { postcode: "LS1 4DY", jobTypes: ["install"], crew: 2, today };
@@ -119,7 +152,7 @@ describe("ask another subcontractor", () => {
     const choices = markAlreadyEmailed(rankSubcontractors([local, emailed, uninsured, ireland], need), ["sent"]);
     expect(choices.find((choice) => choice.id === "local")).toMatchObject({ selectable: true, preselected: true });
     expect(choices.find((choice) => choice.id === "sent")).toMatchObject({ selectable: false, preselected: false, reason: "Already emailed" });
-    expect(choices.find((choice) => choice.id === "bare")?.reason).toBe("No in-date insurance");
+    expect(choices.find((choice) => choice.id === "bare")).toMatchObject({ selectable: true, preselected: true, insuranceInDate: false });
     expect(choices.find((choice) => choice.id === "eire")?.reason).toBe("Outside the area");
     const page = readFileSync(path.join(process.cwd(), "src/components/subcontractor-install.tsx"), "utf8");
     expect(page).toContain("Ask another subcontractor");

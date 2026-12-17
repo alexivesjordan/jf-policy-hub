@@ -11,8 +11,11 @@ import { isFixtureMode } from "@/lib/env";
 import { planDay, type PoolResource } from "@/lib/pulse/availability";
 import { addIsoDays, planRange, weekendBookingError, workingDaysFrom } from "@/lib/pulse/booking-range";
 import { isLocalSite } from "@/lib/pulse/install-dates";
-import { estimateMilesFromKingsLynn } from "@/lib/pricer/postcode";
-import { accessFromForm, completeAccessAnswers, type AccessAnswers } from "@/lib/installs/access-answers";
+import { resolveDepotDistance } from "@/lib/pricer/distance";
+import { estimateMilesFromKingsLynn, type DepotDistance } from "@/lib/pricer/postcode";
+import { floorTier, isFlooringLine, priceFitKit, rateCardConfig, type FitKitQuote, type RateCardConfig } from "@/lib/pricer/rate-card";
+import { roundMoney } from "@/lib/pricer/rates";
+import { accessFromForm, type AccessAnswers } from "@/lib/installs/access-answers";
 import { ACCESS_PRICE_PLACEHOLDERS, accessPriceAdjustments, applyAccessCost } from "@/lib/installs/access-price";
 import { INSTALL_LENGTH_PLACEHOLDERS, estimateInstallDays } from "@/lib/installs/install-length";
 import { kitForAccess } from "@/lib/installs/access-kit";
@@ -167,10 +170,11 @@ async function effortTableFor(lines: { sku: string }[]) {
   return [...rows, ...bundled];
 }
 
-async function pricingConfig(): Promise<PricingConfig> {
+async function pricingConfig(): Promise<PricingConfig & { rateCard: RateCardConfig }> {
   const admin = createAdminClient();
   if (!admin) {
     return {
+      rateCard: rateCardConfig(null),
       markupIndependent: 0.4,
       markupFranchisee: 0.4,
       markupTrade: 0.5,
@@ -198,8 +202,9 @@ async function pricingConfig(): Promise<PricingConfig> {
   if (error || !data) {
     throw new Error(messageFromError(error, "Could not read pricing settings."));
   }
-  const row = data as Record<string, number | null>;
+  const row = data as Record<string, number | null> & { rate_card?: unknown };
   return {
+    rateCard: rateCardConfig(row.rate_card),
     markupIndependent: Number(row.markup_independent),
     markupFranchisee: Number(row.markup_franchisee),
     markupTrade: Number(row.markup_trade),
@@ -425,6 +430,49 @@ async function withLiveCategories(lines: ReviewLine[]) {
   return filled.lines;
 }
 
+function flooringTileCount(lines: QuoteDraft["lines"]) {
+  return lines.reduce((sum, line) => (
+    isFlooringLine({ sku: line.sku, productName: line.description, category: line.category, qty: line.qty, uom: line.uom })
+      ? sum + line.qty
+      : sum
+  ), 0);
+}
+
+function flooringCharge(lines: QuoteDraft["lines"], config: RateCardConfig) {
+  if (config.flooringPerTile == null) return 0;
+  return roundMoney(flooringTileCount(lines) * config.flooringPerTile);
+}
+
+async function readDistanceCache(postcode: string): Promise<DepotDistance | null> {
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const loaded = await admin.rpc("install_distance_read", { p_postcode: postcode });
+  if (loaded.error || !loaded.data || typeof loaded.data !== "object") return null;
+  const row = loaded.data as { miles?: unknown; minutes?: unknown; method?: unknown; speedMph?: unknown; verified?: unknown };
+  const miles = Number(row.miles);
+  if (!row.verified || !Number.isFinite(miles)) return null;
+  const minutes = row.minutes == null ? null : Number(row.minutes);
+  return {
+    miles,
+    minutes: minutes != null && Number.isFinite(minutes) ? minutes : null,
+    method: typeof row.method === "string" ? row.method : "Cached road distance from King's Lynn (PE30)",
+    speedMph: Number(row.speedMph) || 42,
+    verified: true,
+  };
+}
+
+async function writeDistanceCache(postcode: string, distance: DepotDistance) {
+  const admin = createAdminClient();
+  if (!admin || distance.miles == null) return;
+  await admin.rpc("install_distance_write", {
+    p_postcode: postcode,
+    p_miles: distance.miles,
+    p_minutes: distance.minutes,
+    p_method: distance.method,
+    p_speed: distance.speedMph,
+  });
+}
+
 async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null) {
   const context = await getOfficeContext();
   const profile = await getCurrentProfile();
@@ -438,6 +486,9 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
   const lines = await withLiveCategories(draft.lines);
   draft.lines = lines;
   const floorFlags: string[] = [];
+  const distance = draft.postcode
+    ? await resolveDepotDistance(draft.postcode, { readCache: readDistanceCache, writeCache: writeDistanceCache })
+    : estimateMilesFromKingsLynn("");
   const priced = priceInstall({
     mode: "A",
     lines: lines.map((line) => {
@@ -466,6 +517,7 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
       };
     }),
     postcode: draft.postcode,
+    miles: distance.miles ?? undefined,
     segment: draft.segment as Segment,
     pricing,
     table: await effortTableFor(draft.lines),
@@ -482,7 +534,7 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
     : { lines: [], total: 0 };
   const result = applyAccessCost(priced, adjustments);
   const kit = access ? kitForAccess(access, thresholdM) : [];
-  const oneWayMiles = draft.postcode ? estimateMilesFromKingsLynn(draft.postcode).miles : null;
+  const oneWayMiles = distance.miles;
   const installDays = estimateInstallDays({
     siteDays: result.breakdown?.days ?? 1,
     onSiteHours: result.breakdown?.onSiteHours ?? 0,
@@ -496,6 +548,32 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
     },
   });
   const localSite = isLocalSite(oneWayMiles, pricing.localMaxMiles ?? 30);
+  const crewBlock = /subcontractor price pending|outsource threshold/i.test(result.blockedReason ?? "");
+  const rateCard = priceFitKit({
+    lines: lines.map((line) => ({
+      sku: line.sku,
+      productName: line.description,
+      category: line.category,
+      qty: line.qty,
+      uom: line.uom,
+    })),
+    tier: floorTier(access),
+    distance,
+    installDays,
+    crew: result.crew ?? result.requirements?.installers ?? 2,
+    onSiteHours: result.breakdown?.onSiteHours ?? 0,
+    localMaxMiles: pricing.localMaxMiles ?? 30,
+    kitBolted: access?.kitBolted === "yes",
+    flooringTiles: flooringTileCount(lines),
+    flooringAmount: flooringCharge(lines, pricing.rateCard),
+    config: pricing.rateCard,
+  });
+  if (!result.blockedReason || crewBlock) {
+    result.customerPrice = rateCard.total;
+    result.blockedReason = null;
+    if (!distance.verified && distance.method) result.flags.push(distance.method);
+    if (rateCard.unmapped.length > 0) result.flags.push("Unmapped items.");
+  }
   const view: PricedQuote = {
     ...forSales(result),
     quoteNumber: draft.quoteNumber,
@@ -532,7 +610,14 @@ async function priceDraft(draft: QuoteDraft, access: AccessAnswers | null = null
     view.breakdown = result.breakdown;
     view.segment = result.segment;
   }
-  return { result, view, adjustments, showCost, kit, installDays, oneWayMiles, localSite };
+  if (view.customerPrice != null) view.customerPrice = rateCard.total;
+  if (rateCard.unmapped.length > 0 && !view.provisionalNotes.includes("Unmapped items.")) {
+    view.provisionalNotes = [...view.provisionalNotes, "Unmapped items."];
+  }
+  if (!distance.verified && !view.provisionalNotes.includes("Distance was not priced.")) {
+    view.provisionalNotes = [...view.provisionalNotes, "Distance was not priced."];
+  }
+  return { result, view, adjustments, showCost, kit, installDays, oneWayMiles, localSite, rateCard };
 }
 
 async function rememberInstallQuote(
@@ -540,20 +625,29 @@ async function rememberInstallQuote(
   result: { breakdown: QuoteBreakdown | null; flags: string[]; customerPrice: number | null; requirements: { installers: number; licensedDrivers: number; vanSize: string; vanCount: number; stairClimber: boolean } | null },
   service: ServiceQuoteView | null,
   access: AccessAnswers | null = null,
-  schedule: { installDays: number; oneWayMiles: number | null } = { installDays: 1, oneWayMiles: null },
+  schedule: { installDays: number; oneWayMiles: number | null; mode?: "in_house" | "subcontractor"; rateCard?: FitKitQuote | null } = { installDays: 1, oneWayMiles: null },
 ) {
   const contact = draft.source === "cin7" ? await loadCin7BookingDetails(draft.quoteNumber) : null;
   const contactEmail = contact?.contactEmail?.trim() || null;
-  if (result.customerPrice == null || !result.requirements || !result.breakdown) {
-    return { id: null, contactEmail };
-  }
+  const mode = schedule.mode ?? "in_house";
+  const installPrice = mode === "subcontractor" ? null : schedule.rateCard?.total ?? result.customerPrice;
+  const requirements = result.requirements ?? {
+    installers: schedule.rateCard?.crew ?? 2,
+    licensedDrivers: 1,
+    vanSize: "small",
+    vanCount: 1,
+    stairClimber: false,
+  };
+  if (mode === "in_house" && installPrice == null) return { id: null, contactEmail };
   const site = service?.missingLines?.length ? null : service?.prices[0]?.prices;
   const supabase = await createClient();
   const saved = await supabase.rpc("install_save_quote", {
     p_order_number: draft.quoteNumber,
     p_payload: {
       goodsNet: draft.goodsNet,
-      installPrice: result.customerPrice,
+      installPrice,
+      quoteMode: mode,
+      rateCard: mode === "in_house" ? schedule.rateCard ?? null : null,
       customerName: draft.customerName,
       postcode: draft.postcode || null,
       siteAddress: contact?.siteAddress ?? (draft.postcode || null),
@@ -566,12 +660,16 @@ async function rememberInstallQuote(
       proposalPath: null,
       totalDays: schedule.installDays,
       oneWayMiles: schedule.oneWayMiles,
-      requirements: result.requirements,
+      requirements,
       flags: { install: result.flags, service: service?.flags ?? [] },
-      hqBuild: result.breakdown.hq
+      hqBuild: result.breakdown?.hq
         ? { personHours: result.breakdown.hq.personHours, lines: result.breakdown.hq.lines }
         : { personHours: 0, lines: [] },
-      siteInstall: { days: schedule.installDays, nights: result.breakdown.nights, onSiteHours: result.breakdown.onSiteHours },
+      siteInstall: {
+        days: schedule.installDays,
+        nights: schedule.rateCard?.hotelNights ?? result.breakdown?.nights ?? 0,
+        onSiteHours: result.breakdown?.onSiteHours ?? 0,
+      },
       warranty: site
         ? {
             annual: site.annualPm,
@@ -767,6 +865,8 @@ export async function priceReviewedQuote(_state: ActionState, formData: FormData
     const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access, {
       installDays: pricedDraft.installDays,
       oneWayMiles: pricedDraft.oneWayMiles,
+      mode: "in_house",
+      rateCard: pricedDraft.rateCard,
     });
     const savedQuoteId = saved?.id ?? null;
     return {
@@ -853,10 +953,13 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
     draft.segment = decision.segment;
     const pricedDraft = await priceDraft(draft, access);
     const { result, view, adjustments, showCost, kit: accessKit } = pricedDraft;
+    const subcontractor = String(formData.get("mode") ?? "") === "subcontractor";
     const service = formData.get("alsoService") === "yes" ? await priceIngestedService(serviceIngest(draft)) : null;
     const saved = result.blockedReason ? null : await rememberInstallQuote(draft, result, service, access, {
       installDays: pricedDraft.installDays,
       oneWayMiles: pricedDraft.oneWayMiles,
+      mode: subcontractor ? "subcontractor" : "in_house",
+      rateCard: subcontractor ? null : pricedDraft.rateCard,
     });
     const savedQuoteId = saved?.id ?? null;
     const readyMessage = result.blockedReason ?? (service ? "Install and service prices are ready." : "Install price ready.");
@@ -869,7 +972,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       postcode: view.postcode,
       addressNote: draft.addressNote,
       postcodeEditable: draft.source === "pdf",
-      customerPrice: view.customerPrice,
+      customerPrice: subcontractor ? null : view.customerPrice,
       hasUnpricedBuildLines: view.hasUnpricedBuildLines,
       provisionalNotes: view.provisionalNotes,
       savedQuoteId: savedQuoteId ?? undefined,
@@ -882,7 +985,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       missingCin7Email: draft.source === "cin7" && !saved?.contactEmail,
       service,
     });
-    if (String(formData.get("mode") ?? "") !== "subcontractor") return priced;
+    if (!subcontractor) return priced;
     if (!priced.ok || !savedQuoteId) {
       return { ...priced, ok: false, message: priced.message || "Price the order before asking subcontractors." };
     }
@@ -894,6 +997,7 @@ export async function priceSalesOrder(_state: ActionState, formData: FormData): 
       lines: kit,
       weightKg: orderWeightKg(draft.lines, draft.totalWeightKg),
       repFirstName: profile.first_name || profile.full_name?.split(" ")[0] || "",
+      access,
     });
     return {
       ...priced,
