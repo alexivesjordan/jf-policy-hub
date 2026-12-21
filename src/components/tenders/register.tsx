@@ -74,7 +74,7 @@ export function TenderRegister({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <form className="relative min-w-0 flex-1" action="/sales/tenders">
+        <form className="relative min-w-56 basis-full sm:basis-auto sm:flex-1" action="/sales/tenders">
           {hiddenFilters(filters, userId)}
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
