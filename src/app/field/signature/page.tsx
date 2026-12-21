@@ -31,7 +31,6 @@ async function Signature() {
   const existing = await mySignature().catch(() => null);
   return (
     <FieldFrame title="Signature" back={{ href: "/field", label: "Jobs" }}>
-      <p className="mb-4 text-base">Draw it once. It is ready on your jobs.</p>
       <SignatureForm existingUrl={existing?.url ?? null} />
       <Link href="/settings/account/profile" className="hover-link mt-6 inline-flex min-h-12 items-center text-base font-semibold underline decoration-red">
         Your name

@@ -12,11 +12,7 @@ export default async function CategoriesPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        eyebrow="Pulse People"
-        title="Categories"
-        description="Automatic updates are off unless you turn them on. When they are on, only low-severity suggestions are applied without a person approving them. Approvers still get a notification."
-      />
+      <PageHeader eyebrow="Pulse Policy" title="Categories" />
       <Card>
         <CategoryForm />
       </Card>

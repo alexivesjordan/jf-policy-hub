@@ -39,7 +39,7 @@ async function RolesBody({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Access" />
+      <PageHeader eyebrow="Pulse Settings" title="Access" />
       <nav className="flex flex-wrap gap-2" aria-label="Access">
         {TABS.map((item) => (
           <Link
@@ -58,36 +58,38 @@ async function RolesBody({
       {tab === "Roles" ? (
         <ul className="space-y-2">
           {ROLES.map((name) => (
-            <li key={name} className="flex min-h-11 items-center rounded-2xl border border-line bg-card px-4 py-3 font-semibold">{name}</li>
+            <li key={name} className="flex min-h-11 items-center rounded-3xl border border-line bg-card px-4 py-4 font-semibold">{name}</li>
           ))}
         </ul>
       ) : null}
       {tab === "Pulse access" ? (
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line text-left text-grey">
-              <th className="py-2 pr-3 font-semibold">Pulse</th>
-              <th className="py-2 pr-3 font-semibold">Owner</th>
-              <th className="py-2 pr-3 font-semibold">Admin</th>
-              <th className="py-2 font-semibold">Member</th>
-            </tr>
-          </thead>
-          <tbody>
-            {["People", "Operations", "Sales", "Logistics", "Policies"].map((pulse) => (
-              <tr key={pulse} className="border-b border-line">
-                <td className="py-3 pr-3 font-semibold">{pulse}</td>
-                <td className="py-3 pr-3">Admin</td>
-                <td className="py-3 pr-3">Admin</td>
-                <td className="py-3">Team</td>
+        <div className="overflow-x-auto rounded-3xl border border-line bg-card">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-grey">
+                <th className="px-4 py-3 font-medium">Pulse</th>
+                <th className="px-4 py-3 font-medium">Owner</th>
+                <th className="px-4 py-3 font-medium">Admin</th>
+                <th className="px-4 py-3 font-medium">Member</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {["People", "Operations", "Sales", "Logistics", "Policies"].map((pulse) => (
+                <tr key={pulse} className="hover-row border-b border-line last:border-0">
+                  <td className="px-4 py-4 font-semibold">{pulse}</td>
+                  <td className="px-4 py-4">Admin</td>
+                  <td className="px-4 py-4">Admin</td>
+                  <td className="px-4 py-4">Team</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
       {tab === "Team defaults" ? (
         <ul className="space-y-2">
           {teams.map((team) => (
-            <li key={team.id} className="flex min-h-11 items-center justify-between rounded-2xl border border-line bg-card px-4 py-3">
+            <li key={team.id} className="flex min-h-11 items-center justify-between rounded-3xl border border-line bg-card px-4 py-4">
               <span className="font-semibold">{team.name}</span>
               <span className="text-sm text-grey">{team.members} people</span>
             </li>

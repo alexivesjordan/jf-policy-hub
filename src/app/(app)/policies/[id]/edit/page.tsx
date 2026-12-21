@@ -12,7 +12,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader eyebrow="Pulse People" title={`Edit ${policy.title}`} description="Saving keeps the previous text in the history and adds a new version." />
+      <PageHeader eyebrow="Pulse Policy" title={`Edit ${policy.title}`} />
       <PolicyForm policy={policy} categories={categories} people={people} />
     </div>
   );

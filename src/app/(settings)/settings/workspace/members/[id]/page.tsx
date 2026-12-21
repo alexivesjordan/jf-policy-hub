@@ -89,6 +89,7 @@ async function MemberBody({
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Pulse Settings"
         title={memberName(person)}
         actions={person.last_sign_in_at ? undefined : <ResendInviteButton email={person.email} name={memberName(person)} />}
       />

@@ -43,7 +43,7 @@ async function OrgChartBody({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Org chart" />
+      <PageHeader eyebrow="Pulse Settings" title="Org chart" />
       <nav className="flex flex-wrap gap-2" aria-label="Org chart">
         {TABS.map((item) => (
           <Link
@@ -62,13 +62,13 @@ async function OrgChartBody({
       {tab === "Chart" ? (
         <ul className="space-y-2">
           {unassigned.length > 0 ? (
-            <li className="rounded-2xl border border-line bg-card px-4 py-3">
+            <li className="rounded-3xl border border-line bg-card px-4 py-4">
               <p className="text-sm font-semibold">Unassigned</p>
               <p className="text-sm text-grey">{unassigned.map((person) => person.name).join(", ")}</p>
             </li>
           ) : null}
           {positionRows(positions).map(({ position, depth }) => (
-            <li key={position.id} className="rounded-2xl border border-line bg-card px-4 py-3" style={{ marginLeft: depth * 16 }}>
+            <li key={position.id} className="rounded-3xl border border-line bg-card px-4 py-4" style={{ marginLeft: depth * 16 }}>
               <p className="font-semibold">{position.title}</p>
               <p className="text-sm text-grey">{seatLabel(position.holders)}</p>
             </li>
@@ -76,31 +76,33 @@ async function OrgChartBody({
         </ul>
       ) : null}
       {tab === "List" ? (
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line text-left text-grey">
-              <th className="py-2 pr-3 font-semibold">Name</th>
-              <th className="py-2 pr-3 font-semibold">Company</th>
-              <th className="py-2 pr-3 font-semibold">Manager</th>
-              <th className="py-2 font-semibold">Lead</th>
-            </tr>
-          </thead>
-          <tbody>
-            {people.map((person) => (
-              <tr key={person.id} className="border-b border-line">
-                <td className="py-3 pr-3 font-semibold">{person.name}{person.director ? " · Director" : ""}</td>
-                <td className="py-3 pr-3">{person.company ?? "—"}</td>
-                <td className="py-3 pr-3">{person.manager ?? "—"}</td>
-                <td className="py-3">{person.lead ?? "—"}</td>
+        <div className="overflow-x-auto rounded-3xl border border-line bg-card">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-grey">
+                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">Company</th>
+                <th className="px-4 py-3 font-medium">Manager</th>
+                <th className="px-4 py-3 font-medium">Lead</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {people.map((person) => (
+                <tr key={person.id} className="hover-row border-b border-line last:border-0">
+                  <td className="px-4 py-4 font-semibold">{person.name}{person.director ? " · Director" : ""}</td>
+                  <td className="px-4 py-4">{person.company ?? "—"}</td>
+                  <td className="px-4 py-4">{person.manager ?? "—"}</td>
+                  <td className="px-4 py-4">{person.lead ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
       {tab === "Positions" ? (
         <ul className="space-y-2">
           {positions.map((position) => (
-            <li key={position.id} className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+            <li key={position.id} className="flex min-h-11 items-center justify-between gap-3 rounded-3xl border border-line bg-card px-4 py-4">
               <span className="font-semibold">{position.title}</span>
               <span className="text-sm text-grey">{seatLabel(position.holders)}</span>
             </li>

@@ -45,7 +45,7 @@ export default async function PolicyPage({
   return (
     <div className="page-read space-y-6">
       <PageHeader
-        eyebrow={policy.category?.name ?? "Pulse People"}
+        eyebrow="Pulse Policy"
         title={policy.title}
         description={
           <span className="flex flex-wrap gap-2">

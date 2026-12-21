@@ -3,6 +3,7 @@ import Link from "next/link";
 import { InstallAccessPanel } from "@/components/install-access-panel";
 import { InstallOpsView } from "@/components/install-ops-view";
 import { SubcontractorInstallSection } from "@/components/subcontractor-install-section";
+import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
 import { InstallVisitPhotos } from "@/components/install-visit-photos";
 import { KitFollowUpPanel } from "@/components/kit-follow-up";
@@ -32,8 +33,9 @@ async function OpsInstall({ params }: { params: Promise<{ id: string }> }) {
   const photos = await listVisitPhotos(id);
   const [tasks, choices, waiver] = await Promise.all([listInstallWork(id), listInstallChoices(), readBoltingWaiver(id)]);
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-6">
       <Link href="/operations/installs" className="hover-link text-sm font-semibold underline decoration-primary">All installs</Link>
+      <PageHeader eyebrow="Pulse Operations" title={String(loaded.install.customerName ?? "Install")} />
       <InstallOpsView
         install={loaded.install}
         proposalUrl={proposalUrl}

@@ -29,16 +29,15 @@ export default async function VisitDocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Pulse Operations" title="Visit documents" description="Catalogue and maintenance guides emailed with a job sheet." />
+      <PageHeader eyebrow="Pulse Operations" title="Visit documents" />
       {problem ? <p className="text-sm font-semibold text-red">{problem}</p> : null}
       {readable ? <DocumentsForm uploaded={uploaded} canUpload={allowed} /> : <p className="text-base">The office uploads these files.</p>}
       {allowed ? (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Engineer logins</h2>
-          <p className="text-sm text-grey">An admin links each engineer from People, on the user card.</p>
           <ul className="space-y-2">
             {links.map((person) => (
-              <li key={person.name} className="rounded-2xl border border-line bg-card px-4 py-3 text-sm">
+              <li key={person.name} className="rounded-3xl border border-line bg-card px-4 py-4 text-sm">
                 <span className="font-semibold">{person.name.replace(/^FIXTURE — /, "")}</span>
                 <span className="mt-1 block text-grey">{person.linked ? `Linked${person.profileName ? ` to ${person.profileName}` : ""}` : "Not linked yet."}</span>
               </li>

@@ -37,7 +37,7 @@ async function OpsInstalls({
   const rows = (listed.installs ?? []).flatMap(asRow);
   return (
     <div className="space-y-6">
-      <PageHeader title="Installs" />
+      <PageHeader eyebrow="Pulse Operations" title="Installs" />
       {listed.ok ? null : <p className="text-sm">{listed.message}</p>}
       <InstallOpsList rows={rows} today={zonedDateIso(new Date(), "Europe/London")} initialView={view} />
     </div>

@@ -56,7 +56,7 @@ export default async function LoadPlanPage({
     <div className="min-w-0 space-y-6">
       <div className="print:hidden">
         <PageHeader
-          eyebrow="Logistics"
+          eyebrow="Pulse Logistics"
           title="Load plan"
           actions={canAdmin ? <TextLink href="/logistics/load-spaces">Load spaces</TextLink> : null}
         />

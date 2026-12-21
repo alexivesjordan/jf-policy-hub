@@ -42,7 +42,6 @@ export function InstallSalesView({
     <div className="space-y-6">
       <section className="rounded-3xl border border-line bg-card px-6 py-6">
         <p className="text-sm text-grey">Order {String(row.orderNumber ?? "—")}</p>
-        <h1 className="font-display mt-1 text-3xl">{String(row.customerName ?? "Install")}</h1>
         <p className="mt-2 font-sans text-sm font-semibold">
           {String(row.status) === "quoting" || String(row.stage) === "quoting"
             ? "Quoting"

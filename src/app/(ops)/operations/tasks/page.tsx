@@ -43,7 +43,7 @@ export default async function TasksPage({
         <p className="text-sm text-grey">Your role can read tasks assigned to you. Creating them is for the install lead, HQ, or the owner.</p>
       )}
       {visible.length === 0 ? (
-        <EmptyState title="No tasks yet" description="Add an exception, fleet, or countdown item when the office needs one tracked." />
+        <EmptyState title="No tasks yet" />
       ) : (
         <ul className="space-y-3">
           {visible.map((task) => (

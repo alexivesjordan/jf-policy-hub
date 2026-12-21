@@ -39,11 +39,7 @@ export default async function UploadPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        eyebrow="Pulse People"
-        title="Upload a policy document"
-        description="Word and PDF files are read into the policy text, and the original file stays attached. Saving creates a new version."
-      />
+      <PageHeader eyebrow="Pulse Policy" title="Upload a policy document" />
       <div className="rounded-3xl border border-line bg-card p-5">
         <UploadForm policies={options} categories={categories} initialPolicyId={initialPolicyId} />
       </div>

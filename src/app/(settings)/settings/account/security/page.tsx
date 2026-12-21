@@ -31,7 +31,7 @@ async function SecurityBody({
   const saved = oneParam(params.saved) === "1";
   return (
     <div className="max-w-lg space-y-10">
-      <PageHeader title="Security" />
+      <PageHeader eyebrow="Pulse Settings" title="Security" />
       <section className="space-y-4">
         <h2 className="text-sm font-semibold">Password</h2>
         {saved ? <p className="text-sm text-ink">Password saved.</p> : null}

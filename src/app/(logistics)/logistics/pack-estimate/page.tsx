@@ -1,4 +1,5 @@
 import { PackEstimator } from "@/components/logistics/pack-estimator";
+import { PageHeader } from "@/components/pulse/page-header";
 import { loadPackingCatalogue } from "@/features/logistics/packing/queries";
 
 export const metadata = { title: "Pack estimate" };
@@ -19,8 +20,8 @@ export default async function PackEstimatePage() {
     maxParcelLengthCm: 120,
   };
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-4xl">Pack estimate</h1>
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Logistics" title="Pack estimate" />
       {error ? <p role="alert" className="font-semibold">{error}</p> : null}
       {!error && catalogue && catalogue.pallets.length === 0 ? <p>Pallet sizes are not available.</p> : null}
       {catalogue && catalogue.pallets.length > 0 ? <PackEstimator pallets={catalogue.pallets} defaults={defaults} /> : null}

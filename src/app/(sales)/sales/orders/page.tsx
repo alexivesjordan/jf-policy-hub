@@ -35,10 +35,10 @@ async function OrderTrackingScreen({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Sales" title="Order tracking" />
-      <form action="/sales/orders" className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <PageHeader eyebrow="Pulse Sales" title="Order tracking" />
+      <form action="/sales/orders" className="flex flex-wrap items-center gap-3">
         <Field label="Order number">
-          <Input name="q" defaultValue={query} autoComplete="off" className="sm:w-64" />
+          <Input name="q" defaultValue={query} autoComplete="off" className="h-11 rounded-full sm:w-64" />
         </Field>
         <Button type="submit">Search</Button>
       </form>

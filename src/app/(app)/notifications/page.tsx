@@ -28,11 +28,11 @@ export default async function NotificationsPage() {
         }
       />
       {notifications.length === 0 ? (
-        <EmptyState title="You are up to date" description="Approvers see a note here when a suggestion arrives." />
+        <EmptyState title="You are up to date" />
       ) : (
         <ul className="space-y-3">
           {notifications.map((item) => (
-            <li key={item.id} className="rounded-3xl border border-line bg-card px-5 py-4">
+            <li key={item.id} className="hover-row rounded-3xl border border-line bg-card px-5 py-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{item.title}</p>

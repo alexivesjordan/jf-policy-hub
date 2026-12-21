@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/pulse/page-header";
 import { MyDayList } from "@/components/service/my-day";
 import { loadMyServiceDay } from "@/features/service/queries";
 import { getCurrentProfile } from "@/lib/auth";
@@ -15,5 +16,10 @@ export default async function MyServiceDayPage() {
   if (!profile.is_active) redirect("/account-inactive");
   const day = await loadMyServiceDay();
   if (day.error) return <p>{day.error}</p>;
-  return <MyDayList dayLabel={day.day ? formatDate(day.day) : "My day"} stops={day.stops} />;
+  return (
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Service" title={day.day ? formatDate(day.day) : "My day"} />
+      <MyDayList stops={day.stops} />
+    </div>
+  );
 }

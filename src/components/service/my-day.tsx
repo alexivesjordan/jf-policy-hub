@@ -12,11 +12,10 @@ import { navigationLinks } from "@/lib/maps/navigation";
 import { formatAddress, mailHref, telHref, visitStatusLabel, visitTypeLabel, VISIT_STATUSES } from "@/lib/service/model";
 import { engineerJobPath } from "@/lib/service/visit-route";
 
-export function MyDayList({ dayLabel, stops }: { dayLabel: string; stops: ServiceVisit[] }) {
+export function MyDayList({ stops }: { stops: ServiceVisit[] }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{dayLabel}</h1>
-      {stops.length === 0 ? <p>No stops today.</p> : null}
+      {stops.length === 0 ? <p className="rounded-3xl border border-dashed border-line bg-card px-5 py-8 font-display text-xl">No stops today</p> : null}
       <ul className="space-y-3">
         {stops.map((stop, index) => {
           const address = formatAddress(stop);

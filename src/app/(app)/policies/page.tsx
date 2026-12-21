@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { Search } from "lucide-react";
 import { listAmendments, listCategories, listPolicies } from "@/features/policies/queries";
 import { formatDate, formatTimestamp, londonToday, needsDocument, plusDays, statusLabel } from "@/lib/format";
 import { moduleAllows } from "@/lib/access";
 import { oneParam } from "@/lib/utils";
-import { Badge, Button, Input, Select, TextLink } from "@/components/pulse/ui";
+import { Badge, Select, TextLink } from "@/components/pulse/ui";
 import { PageHeader } from "@/components/pulse/page-header";
+import { searchPillClass, tableHeadCellClass, tableHeadRowClass, tableScrollClass } from "@/components/pulse/list-chrome";
 import { EmptyState, PageSkeleton } from "@/components/pulse/states";
 import { StatusTabs } from "@/components/status-tabs";
 import { getCurrentProfile, requireUser } from "@/lib/auth";
@@ -66,15 +68,15 @@ async function PoliciesBody({
   const editor = profile ? moduleAllows(profile, "people", "edit") : false;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
-        eyebrow="Pulse People"
+        eyebrow="Pulse Policy"
         title="Policies"
         actions={
           <>
-            {editor ? <TextLink href="/admin/categories" variant="ghost">Categories</TextLink> : null}
-            <TextLink href="/policies/upload">Upload</TextLink>
-            <TextLink href="/policies/new" variant="secondary">New policy</TextLink>
+            {editor ? <TextLink href="/admin/categories" variant="secondary">Categories</TextLink> : null}
+            <TextLink href="/policies/upload" variant="secondary">Upload</TextLink>
+            <TextLink href="/policies/new">New policy</TextLink>
           </>
         }
       />
@@ -91,39 +93,39 @@ async function PoliciesBody({
         ]}
       />
 
-      <form className="grid gap-3 rounded-3xl border border-line bg-card p-4 md:grid-cols-4" method="get">
+      <form className="flex flex-wrap items-center gap-3" method="get">
         {status ? <input type="hidden" name="status" value={status} /> : null}
         {needs ? <input type="hidden" name="needs" value="1" /> : null}
-        <label className="space-y-1 text-sm font-semibold md:col-span-2">
-          Search
-          <Input name="q" defaultValue={q} placeholder="Search titles and text" />
+        <label className="relative min-w-56 flex-1">
+          <span className="sr-only">Search</span>
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-grey" aria-hidden="true" />
+          <input name="q" defaultValue={q} placeholder="Search" className={searchPillClass} />
         </label>
-        <label className="space-y-1 text-sm font-semibold">
-          Category
-          <Select name="category" searchable defaultValue={category} aria-label="Category">
+        <label className="text-sm">
+          <span className="sr-only">Category</span>
+          <Select name="category" searchable defaultValue={category} aria-label="Category" className="h-11 rounded-full">
             <option value="">All categories</option>
             {categories.map((item) => (
               <option key={item.id} value={item.slug}>{item.name}</option>
             ))}
           </Select>
         </label>
-        <div className="flex items-end">
-          <Button type="submit">Search</Button>
-        </div>
+        <button type="submit" className="hover-chip inline-flex h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold">Filter</button>
+        <p className="ml-auto text-sm text-grey">{policies.length} {policies.length === 1 ? "policy" : "policies"}</p>
       </form>
 
       {suggestions.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold">Suggestions</h2>
-          <ul className="divide-y divide-line rounded-3xl border border-line bg-card px-4">
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-grey">Suggestions</h2>
+          <ul className="overflow-hidden rounded-3xl border border-line bg-card">
             {suggestions.map((item) => (
-              <li key={item.id}>
-                <Link href={`/amendments/${item.id}`} className="flex items-baseline justify-between gap-3 py-3 text-sm hover:underline">
+              <li key={item.id} className="border-b border-line last:border-0">
+                <Link href={`/amendments/${item.id}`} className="hover-row flex min-h-14 items-center justify-between gap-3 px-4 py-4">
                   <span className="min-w-0 truncate">
                     <span className="font-semibold">{item.policy?.title ?? "Policy"}</span>
                     <span className="text-grey"> · {item.summary}</span>
                   </span>
-                  <span className="shrink-0 text-grey">{formatTimestamp(item.created_at)}</span>
+                  <span className="shrink-0 text-sm text-grey">{formatTimestamp(item.created_at)}</span>
                 </Link>
               </li>
             ))}
@@ -134,42 +136,60 @@ async function PoliciesBody({
       {policies.length === 0 ? (
         <EmptyState
           title="No policies match those filters"
-          description="Clear the search, or write a new policy if the library is still empty."
           action={<TextLink href="/policies/new">Write a new policy</TextLink>}
         />
       ) : (
-        <ul className="space-y-3">
-          {policies.map((policy) => {
-            const empty = needsDocument(policy);
-            return (
-              <li key={policy.id} className="rounded-3xl border border-line bg-card px-5 py-4">
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <Link href={`/policies/${policy.id}`} className="hover-surface text-lg font-semibold text-ink">
-                      {policy.title}
-                    </Link>
-                    <p className="mt-1 text-sm text-ink/70">
-                      {policy.category?.name ?? "Uncategorised"} · Review {formatDate(policy.review_date)}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
+        <>
+          <div className={`hidden md:block ${tableScrollClass}`}>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className={tableHeadRowClass}>
+                  <th className={tableHeadCellClass}>Policy</th>
+                  <th className={tableHeadCellClass}>Category</th>
+                  <th className={tableHeadCellClass}>Review</th>
+                  <th className={tableHeadCellClass}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {policies.map((policy) => {
+                  const empty = needsDocument(policy);
+                  return (
+                    <tr key={policy.id} className="hover-row border-b border-line last:border-0">
+                      <td className="px-4 py-4">
+                        <Link href={`/policies/${policy.id}`} className="font-semibold">{policy.title}</Link>
+                      </td>
+                      <td className="px-4 py-4 text-grey">{policy.category?.name ?? "Uncategorised"}</td>
+                      <td className="px-4 py-4 text-grey">{formatDate(policy.review_date)}</td>
+                      <td className="px-4 py-4">
+                        <span className="flex flex-wrap gap-2">
+                          <Badge tone={policy.status}>{statusLabel(policy.status)}</Badge>
+                          {empty ? <Badge tone="pending">Needs a document</Badge> : null}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <ul className="space-y-3 md:hidden">
+            {policies.map((policy) => {
+              const empty = needsDocument(policy);
+              return (
+                <li key={policy.id}>
+                  <Link href={`/policies/${policy.id}`} className="hover-card block rounded-3xl border border-line bg-card px-5 py-4">
+                    <span className="block font-semibold">{policy.title}</span>
+                    <span className="mt-1 block text-sm text-grey">{policy.category?.name ?? "Uncategorised"} · Review {formatDate(policy.review_date)}</span>
+                    <span className="mt-2 flex flex-wrap gap-2">
                       <Badge tone={policy.status}>{statusLabel(policy.status)}</Badge>
                       {empty ? <Badge tone="pending">Needs a document</Badge> : null}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    {empty ? (
-                      <TextLink href={`/policies/upload?policy=${policy.id}`}>Upload</TextLink>
-                    ) : (
-                      <TextLink href={`/policies/${policy.id}`} variant="secondary">
-                        Open
-                      </TextLink>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

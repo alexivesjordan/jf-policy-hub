@@ -67,14 +67,15 @@ export function PackagingGrid({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-        <label className="text-sm font-semibold">
-          Search
+    <div className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative min-w-56 flex-1">
+          <span className="sr-only">Search</span>
           <Input
             value={search}
             aria-label="Search"
-            className="mt-1"
+            placeholder="Search"
+            className="h-11 rounded-full"
             onChange={(event) => {
               const value = event.target.value;
               setSearch(value);
@@ -83,30 +84,31 @@ export function PackagingGrid({
             }}
           />
         </label>
-        <label className="text-sm font-semibold">
-          Missing dimensions
-          <Select className="mt-1" aria-label="Missing dimensions" value={filters.missing ? "missing" : ""} onChange={(event) => pushFilters({ missing: event.target.value === "missing" })}>
+        <label className="text-sm">
+          <span className="sr-only">Missing dimensions</span>
+          <Select className="h-11 rounded-full" aria-label="Missing dimensions" value={filters.missing ? "missing" : ""} onChange={(event) => pushFilters({ missing: event.target.value === "missing" })}>
             <option value="">All</option>
             <option value="missing">Missing</option>
           </Select>
         </label>
+        <p className="ml-auto text-sm text-grey">{total} {total === 1 ? "product" : "products"}</p>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-3xl border border-line bg-card">
         <table className="w-full min-w-[980px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-grey">
-              <th className="px-2 py-2">SKU</th>
-              <th className="px-2 py-2">Name</th>
-              <th className="px-2 py-2">Box</th>
-              <th className="px-2 py-2">L (cm)</th>
-              <th className="px-2 py-2">W (cm)</th>
-              <th className="px-2 py-2">H (cm)</th>
-              <th className="px-2 py-2">Weight (kg)</th>
-              <th className="px-2 py-2">Stackable</th>
-              <th className="px-2 py-2">Max stack</th>
-              <th className="px-2 py-2">On side</th>
-              <th className="px-2 py-2">Pallet only</th>
-              <th className="px-2 py-2" />
+            <tr className="border-b border-line text-xs text-grey">
+              <th className="px-4 py-3 font-medium">SKU</th>
+              <th className="px-4 py-3 font-medium">Name</th>
+              <th className="px-4 py-3 font-medium">Box</th>
+              <th className="px-4 py-3 font-medium">L (cm)</th>
+              <th className="px-4 py-3 font-medium">W (cm)</th>
+              <th className="px-4 py-3 font-medium">H (cm)</th>
+              <th className="px-4 py-3 font-medium">Weight (kg)</th>
+              <th className="px-4 py-3 font-medium">Stackable</th>
+              <th className="px-4 py-3 font-medium">Max stack</th>
+              <th className="px-4 py-3 font-medium">On side</th>
+              <th className="px-4 py-3 font-medium">Pallet only</th>
+              <th className="px-4 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>

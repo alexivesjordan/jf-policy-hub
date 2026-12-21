@@ -26,7 +26,6 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
       <PageHeader
         eyebrow="Pulse Operations"
         title="Pencil the install"
-        description={job.customer.name}
       />
       {requirements ? (
         <MonthBookingCalendar jobId={job.id} />

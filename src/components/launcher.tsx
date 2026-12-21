@@ -19,11 +19,11 @@ export function Launcher({ profile, fieldEngineer = false }: { profile: Profile 
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-16 pt-6 md:pt-10">
-        <div className="text-center">
-          <h1 className="font-display text-4xl font-semibold tracking-wide text-ink md:text-5xl">JORDAN PULSE</h1>
-          <p className="mt-3 text-base text-grey md:text-lg">AI operations and automation platform</p>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Jordan Pulse</p>
+          <h1 className="mt-2 font-display text-3xl tracking-tight text-foreground sm:text-4xl">Home</h1>
         </div>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
           {switcherModules(pulseModules, profile).map((module) => {
             const level = profile?.levels?.[module.id as PulseModuleId];
             if (profile?.levels && level === "none") return null;
@@ -33,7 +33,7 @@ export function Launcher({ profile, fieldEngineer = false }: { profile: Profile 
             if (locked) {
               return (
                 <li key={module.id}>
-                  <div className="flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4 text-ink">
+                  <div className="flex min-h-28 items-center gap-4 rounded-3xl border border-line bg-card px-5 py-5 text-ink">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line text-grey">
                       <ModuleGlyph name={module.icon} className="h-6 w-6" />
                     </span>
@@ -51,7 +51,7 @@ export function Launcher({ profile, fieldEngineer = false }: { profile: Profile 
                   href={module.href}
                   data-pulse={module.id}
                   className={cn(
-                    "hover-card group flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4",
+                    "hover-card group flex min-h-28 items-center gap-4 rounded-3xl border border-line bg-card px-5 py-5",
                   )}
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red/60 bg-red/15 text-white">

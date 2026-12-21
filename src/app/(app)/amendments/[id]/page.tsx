@@ -28,7 +28,7 @@ export default async function AmendmentPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={amendment.policy?.title ?? "Pulse People"}
+        eyebrow="Pulse Policy"
         title={amendment.summary}
         description={
           <span className="flex flex-wrap gap-2">

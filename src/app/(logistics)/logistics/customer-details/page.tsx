@@ -1,4 +1,5 @@
 import { CustomerTradeDetails, type CustomerTradeRow } from "@/components/logistics/customer-trade-details";
+import { PageHeader } from "@/components/pulse/page-header";
 import { moduleAllows } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -22,8 +23,8 @@ export default async function CustomerDetailsPage() {
     }];
   });
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-4xl">Customer details</h1>
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Logistics" title="Customer details" />
       {result.error
         ? <p role="alert" className="font-semibold">Customer details could not be read.</p>
         : <CustomerTradeDetails initial={rows} canEdit={profile ? moduleAllows(profile, "logistics", "edit") : false} />}

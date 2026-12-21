@@ -4,6 +4,7 @@ import { CancelBookingButton } from "@/components/cancel-booking";
 import { InstallAccessPanel } from "@/components/install-access-panel";
 import { InstallSalesView } from "@/components/install-sales-view";
 import { SubcontractorInstallSection } from "@/components/subcontractor-install-section";
+import { PageHeader } from "@/components/pulse/page-header";
 import { PageSkeleton } from "@/components/pulse/states";
 import { InstallVisitPhotos } from "@/components/install-visit-photos";
 import { KitFollowUpPanel } from "@/components/kit-follow-up";
@@ -46,8 +47,9 @@ async function SalesInstall({ params }: { params: Promise<{ id: string }> }) {
     fieldEngineer: engineer,
   });
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-6">
       <Link href="/sales/installs" className="hover-link text-sm font-semibold underline decoration-primary">All installs</Link>
+      <PageHeader eyebrow="Pulse Sales" title={String(loaded.install.customerName ?? "Install")} />
       <InstallSalesView
         install={loaded.install}
         proposalUrl={proposalUrl}
