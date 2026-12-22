@@ -129,6 +129,27 @@ function seed(): Store {
       ready_email_sent_at: null,
     },
     {
+      id: "job-5",
+      quote_id: "quote-5",
+      quote_number: "JFQ-0005",
+      customer_name: "Example Gym Ltd",
+      customer_email: "buyer@example.com",
+      po_number: null,
+      jordan_ref: null,
+      description: "Rig uprights",
+      promised_on: "2026-12-24",
+      priority: "normal",
+      notes: null,
+      category: "fabrication_coating",
+      job_kind: "external",
+      stage: "fabrication",
+      assignee_resource_id: "fab-adrian",
+      snapshot: {},
+      handover_confirmed_at: null,
+      handover_confirmed_by: null,
+      ready_email_sent_at: null,
+    },
+    {
       id: "job-4",
       quote_id: "quote-4",
       quote_number: "JFQ-0004",
@@ -277,14 +298,30 @@ export function fixtureConvert(id: string) {
   return job;
 }
 
+export function fixtureBookings() {
+  return store().bookings;
+}
+
 export function fixtureAssign(jobId: string, resourceId: string) {
   const s = store();
   const job = s.jobs.find((row) => row.id === jobId);
   if (!job) throw new Error("app: That job was not found.");
+  const resource = RESOURCES.find((row) => row.id === resourceId);
+  if (job.stage === "fabrication" && resource?.resourceType !== "fabricator") {
+    throw new Error("app: Assign a fabricator.");
+  }
+  if (job.stage === "coating" && resource?.resourceType !== "installer") {
+    throw new Error("app: Assign Lewis or Christian.");
+  }
   job.assignee_resource_id = resourceId;
   if (job.stage === "coating") {
+    for (const booking of s.bookings) {
+      if (booking.job_id === jobId && (booking.status === "scheduled" || booking.status === "in_progress")) {
+        booking.status = "cancelled";
+      }
+    }
     s.bookings.push({
-      id: `b-${jobId}`,
+      id: `b-${jobId}-${resourceId}-${s.bookings.length}`,
       job_id: jobId,
       resource_id: resourceId,
       starts_on: job.promised_on || new Date().toISOString().slice(0, 10),
@@ -302,7 +339,19 @@ export function fixtureMove(jobId: string, stage: FabJob["stage"], note: string,
   if (!job) throw new Error("app: That job was not found.");
   if (stage === "handover_area" && !handover) throw new Error("app: Confirm the item is in the powder coating handover area.");
   const from = job.stage;
+  if (stage === "coating" && job.assignee_resource_id) {
+    const assignee = RESOURCES.find((row) => row.id === job.assignee_resource_id);
+    if (assignee?.resourceType === "fabricator") job.assignee_resource_id = null;
+  }
   job.stage = stage;
+  if (stage === "coating" && job.assignee_resource_id) {
+    const assignee = RESOURCES.find((row) => row.id === job.assignee_resource_id);
+    if (assignee?.resourceType !== "fabricator") {
+      for (const booking of s.bookings) {
+        if (booking.job_id === jobId && booking.status === "scheduled") booking.status = "in_progress";
+      }
+    }
+  }
   if (stage === "handover_area") {
     job.handover_confirmed_at = new Date().toISOString();
     job.handover_confirmed_by = "fixture";

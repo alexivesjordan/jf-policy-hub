@@ -1198,6 +1198,9 @@ begin
     raise exception 'app: You cannot edit Fabrications.';
   end if;
   select * into v_job from fab.jobs where id = p_job;
+  if v_job.id is null then
+    raise exception 'app: That job was not found.';
+  end if;
   select resource_type::text into v_type from ops.resources where id = p_resource and status = 'active';
   if v_job.stage = 'fabrication' and v_type is distinct from 'fabricator' then
     raise exception 'app: Assign a fabricator.';
@@ -1207,6 +1210,10 @@ begin
   end if;
   update fab.jobs set assignee_resource_id = p_resource, updated_at = now() where id = p_job returning * into v_job;
   if v_job.stage = 'coating' then
+    update fab.pc_bookings
+    set status = 'cancelled'
+    where job_id = p_job
+      and status in ('scheduled', 'in_progress');
     insert into fab.pc_bookings (job_id, resource_id, starts_on, ends_on, status, priority)
     values (v_job.id, p_resource, coalesce(v_job.promised_on, current_date), coalesce(v_job.promised_on, current_date), 'scheduled', v_job.priority);
   end if;
@@ -1218,11 +1225,12 @@ create or replace function public.fab_move_job(p_job uuid, p_stage text, p_note 
 returns jsonb
 language plpgsql
 security definer
-set search_path = fab, public
+set search_path = fab, ops, public
 as $$
 declare
   v_job fab.jobs%rowtype;
   v_from text;
+  v_assignee_type text;
 begin
   if not fab.can_use('edit') then
     raise exception 'app: You cannot edit Fabrications.';
@@ -1235,6 +1243,14 @@ begin
     raise exception 'app: Confirm the item is in the powder coating handover area.';
   end if;
   v_from := v_job.stage;
+  if p_stage = 'coating' and v_job.assignee_resource_id is not null then
+    select resource_type::text into v_assignee_type
+    from ops.resources
+    where id = v_job.assignee_resource_id;
+    if v_assignee_type = 'fabricator' then
+      update fab.jobs set assignee_resource_id = null where id = p_job;
+    end if;
+  end if;
   update fab.jobs set
     stage = p_stage,
     handover_confirmed_at = case when p_stage = 'handover_area' then now() else handover_confirmed_at end,
@@ -1245,7 +1261,12 @@ begin
   insert into fab.job_events (job_id, from_stage, to_stage, note, actor_id)
   values (p_job, v_from, p_stage, p_note, auth.uid());
   if p_stage = 'coating' and v_job.assignee_resource_id is not null then
-    update fab.pc_bookings set status = 'in_progress' where job_id = p_job and status = 'scheduled';
+    select resource_type::text into v_assignee_type
+    from ops.resources
+    where id = v_job.assignee_resource_id;
+    if v_assignee_type is distinct from 'fabricator' then
+      update fab.pc_bookings set status = 'in_progress' where job_id = p_job and status = 'scheduled';
+    end if;
   end if;
   if p_stage in ('handover_area', 'booked_in_or_collected') then
     update fab.pc_bookings set status = 'done' where job_id = p_job and status in ('scheduled', 'in_progress');
