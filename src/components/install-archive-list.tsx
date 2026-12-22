@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { restoreArchivedInstall } from "@/features/sales/install-actions";
-import { Button, Input } from "@/components/pulse/ui";
+import { emptyPanelClass, searchPillClass } from "@/components/pulse/list-chrome";
+import { Button } from "@/components/pulse/ui";
 import { ukDate } from "@/components/install-sales-view";
 
 export function InstallArchiveList({
@@ -15,17 +16,21 @@ export function InstallArchiveList({
   problem: string | null;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4">
       <p className="text-sm"><Link className="hover-link font-semibold underline" href={basePath}>Back to installs</Link></p>
       {problem ? <p className="text-sm">{problem}</p> : null}
-      <form className="flex flex-wrap items-center gap-2" action={`${basePath}/archive`}>
-        <Input name="q" defaultValue={query} placeholder="SO number or customer" aria-label="Search archived installs" className="max-w-sm" />
+      <form className="flex flex-wrap items-center gap-3" action={`${basePath}/archive`}>
+        <label className="relative min-w-56 flex-1">
+          <span className="sr-only">Search archived installs</span>
+          <input name="q" defaultValue={query} placeholder="Search" aria-label="Search archived installs" className={`${searchPillClass} pl-4`} />
+        </label>
         <Button type="submit" variant="secondary">Search</Button>
+        <p className="ml-auto text-sm text-grey">{rows.length} {rows.length === 1 ? "install" : "installs"}</p>
       </form>
-      {rows.length === 0 ? <p className="text-sm text-grey">No archived installs.</p> : (
-        <ul className="space-y-2">
+      {rows.length === 0 ? <p className={emptyPanelClass}>No archived installs</p> : (
+        <ul className="overflow-hidden rounded-3xl border border-line bg-card">
           {rows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+            <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 last:border-0">
               <div>
                 <p className="font-semibold">{row.customerName}</p>
                 <p className="text-sm text-grey">{row.orderNumber} · {ukDate(row.startOn)}</p>

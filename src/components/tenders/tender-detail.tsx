@@ -50,6 +50,7 @@ export function TenderDetail({
     <div className="space-y-6">
       <Link href="/sales/tenders" className="hover-link text-sm font-semibold underline">Tenders</Link>
       <PageHeader
+        eyebrow="Pulse Sales"
         title={tender.name}
         actions={canEdit ? <Button type="button" onClick={() => setOpen(true)}>Edit</Button> : null}
       />

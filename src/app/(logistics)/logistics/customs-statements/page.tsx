@@ -1,4 +1,5 @@
 import { CustomsStatementRules } from "@/components/logistics/customs-statement-rules";
+import { PageHeader } from "@/components/pulse/page-header";
 import { rulesFromRows, type StatementRule } from "@/features/logistics/commercial-invoice/statements";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,8 +15,8 @@ export default async function CustomsStatementsPage() {
     return { ...mapped, id: String((row as { id: string }).id) };
   });
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-4xl">Customs statements</h1>
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Logistics" title="Customs statements" />
       <CustomsStatementRules initial={initial} />
     </div>
   );

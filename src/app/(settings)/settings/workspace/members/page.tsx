@@ -38,7 +38,7 @@ export default async function MembersPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Members" />
+      <PageHeader eyebrow="Pulse Settings" title="Members" />
       <WorkspaceInviteForm />
       <PendingInvites invites={invites} />
       <MembersTable people={people} teams={teams.map((team) => team.name)} />

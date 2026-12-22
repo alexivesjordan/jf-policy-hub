@@ -19,7 +19,7 @@ export default async function LoadSpacesPage() {
   return (
     <div className="min-w-0 space-y-6">
       <PageHeader
-        eyebrow="Logistics"
+        eyebrow="Pulse Logistics"
         title="Load spaces"
         actions={<TextLink href="/logistics/load-plan">Load plan</TextLink>}
       />

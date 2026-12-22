@@ -22,7 +22,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="max-w-lg space-y-8">
-      <PageHeader title="Profile" />
+      <PageHeader eyebrow="Pulse Settings" title="Profile" />
       <form action={updateOwnName} className="space-y-4">
         <Field label="First name">
           <Input name="firstName" required defaultValue={firstName} autoComplete="given-name" />

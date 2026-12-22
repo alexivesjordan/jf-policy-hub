@@ -34,29 +34,29 @@ export function CustomsStatementRules({ initial }: { initial: Rule[] }) {
   return (
     <div className="space-y-4">
       {error ? <p role="alert" className="font-semibold">{error}</p> : null}
-      <div className="overflow-x-auto rounded-3xl border border-line">
+      <div className="overflow-x-auto rounded-3xl border border-line bg-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-line">
-              <th className="p-3">Incoterm</th>
-              <th className="p-3">Destination</th>
-              <th className="p-3">Carrier</th>
-              <th className="p-3">Statement</th>
-              <th className="p-3">Priority</th>
-              <th className="p-3">Active</th>
-              <th className="p-3" />
+            <tr className="border-b border-line text-xs text-grey">
+              <th className="px-4 py-3 font-medium">Incoterm</th>
+              <th className="px-4 py-3 font-medium">Destination</th>
+              <th className="px-4 py-3 font-medium">Carrier</th>
+              <th className="px-4 py-3 font-medium">Statement</th>
+              <th className="px-4 py-3 font-medium">Priority</th>
+              <th className="px-4 py-3 font-medium">Active</th>
+              <th className="px-4 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>
             {rules.map((rule) => (
-              <tr key={rule.id} className="border-b border-line">
-                <td className="p-3">{rule.incoterm || "Any"}</td>
-                <td className="p-3">{rule.destinationCountry || "Any"}</td>
-                <td className="p-3">{rule.carrier || "Any"}</td>
-                <td className="p-3">{rule.statementText}{rule.extraLine ? ` / ${rule.extraLine}` : ""}</td>
-                <td className="p-3">{rule.priority}</td>
-                <td className="p-3">{rule.active ? "Yes" : "No"}</td>
-                <td className="p-3">
+              <tr key={rule.id} className="hover-row border-b border-line last:border-0">
+                <td className="px-4 py-4">{rule.incoterm || "Any"}</td>
+                <td className="px-4 py-4">{rule.destinationCountry || "Any"}</td>
+                <td className="px-4 py-4">{rule.carrier || "Any"}</td>
+                <td className="px-4 py-4">{rule.statementText}{rule.extraLine ? ` / ${rule.extraLine}` : ""}</td>
+                <td className="px-4 py-4">{rule.priority}</td>
+                <td className="px-4 py-4">{rule.active ? "Yes" : "No"}</td>
+                <td className="px-4 py-4">
                   <button type="button" className="hover-surface font-semibold" onClick={() => { setEditing(rule.id); setDraft({ incoterm: rule.incoterm ?? "", destinationCountry: rule.destinationCountry ?? "", carrier: rule.carrier ?? "", statementText: rule.statementText, extraLine: rule.extraLine ?? "", priority: rule.priority, active: rule.active }); }}>Edit</button>
                   {rule.active ? <button type="button" className="hover-surface ml-3 font-semibold" onClick={() => void save({ id: rule.id, incoterm: rule.incoterm, destinationCountry: rule.destinationCountry, carrier: rule.carrier, statementText: rule.statementText, extraLine: rule.extraLine, priority: rule.priority, active: false }).catch((err: unknown) => setError(err instanceof Error ? err.message : "That rule could not be saved."))}>Deactivate</button> : null}
                 </td>
@@ -85,7 +85,7 @@ export function CustomsStatementRules({ initial }: { initial: Rule[] }) {
         <label className="text-sm font-semibold">Extra line<input className="mt-1 w-full rounded-xl border border-line px-3 py-2" value={draft.extraLine} onChange={(event) => setDraft({ ...draft, extraLine: event.currentTarget.value })} /></label>
         <label className="text-sm font-semibold">Priority<input type="number" className="mt-1 w-full rounded-xl border border-line px-3 py-2" value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: Number(event.currentTarget.value) })} /></label>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.currentTarget.checked })} />Active</label>
-        <button type="submit" className="hover-surface rounded-xl bg-red px-4 py-2 font-semibold text-white">{editing ? "Save" : "Add"}</button>
+        <button type="submit" className="hover-chip inline-flex h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{editing ? "Save" : "Add"}</button>
       </form>
     </div>
   );

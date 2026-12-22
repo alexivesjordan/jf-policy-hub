@@ -69,7 +69,7 @@ export function LibraryBoard({
               ) : null}
             </div>
             {rows.length === 0 && key !== "subcontractors" ? <p className="text-sm text-muted-foreground">Nothing to show</p> : null}
-            <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
+            <ul className="divide-y divide-line rounded-3xl border border-line bg-card">
               {rows.map((item) => {
                 const shown = displayLibraryStatus(item.status, item.expiryDate, today);
                 const policy = matchPolicy(item.policyMatch, policies);
@@ -103,7 +103,7 @@ export function LibraryBoard({
               })}
             </ul>
             {key === "subcontractors" ? (
-              <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
+              <ul className="divide-y divide-line rounded-3xl border border-line bg-card">
                 {subcontractors.length === 0 ? <li className="px-4 py-3 text-sm text-muted-foreground">Nothing to show</li> : null}
                 {subcontractors.map((row) => {
                   const soon = row.insuranceExpiry ? displayLibraryStatus("current", row.insuranceExpiry, today) === "expiring" : false;

@@ -28,7 +28,7 @@ export default async function OperationsNotificationsPage() {
         }
       />
       {notifications.length === 0 ? (
-        <EmptyState title="No operations notifications yet" description="If a fixture note was seeded for the owner, it will show up here." />
+        <EmptyState title="No operations notifications yet" />
       ) : (
         <ul className="space-y-3">
           {notifications.map((item) => (

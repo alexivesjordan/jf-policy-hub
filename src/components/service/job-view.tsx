@@ -53,7 +53,7 @@ export function ServiceJobView({
   }
 
   return (
-    <FieldFrame title={title} back={back}>
+    <FieldFrame title={title} back={back} eyebrow="Pulse Service">
       <div className="space-y-8">
         <section className="space-y-2">
           <h2 className="font-display text-3xl">Job</h2>

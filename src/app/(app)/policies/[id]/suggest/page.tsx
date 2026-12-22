@@ -12,11 +12,7 @@ export default async function SuggestPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader
-        eyebrow="Pulse People"
-        title="Suggest a change"
-        description={`${policy.title}. Approvers will see your text next to the current policy. If this category allows automatic updates, a low-severity suggestion is applied straight away.`}
-      />
+      <PageHeader eyebrow="Pulse Policy" title="Suggest a change" />
       <SuggestForm policyId={policy.id} content={policy.current_content} />
     </div>
   );

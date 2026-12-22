@@ -55,7 +55,7 @@ async function SalesOverview({
 
 function Bucket({ title, rows }: { title: string; rows: SalesPulseRow[] }) {
   return (
-    <section className="rounded-3xl border border-line bg-card px-4 py-4">
+    <section className="rounded-3xl border border-line bg-card px-5 py-5">
       <h2 className="flex items-baseline justify-between gap-3 text-sm font-semibold">
         {title}
         <span className="font-mono text-lg tabular-nums">{rows.length}</span>

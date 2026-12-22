@@ -1,11 +1,12 @@
 import { LandedCostApp } from "@/components/logistics/landed-cost-app";
+import { PageHeader } from "@/components/pulse/page-header";
 
 export const metadata = { title: "Landed cost" };
 
 export default function LandedCostPage() {
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-4xl">Landed cost</h1>
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Logistics" title="Landed cost" />
       <LandedCostApp />
     </div>
   );

@@ -18,11 +18,11 @@ export default async function OperationsHomePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Bucket title="Today" jobs={pulse.installsToday} services={pulse.servicesToday} />
         <Bucket title="This week" jobs={pulse.installsWeek} services={pulse.servicesWeek} />
-        <section className="rounded-3xl border border-line bg-card px-4 py-4">
+        <section className="rounded-3xl border border-line bg-card px-5 py-5">
           <h2 className="text-sm font-semibold">Off this week <span className="font-mono">{pulse.off.length}</span></h2>
           <Lines empty={pulse.off.length === 0} rows={pulse.off.map((item) => `${item.name} · ${item.label.replaceAll("_", " ")} · ${formatDate(item.startsOn)}`)} />
         </section>
-        <section className="rounded-3xl border border-line bg-card px-4 py-4">
+        <section className="rounded-3xl border border-line bg-card px-5 py-5">
           <h2 className="text-sm font-semibold">Vans out <span className="font-mono">{pulse.vansOut.length}</span></h2>
           {pulse.vansOut.length === 0 ? <p className="mt-3 text-sm text-grey">None</p> : (
             <ul className="mt-2 divide-y divide-line">
@@ -37,7 +37,7 @@ export default async function OperationsHomePage() {
             </ul>
           )}
         </section>
-        <section className="rounded-3xl border border-line bg-card px-4 py-4">
+        <section className="rounded-3xl border border-line bg-card px-5 py-5">
           <h2 className="text-sm font-semibold">Overdue tasks <span className="font-mono">{pulse.overdue.length}</span></h2>
           {pulse.overdue.length === 0 ? <p className="mt-3 text-sm text-grey">None</p> : (
             <ul className="mt-2 divide-y divide-line">
@@ -52,7 +52,7 @@ export default async function OperationsHomePage() {
             </ul>
           )}
         </section>
-        <section className="rounded-3xl border border-line bg-card px-4 py-4">
+        <section className="rounded-3xl border border-line bg-card px-5 py-5">
           <h2 className="text-sm font-semibold">Warnings <span className="font-mono">{pulse.warnings.length}</span></h2>
           {pulse.warnings.length === 0 ? <p className="mt-3 text-sm text-grey">None</p> : (
             <ul className="mt-2 divide-y divide-line">
@@ -74,7 +74,7 @@ export default async function OperationsHomePage() {
 
 function Bucket({ title, jobs, services }: { title: string; jobs: OfficeJob[]; services: OfficeJob[] }) {
   return (
-    <section className="rounded-3xl border border-line bg-card px-4 py-4">
+    <section className="rounded-3xl border border-line bg-card px-5 py-5">
       <h2 className="text-sm font-semibold">{title}</h2>
       <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-grey">Installs {jobs.length}</h3>
       <JobLines jobs={jobs} />

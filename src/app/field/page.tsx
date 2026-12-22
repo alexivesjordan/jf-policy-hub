@@ -80,7 +80,7 @@ async function FieldHome() {
 
 function JobCard({ job }: { job: FieldJob }) {
   return (
-    <Link href={`/field/${job.id}`} className="hover-card block rounded-3xl border border-line bg-card p-4">
+                    <Link href={`/field/${job.id}`} className="hover-card block rounded-3xl border border-line bg-card px-5 py-4">
       <p className="text-lg font-semibold">{job.customerName}</p>
       <p className="mt-1 text-base">{job.orderNumber}</p>
       {job.siteAddress ? <p className="mt-1 text-sm text-grey">{job.siteAddress}</p> : null}

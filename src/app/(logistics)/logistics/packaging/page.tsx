@@ -1,4 +1,5 @@
 import { PackagingGrid, PackagingTools } from "@/components/logistics/packaging-grid";
+import { PageHeader } from "@/components/pulse/page-header";
 import { listSkuPackages } from "@/features/logistics/packing/queries";
 
 export const metadata = { title: "Packaging" };
@@ -30,8 +31,8 @@ export default async function PackagingPage({
   if (search) query.set("search", search);
   if (missing) query.set("missing", "1");
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-4xl">Packaging</h1>
+    <div className="min-w-0 space-y-6">
+      <PageHeader eyebrow="Pulse Logistics" title="Packaging" />
       {error ? <p role="alert" className="font-semibold">{error}</p> : null}
       <PackagingTools exportHref={`/api/logistics/packaging/export?${query.toString()}`} />
       <PackagingGrid rows={rows} page={page} total={total} filters={{ search, missing }} />

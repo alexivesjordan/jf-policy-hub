@@ -41,7 +41,7 @@ async function SecurityPolicy({
   return (
     <div className="max-w-3xl space-y-10">
       <div className="max-w-lg space-y-4">
-        <PageHeader title="Security" />
+        <PageHeader eyebrow="Pulse Settings" title="Security" />
         {oneParam(params.saved) === "1" ? <p className="text-sm font-semibold">Saved.</p> : null}
         {oneParam(params.error) === "1" ? <p className="text-sm font-semibold">Could not save that.</p> : null}
         <form action={setTwoStepEnforcement} className="space-y-4">

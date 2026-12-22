@@ -14,7 +14,7 @@ export default async function OverridesPage() {
   if (!context.is_owner && !canAdminOperations(profile)) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Gate overrides" />
+        <PageHeader eyebrow="Pulse Operations" title="Gate overrides" />
       </div>
     );
   }
@@ -24,11 +24,7 @@ export default async function OverridesPage() {
   return (
     <div className="space-y-8">
       <div>
-        <PageHeader
-          eyebrow="Pulse Operations"
-          title="Gate overrides"
-          description="A reason is required. The row cannot be edited afterwards. This does not change the job status by itself."
-        />
+        <PageHeader eyebrow="Pulse Operations" title="Gate overrides" />
       </div>
       <Card>
         <GateOverrideForm jobs={jobs} />

@@ -20,7 +20,7 @@ export default async function HistoryPage({
   await requireUser();
   const { id } = await params;
   const query = await searchParams;
-  const [policy, versions] = await Promise.all([getPolicy(id), listVersions(id)]);
+  const [, versions] = await Promise.all([getPolicy(id), listVersions(id)]);
   const newest = versions[0]?.version_number;
   const older = versions[1]?.version_number ?? newest;
   const from = Number(oneParam(query.from) ?? older);
@@ -30,7 +30,7 @@ export default async function HistoryPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Pulse People" title="History" description={policy.title} />
+      <PageHeader eyebrow="Pulse Policy" title="History" />
 
       <form method="get" className="flex flex-col gap-3 rounded-3xl border border-line bg-card p-4 md:flex-row md:items-end">
         <label className="text-sm font-semibold">

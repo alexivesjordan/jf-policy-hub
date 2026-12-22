@@ -73,8 +73,8 @@ export function TenderRegister({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <form className="relative min-w-0 flex-1" action="/sales/tenders">
+      <div className="flex flex-wrap items-center gap-3">
+        <form className="relative min-w-56 basis-full sm:basis-auto sm:flex-1" action="/sales/tenders">
           {hiddenFilters(filters, userId)}
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
@@ -82,13 +82,13 @@ export function TenderRegister({
             defaultValue={filters.q}
             placeholder="Search"
             aria-label="Search"
-            className="h-11 w-full rounded-2xl border border-line bg-field pr-3 pl-9 text-sm"
+            className="h-11 w-full rounded-full border border-line bg-field pr-3 pl-9 text-sm"
           />
         </form>
         <label className="min-w-0 lg:w-56">
           <span className="sr-only">Assigned to</span>
           <select
-            className="hover-card h-11 w-full rounded-2xl border border-line bg-field px-3 text-sm"
+            className="hover-card h-11 w-full rounded-full border border-line bg-field px-3 text-sm"
             aria-label="Assigned to"
             value={filters.assignee === userId ? "me" : filters.assignee}
             onChange={(event) => push({ assignee: event.target.value === "me" ? userId : event.target.value })}
@@ -115,17 +115,17 @@ export function TenderRegister({
           </Button>
         ) : null}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {total} {total === 1 ? "result" : "results"} · Total value {moneyLabel(value) || "£0"} · Sorted by {SORT_LABEL[filters.sort]}
+      <p className="text-sm text-grey">
+        {total} {total === 1 ? "tender" : "tenders"} · Total value {moneyLabel(value) || "£0"}
       </p>
       {error ? <p role="alert" className="text-sm">{error}</p> : null}
-      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block">
-        <table className="w-full text-left text-xs">
+      <div className="hidden overflow-x-auto rounded-3xl border border-line bg-card md:block">
+        <table className="w-full text-left text-sm">
           <caption className="sr-only">Tenders</caption>
-          <thead className="border-b border-line text-xs text-muted-foreground">
+          <thead className="border-b border-line text-xs text-grey">
             <tr>
               {COLUMNS.map((sort) => (
-                <th key={sort} className="px-3 py-2 font-semibold">
+                <th key={sort} className="px-4 py-3 font-medium">
                   <button type="button" className="hover-link inline-flex min-h-11 items-center gap-1" onClick={() => sortBy(sort)}>
                     {SORT_LABEL[sort]}
                     {filters.sort === sort ? <span aria-hidden="true">{filters.dir === "asc" ? "↑" : "↓"}</span> : null}
@@ -137,16 +137,16 @@ export function TenderRegister({
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="hover-row border-b border-line last:border-0">
-                <td className="max-w-64 px-3 py-3 font-semibold"><Link href={`/sales/tenders/${row.id}`} className="hover-link line-clamp-2 underline">{row.name}</Link></td>
-                <td className="max-w-40 truncate px-3 py-3">{row.buyer || "—"}</td>
-                <td className="px-3 py-3"><StagePill stage={row.stage} /></td>
-                <td className="max-w-40 px-3 py-3"><PersonChip name={row.assigneeName} /></td>
-                <td className="whitespace-nowrap px-3 py-3 tabular-nums">{moneyLabel(row.potentialValue, row.currency) || "—"}</td>
-                <td className="whitespace-nowrap px-3 py-3">
+                <td className="max-w-64 px-4 py-4 font-semibold"><Link href={`/sales/tenders/${row.id}`} className="hover-link line-clamp-2 underline">{row.name}</Link></td>
+                <td className="max-w-40 truncate px-4 py-4">{row.buyer || "—"}</td>
+                <td className="px-4 py-4"><StagePill stage={row.stage} /></td>
+                <td className="max-w-40 px-4 py-4"><PersonChip name={row.assigneeName} /></td>
+                <td className="whitespace-nowrap px-4 py-4 tabular-nums">{moneyLabel(row.potentialValue, row.currency) || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-4">
                   <Deadline day={row.submissionDeadline} stage={row.stage} today={today} />
                 </td>
-                <td className="whitespace-nowrap px-3 py-3">{dateLabel(row.awardDate) || "—"}</td>
-                <td className="whitespace-nowrap px-3 py-3">{dateLabel(row.updatedAt) || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-4">{dateLabel(row.awardDate) || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-4">{dateLabel(row.updatedAt) || "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -156,7 +156,7 @@ export function TenderRegister({
       <ul className="space-y-3 md:hidden">
         {rows.map((row) => (
           <li key={row.id}>
-            <Link href={`/sales/tenders/${row.id}`} className="hover-card block space-y-2 rounded-2xl border border-line bg-card p-4">
+            <Link href={`/sales/tenders/${row.id}`} className="hover-card block space-y-2 rounded-3xl border border-line bg-card p-4">
               <span className="line-clamp-2 block font-semibold">{row.name}</span>
               <span className="block text-sm text-muted-foreground">{row.buyer || "—"}</span>
               <StagePill stage={row.stage} />

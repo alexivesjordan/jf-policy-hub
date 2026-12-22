@@ -16,7 +16,7 @@ export default async function TeamsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Workspace"
+        eyebrow="Pulse Settings"
         title="Teams"
       />
       <form action={saveWorkspaceTeam} className="flex flex-wrap items-end gap-3">

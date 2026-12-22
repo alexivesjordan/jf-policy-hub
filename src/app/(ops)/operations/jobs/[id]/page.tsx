@@ -108,12 +108,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <PageHeader
         eyebrow="Pulse Operations"
         title={job.customer.name}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            {job.fixture ? <Badge tone="pending">Fixture</Badge> : null}
-            <span>Status is read-only. The server changes it when the rules are met.</span>
-          </span>
-        }
+        actions={job.fixture ? <Badge tone="pending">Fixture</Badge> : null}
       />
 
       {internal ? <RepViewToggle

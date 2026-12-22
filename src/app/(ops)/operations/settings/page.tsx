@@ -190,7 +190,6 @@ async function SettingsBody({
 
       <Card>
         <h2 className="font-display text-2xl">Cancellation schedule</h2>
-        <p className="mt-2 text-sm text-grey">Shown from the current terms version. Editing it is not part of this screen.</p>
         <ul className="mt-4 space-y-2 text-sm">
           {schedule.map((row) => (
             <li key={row.notice} className="flex justify-between gap-4 border-b border-line py-2">

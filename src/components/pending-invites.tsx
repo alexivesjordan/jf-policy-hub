@@ -14,7 +14,7 @@ export function PendingInvites({ invites }: { invites: WorkspaceInviteRow[] }) {
         {invites.map((invite) => {
           const name = invite.full_name || invite.email;
           return (
-            <li key={invite.email} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+            <li key={invite.email} className="flex flex-wrap items-center gap-3 rounded-3xl border border-line bg-card px-4 py-4">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{name}</span>
                 <span className="block text-sm text-grey">{invite.email}</span>

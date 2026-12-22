@@ -36,7 +36,7 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
   })).filter((row) => row.id);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Pulse Operations" title="Archive" description="Completed installs leave the board a day after they are finished." />
+      <PageHeader eyebrow="Pulse Operations" title="Archive" />
       <InstallArchiveList basePath="/operations/installs" query={query} rows={rows} problem={listed.ok ? null : listed.message} />
     </div>
   );

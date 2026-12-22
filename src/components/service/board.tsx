@@ -139,7 +139,7 @@ export function ServiceBoardView({
 
   const body = mode === "day"
     ? (
-      <div className="flex gap-3 overflow-x-auto pb-2">
+      <div className="flex flex-col gap-3 md:flex-row md:overflow-x-auto md:pb-2">
         {rows.map((row) => (
           <Column
             key={row.id ?? "unassigned"}
@@ -237,7 +237,7 @@ function Column({
       ref={setNodeRef}
       className={cn(
         "min-h-24 rounded-2xl border border-line bg-card p-2",
-        compact ? "min-w-36" : "w-72 shrink-0",
+        compact ? "min-w-36" : "w-full md:w-72 md:shrink-0",
         isOver && "border-red",
       )}
     >

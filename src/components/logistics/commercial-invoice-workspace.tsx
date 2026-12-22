@@ -228,7 +228,7 @@ export function CommercialInvoiceWorkspace({
         <textarea id="invoice-orders" rows={2} value={numbers} onChange={(event) => onNumbers(event.currentTarget.value)} className="w-full rounded-xl border border-line bg-paper p-3" />
         <div className="space-y-2">
           <p className="text-sm font-semibold">Dimensions</p>
-          <div className="grid grid-cols-6 gap-2 text-sm font-semibold">
+          <div className="hidden grid-cols-6 gap-2 text-sm font-semibold md:grid">
             <span>Pallets/Parcels</span>
             <span>L (cm)</span>
             <span>W (cm)</span>
@@ -236,24 +236,37 @@ export function CommercialInvoiceWorkspace({
             <span>Weight (kg)</span>
           </div>
           {palletRows.map((row, index) => (
-            <div key={index} className="grid grid-cols-6 gap-2">
-              <div>
+            <div key={index} className="grid grid-cols-2 gap-2 md:grid-cols-6">
+              <label className="col-span-2 text-sm font-semibold md:col-span-1 md:font-normal">
+                <span className="mb-1 block md:hidden">Pallets/Parcels</span>
                 {row.box ? <span className="mb-1 block text-xs font-semibold">{row.box}</span> : null}
-                <select aria-label={row.box ? `Pallets/Parcels ${row.box}` : "Pallets/Parcels"} className="hover-card w-full rounded-xl border border-line px-2 py-2" value={row.kind} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, kind: event.currentTarget.value === "pallet" ? "pallet" : "parcel" } : item)); }}>
+                <select aria-label={row.box ? `Pallets/Parcels ${row.box}` : "Pallets/Parcels"} className="hover-card h-11 w-full rounded-2xl border border-line px-2" value={row.kind} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, kind: event.currentTarget.value === "pallet" ? "pallet" : "parcel" } : item)); }}>
                   <option value="parcel">Parcel</option>
                   <option value="pallet">Pallet</option>
                 </select>
-              </div>
-              <input aria-label="Length cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="rounded-xl border border-line px-2 py-2" value={row.lengthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, lengthCm: event.currentTarget.value } : item)); }} />
-              <input aria-label="Width cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="rounded-xl border border-line px-2 py-2" value={row.widthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, widthCm: event.currentTarget.value } : item)); }} />
-              <input aria-label="Depth cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="rounded-xl border border-line px-2 py-2" value={row.depthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, depthCm: event.currentTarget.value } : item)); }} />
-              <input aria-label="Weight kg" inputMode="decimal" type="number" min={0.1} max={2000} step={0.1} className="rounded-xl border border-line px-2 py-2" value={row.weightKg} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, weightKg: event.currentTarget.value } : item)); }} />
-              {index > 0 ? <button type="button" className="hover-card rounded-xl border border-line px-2 py-2 text-sm font-semibold" onClick={() => { markDimensions(); setPalletRows(palletRows.filter((_, itemIndex) => itemIndex !== index)); }}>Remove</button> : <span />}
+              </label>
+              <label className="text-sm font-semibold md:font-normal">
+                <span className="mb-1 block md:hidden">L (cm)</span>
+                <input aria-label="Length cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="h-11 w-full rounded-2xl border border-line px-2" value={row.lengthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, lengthCm: event.currentTarget.value } : item)); }} />
+              </label>
+              <label className="text-sm font-semibold md:font-normal">
+                <span className="mb-1 block md:hidden">W (cm)</span>
+                <input aria-label="Width cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="h-11 w-full rounded-2xl border border-line px-2" value={row.widthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, widthCm: event.currentTarget.value } : item)); }} />
+              </label>
+              <label className="text-sm font-semibold md:font-normal">
+                <span className="mb-1 block md:hidden">D (cm)</span>
+                <input aria-label="Depth cm" inputMode="numeric" type="number" min={1} max={1000} step={1} className="h-11 w-full rounded-2xl border border-line px-2" value={row.depthCm} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, depthCm: event.currentTarget.value } : item)); }} />
+              </label>
+              <label className="text-sm font-semibold md:font-normal">
+                <span className="mb-1 block md:hidden">Weight (kg)</span>
+                <input aria-label="Weight kg" inputMode="decimal" type="number" min={0.1} max={2000} step={0.1} className="h-11 w-full rounded-2xl border border-line px-2" value={row.weightKg} onChange={(event) => { markDimensions(); setPalletRows(palletRows.map((item, itemIndex) => itemIndex === index ? { ...item, weightKg: event.currentTarget.value } : item)); }} />
+              </label>
+              {index > 0 ? <button type="button" className="hover-chip inline-flex h-11 items-center justify-center rounded-full border border-line px-3 text-sm font-semibold" onClick={() => { markDimensions(); setPalletRows(palletRows.filter((_, itemIndex) => itemIndex !== index)); }}>Remove</button> : <span className="hidden md:block" />}
             </div>
           ))}
-          <button type="button" className="hover-card rounded-xl border border-line px-3 py-2 text-sm font-semibold disabled:opacity-50" disabled={palletRows.length >= 30} onClick={() => { markDimensions(); setPalletRows([...palletRows, emptyDimension()]); }}>Add row</button>
+          <button type="button" className="hover-chip inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={palletRows.length >= 30} onClick={() => { markDimensions(); setPalletRows([...palletRows, emptyDimension()]); }}>Add row</button>
         </div>
-        <button type="button" onClick={() => void lookup()} disabled={!numbers.trim() || working !== null} className="rounded-xl bg-red px-4 py-2 font-semibold text-white hover:bg-red-deep disabled:opacity-50">
+        <button type="button" onClick={() => void lookup()} disabled={!numbers.trim() || working !== null} className="inline-flex h-11 items-center rounded-full bg-red px-4 text-sm font-semibold text-white hover:bg-red-deep disabled:opacity-50">
           {working === "lookup" ? "Retrieving orders…" : "Retrieve orders"}
         </button>
       </section>
