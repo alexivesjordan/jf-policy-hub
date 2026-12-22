@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { accessRedirect, canUseOperations, canUsePeople, canUseSales, canUseService, moduleAllows, workspaceDenialRedirect } from "@/lib/access";
+import { accessRedirect, canUseFabrications, canUseOperations, canUsePeople, canUseSales, canUseService, moduleAllows, workspaceDenialRedirect } from "@/lib/access";
 import { isWorkspaceDenial } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { ModuleAccess, Profile, Role } from "@/lib/types";
@@ -48,6 +48,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
       sales: row.sales as "none" | "view" | "edit",
       finance: row.finance as "none" | "view" | "edit",
       logistics: row.logistics as "none" | "view" | "edit",
+      fabrications: row.fabrications as "none" | "view" | "edit",
     };
   }
   return profile;
@@ -99,6 +100,17 @@ export async function canEditQuoteSettings() {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("workspace_is_admin");
   return !error && data === true;
+}
+
+export async function requireFabricationsUser() {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/login");
+  if (!profile.access_granted) redirect("/no-access");
+  if (!profile.is_active) redirect("/account-inactive");
+  if (!canUseFabrications(profile)) {
+    redirect(canUsePeople(profile) ? "/people" : canUseOperations(profile) ? "/operations" : canUseService(profile) ? "/service" : "/no-access");
+  }
+  return profile;
 }
 
 export async function requireSalesUser() {

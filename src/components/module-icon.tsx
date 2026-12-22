@@ -1,4 +1,4 @@
-import { Box, Cog, FileText, Headset, Truck, TrendingUp, Users } from "lucide-react";
+import { Box, Cog, FileText, Hammer, Headset, Truck, TrendingUp, Users } from "lucide-react";
 import type { ModuleIcon } from "@/modules/registry";
 
 const icons = {
@@ -9,6 +9,7 @@ const icons = {
   sales: TrendingUp,
   finance: FileText,
   logistics: Truck,
+  fabrications: Hammer,
 } as const;
 
 export function ModuleGlyph({ name, className }: { name: ModuleIcon; className?: string }) {

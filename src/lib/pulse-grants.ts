@@ -11,7 +11,7 @@ export const GRANT_CHOICES = [
 ] as const;
 
 /** Registry pulses that can be granted. Policies stay under People. */
-export const GRANT_MODULE_IDS = ["people", "service", "supply", "operations", "sales", "finance", "logistics"] as const;
+export const GRANT_MODULE_IDS = ["people", "service", "supply", "operations", "sales", "finance", "logistics", "fabrications"] as const;
 export type GrantModuleId = (typeof GRANT_MODULE_IDS)[number];
 
 const PRIMARY_NAMES = new Set(["lewis beale", "christian brown"]);

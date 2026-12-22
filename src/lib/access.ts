@@ -55,6 +55,10 @@ export function canUseLogistics(profile: Profile) {
   return moduleAllows(profile, "logistics", "view");
 }
 
+export function canUseFabrications(profile: Profile) {
+  return moduleAllows(profile, "fabrications", "view");
+}
+
 /** Logistics page gate. View and edit may open it. None may not. Crew class is not an input. */
 export function logisticsRouteRedirect(profile: Profile | null) {
   if (!profile) return "/login";
@@ -110,6 +114,6 @@ export function homeRedirect(profile: Profile | null) {
   if (!profile) return "/login";
   if (!profile.access_granted) return "/no-access";
   if (!profile.is_active) return "/account-inactive";
-  if (canUsePeople(profile) || canUseOperations(profile) || canUseSales(profile) || canUseService(profile) || canUseLogistics(profile)) return null;
+  if (canUsePeople(profile) || canUseOperations(profile) || canUseSales(profile) || canUseService(profile) || canUseLogistics(profile) || canUseFabrications(profile)) return null;
   return "/no-access";
 }

@@ -55,7 +55,7 @@ export function switcherModules(modules: PulseModule[], profile: Profile | null)
     if (!profile) return true;
     if (!profile.access_granted || !profile.is_active) return false;
     if (isWorkspaceFullAccess(profile)) return true;
-    if (!profile.levels) return module.id !== "logistics";
+    if (!profile.levels) return module.id !== "logistics" && module.id !== "fabrications";
     const level = profile.levels[module.id as keyof NonNullable<Profile["levels"]>];
     return OPEN_LEVELS.has(level ?? "");
   });
