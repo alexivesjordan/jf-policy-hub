@@ -71,7 +71,7 @@ export function planDay(requirements: JobRequirements, resources: PoolResource[]
   const pure = installers.filter((resource) => !resource.hasLicence);
   const drivers = [
     ...installers.filter((resource) => resource.hasLicence),
-    ...resources.filter((resource) => resource.resourceType !== "installer" && canDrive(resource) && free(resource)),
+    ...resources.filter((resource) => resource.resourceType !== "installer" && resource.resourceType !== "fabricator" && canDrive(resource) && free(resource)),
   ];
   let needInstallers = requirements.installers;
   let needDrivers = requirements.licensedDrivers;

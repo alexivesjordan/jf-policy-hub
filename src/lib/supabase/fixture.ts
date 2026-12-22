@@ -872,7 +872,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
   }
   if (fn === "workspace_my_access") {
     if (process.env.PULSE_FIXTURE_ROLE === "rep") {
-      return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "none", sales: "edit", finance: "none" };
+      return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "none", sales: "edit", finance: "none", fabrications: "none" };
     }
     if (process.env.PULSE_FIXTURE_ROLE === "engineer") {
       return { role: "member", mode: "follow", people: "none", service: "none", supply: "none", operations: "view", sales: "none", finance: "none" };
@@ -886,7 +886,7 @@ function rpcData(fn: string, args?: Record<string, unknown>) {
     if (process.env.PULSE_FIXTURE_ROLE === "admin") {
       return { role: "admin", mode: "custom", people: "edit", service: "view", supply: "none", operations: "edit", sales: "view", finance: "none", logistics: "none" };
     }
-    return { role: "owner", mode: "follow", people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit", logistics: "edit" };
+    return { role: "owner", mode: "follow", people: "edit", service: "edit", supply: "edit", operations: "edit", sales: "edit", finance: "edit", logistics: "edit", fabrications: "edit" };
   }
   if (fn === "two_step_owner_notice") return process.env.PULSE_FIXTURE_ROLE == null;
   if (fn === "two_step_enforcement") return true;

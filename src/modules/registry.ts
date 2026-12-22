@@ -1,4 +1,4 @@
-export type ModuleIcon = "people" | "service" | "supply" | "operations" | "sales" | "finance" | "logistics";
+export type ModuleIcon = "people" | "service" | "supply" | "operations" | "sales" | "finance" | "logistics" | "fabrications";
 
 export type ModuleStatus = "active" | "coming-soon";
 
@@ -143,6 +143,23 @@ export const pulseModules: PulseModule[] = [
       { href: "/logistics/packaging", label: "Packaging" },
       { href: "/logistics/customs-statements", label: "Customs statements" },
       { href: "/logistics/landed-cost", label: "Landed cost" },
+    ],
+  },
+  {
+    id: "fabrications",
+    name: "Pulse Fabrications",
+    tagline: "Jordan Metalwork",
+    href: "/fabrications",
+    status: "active",
+    icon: "fabrications",
+    paths: ["/fabrications"],
+    nav: [
+      { href: "/fabrications", label: "Overview", exact: true },
+      { href: "/fabrications/quotes", label: "Quotes" },
+      { href: "/fabrications/jobs", label: "Jobs" },
+      { href: "/fabrications/fabrication", label: "Fabrication" },
+      { href: "/fabrications/coating", label: "Powder coating" },
+      { href: "/fabrications/settings", label: "Rates", workspaceAdminOnly: true },
     ],
   },
   {
